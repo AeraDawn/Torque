@@ -1,17 +1,23 @@
 # Torque
 
-**Current version: 1.1.26** (shown in Settings → About Torque).
+**Current version: 1.1.27** (shown in Settings → About Torque).
 
 Torque is a browser-based YouTube Music discovery interface with song, album, and artist search; artist and album pages; a custom HTML audio player; library, favorites, playlists, queue, and Auto DJ.
 
 ## Discovery and playback
 
-- Search uses the YouTube Music catalogue through `youtubei.js` for songs, albums, and artists.
+- Search uses MusicBrainz for canonical artist, album, and recording metadata. When its recording-search cluster is unavailable, Torque falls back to direct Invidious video results for song discovery.
 - Artist pages expose available top songs and album links. Album pages expose available tracks and a Play album action.
 - Playback uses Torque's browser-native HTML audio element. The mini-player's play/pause, previous/next, seek, queue, and Auto DJ controls operate that element; no YouTube iframe is embedded.
 - The server resolves an audio format for a selected YouTube video and proxies the media response to the browser, including byte-range requests where supported.
 - Stream resolution is unofficial and can stop working when YouTube changes its player or delivery systems. Some tracks may be unavailable, region-restricted, or unsupported by the selected format.
 - SponsorBlock can skip eligible community-submitted creator sponsorship and self-promotion segments in the audio timeline. It does not guarantee removal of platform-served advertising.
+
+## Metadata resilience
+
+- MusicBrainz requests are serialized to at most one request per 1.1 seconds and use the supplied `Retry-After` interval.
+- Text search is sequential. Repeated search/global HTTP 503 responses trigger a short 20-second local cooldown rather than repeatedly requesting endpoints already known to be unavailable.
+- When MusicBrainz recording search is unavailable, the browser can use Invidious video search as a temporary song-results fallback. Album and artist metadata still depend on MusicBrainz.
 
 ## Browser storage
 
@@ -173,6 +179,6 @@ Invidious is now the first browser-side provider for ordinary song/video search 
 - Existing saved Dark, Light, and System theme preferences migrate to Classic with the corresponding appearance; other existing theme selections retain their theme and default to Dark.
 
 
-## Player library shortcut (1.1.26)
+## Player library shortcut (1.1.27)
 
 The player now has an Add to library control beside the favorite control. It toggles the current track in the local library, updates its icon and accessible label to reflect saved state, and writes an event to diagnostics. The control is disabled when no track is loaded.

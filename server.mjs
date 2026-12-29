@@ -3,7 +3,7 @@ import { readFile } from 'node:fs/promises';
 
 const PORT = Number(process.env.PORT || 8787);
 const HOST = process.env.HOST || '0.0.0.0';
-const APP_VERSION = '1.1.26';
+const APP_VERSION = '1.1.27';
 const HTML_PATH = new URL('./index.html', import.meta.url);
 const MUSICBRAINZ_BASE = 'https://musicbrainz.org/ws/2/';
 const MUSICBRAINZ_USER_AGENT = `Torque/${APP_VERSION} (https://github.com/AeraDawn/Torque)`;
@@ -17,6 +17,7 @@ let musicBrainzQueue = Promise.resolve();
 let musicBrainzNextAllowedAt = 0;
 let musicBrainzRequestCount = 0;
 let musicBrainzCacheHits = 0;
+let musicBrainzSearchCooldownUntil = 0;
 
 function logEvent(level, message, details = {}) {
   const entry = { time: new Date().toISOString(), level, message: String(message).slice(0, 500), appVersion: APP_VERSION, source: 'SERVER', details };
@@ -49,7 +50,9 @@ function retryAfterMilliseconds(response) {
 }
 async function musicBrainzFetch(url) {
   const task = musicBrainzQueue.then(async () => {
-    const started = Date.now(), path = new URL(url).pathname, maxAttempts = 4;
+    const started = Date.now(), path = new URL(url).pathname, maxAttempts = 3;
+    const isTextSearch = path.endsWith('/release-group/') || path.endsWith('/artist/') || path.endsWith('/recording/');
+    if(isTextSearch&&Date.now()<musicBrainzSearchCooldownUntil){const error=new Error('MusicBrainz search is cooling down after upstream rate limiting.');error.status=503;error.rateLimitZone='cooldown';logEvent('warn','Skipping MusicBrainz text search during the upstream cooldown.',{path,cooldownMs:musicBrainzSearchCooldownUntil-Date.now()});throw error;}
     for (let attempt = 0; attempt < maxAttempts; attempt++) {
       const delay = Math.max(0, musicBrainzNextAllowedAt - Date.now());
       if (delay) await wait(delay);
@@ -76,13 +79,15 @@ async function musicBrainzFetch(url) {
       }
       const status = response.status;
       if ((status === 503 || status === 429) && attempt < maxAttempts - 1) {
-        const retryAfterMs = retryAfterMilliseconds(response), fallbackBackoffMs = Math.min(10000, 2000 * (2 ** attempt));
-        const retryInMs = Math.min(30000, Math.max(1100, retryAfterMs, fallbackBackoffMs));
+        const retryAfterMs = retryAfterMilliseconds(response);
+        const retryInMs = Math.min(30000, Math.max(1100, retryAfterMs || 1100));
         logEvent('warn', 'MusicBrainz is temporarily rate-limited or busy; retrying.', { status, path, attempt: attempt + 1, maxAttempts, retryAfter: response.headers.get('retry-after') || null, rateLimitZone: response.headers.get('x-ratelimit-zone') || null, retryInMs });
         await wait(retryInMs); continue;
       }
-      const error = new Error('MusicBrainz returned HTTP ' + status); error.status = status;
-      logEvent(status === 503 || status === 429 ? 'warn' : 'error', 'MusicBrainz request failed.', { status, path, durationMs: Date.now() - started, attempts: attempt + 1, rateLimitZone: response.headers.get('x-ratelimit-zone') || null, retryAfter: response.headers.get('retry-after') || null });
+      const rateLimitZone=response.headers.get('x-ratelimit-zone')||null;
+      const error = new Error('MusicBrainz returned HTTP ' + status); error.status = status; error.rateLimitZone=rateLimitZone;
+      if(isTextSearch&&(status===503||status===429)&&['search','global'].includes(rateLimitZone)){musicBrainzSearchCooldownUntil=Date.now()+20000;logEvent('warn','MusicBrainz text search paused briefly after repeated upstream throttling.',{path,rateLimitZone,cooldownMs:20000});}
+      logEvent(status === 503 || status === 429 ? 'warn' : 'error', 'MusicBrainz request failed.', { status, path, durationMs: Date.now() - started, attempts: attempt + 1, rateLimitZone, retryAfter: response.headers.get('retry-after') || null });
       throw error;
     }
     throw new Error('MusicBrainz request failed after temporary retries.');
@@ -128,17 +133,27 @@ function normalizeRecording(recording) {
 function validMbid(value) { return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value || ''); }
 async function searchMusic(query) {
   const params = { query, dismax: 'true', limit: '15' };
-  const [groupsResult, artistsResult, recordingsResult] = await Promise.allSettled([
-    musicBrainzJson('release-group/', params, MUSICBRAINZ_SEARCH_TTL),
-    musicBrainzJson('artist/', params, MUSICBRAINZ_SEARCH_TTL),
-    musicBrainzJson('recording/', params, MUSICBRAINZ_SEARCH_TTL)
-  ]);
-  const errors = [];
-  const groups = groupsResult.status === 'fulfilled' ? groupsResult.value['release-groups'] || [] : (errors.push('albums'), []);
-  const artists = artistsResult.status === 'fulfilled' ? artistsResult.value.artists || [] : (errors.push('artists'), []);
-  const recordings = recordingsResult.status === 'fulfilled' ? recordingsResult.value.recordings || [] : (errors.push('songs'), []);
-  if (errors.length) logEvent('warn', 'MusicBrainz search returned partial results.', { query, unavailable: errors });
-  return { albums: groups.map(normalizeAlbum).filter(Boolean), artists: artists.map(normalizeArtist).filter(Boolean), recordings: recordings.map(normalizeRecording).filter(Boolean), errors };
+  const errors = [], results = { groups: null, artists: null, recordings: null };
+  if(Date.now()<musicBrainzSearchCooldownUntil){
+    errors.push('albums','artists','songs');
+    logEvent('warn','MusicBrainz text search skipped because its upstream cooldown is active.',{query,cooldownMs:musicBrainzSearchCooldownUntil-Date.now()});
+    return {albums:[],artists:[],recordings:[],errors};
+  }
+  const endpoints=[['albums','groups','release-group/','release-groups'],['artists','artists','artist/','artists'],['songs','recordings','recording/','recordings']];
+  for(const [errorName,key,path] of endpoints){
+    try{results[key]=await musicBrainzJson(path,params,MUSICBRAINZ_SEARCH_TTL)}
+    catch(error){
+      errors.push(errorName);
+      if(error.rateLimitZone==='search'||error.rateLimitZone==='global'||error.rateLimitZone==='cooldown'||Date.now()<musicBrainzSearchCooldownUntil){
+        const index=endpoints.findIndex(item=>item[0]===errorName);
+        for(const [remainingName] of endpoints.slice(index+1))errors.push(remainingName);
+        break;
+      }
+    }
+  }
+  const groups=results.groups?.['release-groups']||[],artists=results.artists?.artists||[],recordings=results.recordings?.recordings||[];
+  if(errors.length)logEvent('warn','MusicBrainz search returned partial results.',{query,unavailable:errors,searchCooldownMs:Math.max(0,musicBrainzSearchCooldownUntil-Date.now())});
+  return {albums:groups.map(normalizeAlbum).filter(Boolean),artists:artists.map(normalizeArtist).filter(Boolean),recordings:recordings.map(normalizeRecording).filter(Boolean),errors};
 }
 async function getAlbum(mbid) {
   const group = await musicBrainzJson('release-group/' + mbid, { inc: 'releases' });
@@ -172,7 +187,7 @@ const server = createServer(async (req, res) => {
       return sendJson(res, 200, {
         ok: true, uptimeSeconds: Math.floor((Date.now() - startedAt) / 1000),
         provider: 'MusicBrainz metadata + Invidious search/playback',
-        musicBrainz: { requests: musicBrainzRequestCount, cacheHits: musicBrainzCacheHits, cacheEntries: musicBrainzCache.size, nextRequestInMs: Math.max(0, musicBrainzNextAllowedAt - Date.now()) },
+        musicBrainz: { requests: musicBrainzRequestCount, cacheHits: musicBrainzCacheHits, cacheEntries: musicBrainzCache.size, nextRequestInMs: Math.max(0, musicBrainzNextAllowedAt - Date.now()), searchCooldownMs: Math.max(0, musicBrainzSearchCooldownUntil - Date.now()) },
         logs: diagnosticLogs.slice(-150)
       });
     }

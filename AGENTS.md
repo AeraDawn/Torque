@@ -17,6 +17,20 @@ This file is the persistent project brief for AI assistants and contributors. Re
 
 ## Product requirements
 
+### Theme system
+- Keep theme identity separate from light/dark/AMOLED brightness. Fixed-accent themes (Ocean, Sunset, Forest, Frutiger Aero) hide the custom accent picker; Classic and Midnight expose it.
+- AMOLED uses true black for all non-button surfaces and backgrounds. Preserve theme-aware button gradients in every theme/variant.
+- Keep all user-facing third-party attribution and license references together in the final Settings → Licenses section.
+- Theme palette behavior should follow Riptide's preset model: themes own their colors, brightness is a separate choice, and optional custom accent pairs are only available for themes that support them.
+
+### MusicBrainz resilience
+- Serialize MusicBrainz calls to no more than one request per 1.1 seconds and honor `Retry-After` without layering unnecessary exponential waits on top.
+- Search entities sequentially; after repeated `search`/`global` 503 responses, briefly pause further MusicBrainz text searches instead of issuing redundant endpoint requests.
+- If MusicBrainz recording search is unavailable, use a direct Invidious video-search fallback for songs while clearly labeling that it is not canonical MusicBrainz metadata.
+- Never claim upstream 503s are fixed by client-side retries; preserve diagnostics and partial-result behavior.
+
+## Product requirements
+
 ### Platform and interface
 - Browser-only app; users should not need to install a native app or run local commands.
 - Responsive desktop and mobile browser layouts.
@@ -277,9 +291,9 @@ This file is the persistent project brief for AI assistants and contributors. Re
 - Current version: **1.1.25**.
 
 
-## Player library control (1.1.26)
+## Player library control (1.1.27)
 
 - Keep the player Add to library button immediately beside the favorite button in the player track area.
 - It toggles the current track in `db.lib` using the existing `toggle('lib', activeTrack)` helper, persists via the existing save path, and updates icon, pressed state, accessible label, and tooltip in `syncPlayerControls()`.
 - Disable the control when there is no active track. Log add/remove actions.
-- Current version: **1.1.26**.
+- Current version: **1.1.27**.
