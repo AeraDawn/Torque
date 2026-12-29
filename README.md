@@ -1,6 +1,6 @@
 # Torque
 
-**Current version: 1.1.10** (shown in Settings → About Torque).
+**Current version: 1.1.11** (shown in Settings → About Torque).
 
 Torque is a browser-based YouTube Music discovery interface with song, album, and artist search; artist and album pages; a custom HTML audio player; library, favorites, playlists, queue, and Auto DJ.
 
@@ -78,3 +78,13 @@ Invidious is now the first browser-side provider for ordinary song/video search 
 - Search is a single experience with no separate Videos, Albums, or Artists category tabs or default-category setting.
 - One query loads matching albums first, artists second, and songs third. Album and artist cards continue to open their existing detail pages.
 - Catalog groups load independently, so an unavailable album or artist endpoint does not hide the other results. Lookups remain browser-direct and user-triggered.
+
+
+## Player controls and queue behavior (v1.1.11)
+
+- The fixed player is grouped into track information, transport, timeline, and playback tools. It includes previous, stop, play/pause, next, seek, shuffle, repeat (off/queue/track), autoplay-next, queue shortcut, mute/volume, playback speed, Auto DJ, and its transition window.
+- Search-result play starts a one-track queue; it does not queue every search result. Album track rows and playlist track rows retain their collection order. The queue shortcut opens the queue view, and individual results can be added to the queue.
+- Material Symbols Rounded from Google Fonts are used consistently for navigation and action/player icons. Buttons retain accessible labels and titles.
+- Keyboard shortcuts: Space play/pause, Left/Right seek five seconds, Up/Down volume, M mute, N next, P previous.
+- The page background gradient is explicitly non-repeating to prevent visible tiling.
+- These controls are browser-side only; no additional Render requests or background polling were introduced.

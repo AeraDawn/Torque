@@ -5,18 +5,33 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Torque — Piped Audio</title>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,400,0,0&display=block" rel="stylesheet>
 <style>
 :root{color-scheme:dark;--bg:#100f18;--surface:#191724;--card:#211e30;--card2:#29253b;--ink:#f5f1ff;--mute:#aaa3bd;--line:#383249;--hi:#a78bfa;--pop:#fb7185}
 :root[data-theme="light"]{color-scheme:light;--bg:#f5f3fa;--surface:#fff;--card:#fff;--card2:#eeeaf6;--ink:#211b31;--mute:#716a80;--line:#e0dbea}
 :root[data-theme="midnight"]{color-scheme:dark;--bg:#080d18;--surface:#101827;--card:#172235;--card2:#1e2d43;--ink:#eff6ff;--mute:#9aabc1;--line:#2b3b52}
 :root[data-accent="blue"]{--hi:#60a5fa}:root[data-accent="pink"]{--hi:#f472b6}:root[data-accent="green"]{--hi:#4ade80}:root[data-accent="orange"]{--hi:#fb923c}
-*{box-sizing:border-box}body{margin:0;font:15px/1.5 'Bricolage Grotesque',system-ui,sans-serif;background:radial-gradient(ellipse at 50% -20%,color-mix(in srgb,var(--hi) 13%,transparent),transparent 55%),var(--bg);color:var(--ink);padding-bottom:145px;transition:background .25s,color .25s}
+*{box-sizing:border-box}html{min-height:100%;background:var(--bg)}body{margin:0;min-height:100vh;font:15px/1.5 'Bricolage Grotesque',system-ui,sans-serif;background-color:var(--bg);background-image:radial-gradient(ellipse 90% 650px at 50% 0%,color-mix(in srgb,var(--hi) 13%,transparent),transparent 100%);background-repeat:no-repeat;background-position:top center;background-size:100% 650px;background-attachment:fixed;color:var(--ink);padding-bottom:145px;transition:background-color .25s,color .25s}
 button,input,select{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:11px;padding:9px 12px}button{cursor:pointer;transition:transform .15s,border-color .15s}button:hover{border-color:var(--hi)}button:active{transform:scale(.97)}button.on{color:var(--pop)}.go{background:var(--hi);color:#171322;border-color:var(--hi);font-weight:800}
 nav{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--surface) 90%,transparent);backdrop-filter:blur(18px);display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:13px max(16px,calc((100vw - 1080px)/2));border-bottom:1px solid var(--line)}
 main{max-width:1080px;margin:auto;padding:24px 20px}h1{font-size:clamp(1.8rem,4vw,2.6rem);font-weight:800;letter-spacing:-.04em;margin:6px 0 18px}h2{font-size:1.15rem;margin:26px 0 10px}
 .row{display:flex;align-items:center;gap:12px;padding:10px 12px;margin:7px 0;border:1px solid var(--line);border-radius:14px;background:var(--surface)}.row img{width:52px;height:52px;object-fit:cover;border-radius:9px;background:var(--line)}.grow{flex:1;min-width:0}.grow div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}small,.muted{color:var(--mute)}
 footer{position:fixed;bottom:0;left:0;right:0;background:color-mix(in srgb,var(--surface) 95%,transparent);backdrop-filter:blur(20px);border-top:1px solid color-mix(in srgb,var(--hi) 55%,var(--line));padding:12px 16px;z-index:8;box-shadow:0 -12px 40px #0003}
-.player-line{display:flex;align-items:center;gap:13px;max-width:1080px;margin:auto}.player-art{width:54px;height:54px;object-fit:cover;border-radius:11px;background:var(--card2);flex:none}.player-info{min-width:0;flex:1}.player-info strong,.player-info small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.transport{display:flex;align-items:center;gap:8px}.transport button{min-width:42px;min-height:40px}.transport #pp{min-width:48px;min-height:44px}.transport #volume{width:95px;min-width:55px;padding:0;accent-color:var(--hi)}.player-bottom{display:flex;align-items:center;gap:10px;max-width:1080px;margin:8px auto 0}.player-bottom input{flex:1;min-width:80px;padding:0;accent-color:var(--hi)}
+.material-symbols-rounded{font-family:'Material Symbols Rounded';font-weight:normal;font-style:normal;font-size:22px;line-height:1;letter-spacing:normal;text-transform:none;display:inline-block;white-space:nowrap;word-wrap:normal;direction:ltr;font-feature-settings:'liga';-webkit-font-feature-settings:'liga';-webkit-font-smoothing:antialiased;user-select:none}
+.nav-icon{width:42px;height:40px;padding:7px;display:inline-flex;align-items:center;justify-content:center;flex:none}.nav-icon .material-symbols-rounded{font-size:22px}.nav-icon:focus-visible,.player-tool:focus-visible{outline:2px solid var(--hi);outline-offset:2px}
+.row-actions{display:flex;align-items:center;gap:4px}.row-actions button{display:inline-flex;align-items:center;justify-content:center;min-width:34px;min-height:34px;padding:5px}.row-actions .material-symbols-rounded{font-size:20px}
+.player-shell{display:grid;grid-template-columns:minmax(185px,1fr) minmax(260px,1.15fr) minmax(330px,1.5fr);align-items:center;gap:18px;max-width:1320px;margin:auto}
+.player-track{display:flex;align-items:center;gap:12px;min-width:0}.player-art{width:58px;height:58px;object-fit:cover;border-radius:11px;background:var(--card2);flex:none}.player-info{min-width:0;flex:1}.player-info strong,.player-info small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.player-info strong{font-size:.96rem}.player-info small{font-size:.8rem}
+.player-center{display:grid;gap:8px;min-width:0}.player-transport{display:flex;align-items:center;justify-content:center;gap:10px}.player-transport button{min-width:38px;min-height:38px;padding:7px 9px;display:inline-flex;align-items:center;justify-content:center}.player-transport #pp{width:48px;height:48px;border-radius:50%}
+.player-progress{display:grid;grid-template-columns:38px minmax(60px,1fr) 38px;align-items:center;gap:8px}.player-progress small{text-align:center;font-size:.72rem;font-variant-numeric:tabular-nums}.player-progress input{width:100%;min-width:0;margin:0;padding:0;accent-color:var(--hi);cursor:pointer;--played:0%}
+#seek{height:5px;border:0;border-radius:9px;background:linear-gradient(90deg,var(--hi) var(--played),var(--card2) var(--played));appearance:none;-webkit-appearance:none}#seek::-webkit-slider-thumb{appearance:none;-webkit-appearance:none;width:12px;height:12px;border-radius:50%;background:var(--ink);border:2px solid var(--hi)}#seek::-moz-range-thumb{width:10px;height:10px;border-radius:50%;background:var(--ink);border:2px solid var(--hi)}
+.player-tools{display:flex;align-items:center;justify-content:flex-end;gap:6px;min-width:0}.player-tool{height:38px;min-width:38px;padding:6px 9px;display:inline-flex;align-items:center;justify-content:center;gap:5px}.player-tool .material-symbols-rounded{font-size:21px}.player-tool.active{color:var(--hi);border-color:var(--hi);background:color-mix(in srgb,var(--hi) 12%,var(--card))}.player-tool:disabled{opacity:.4;cursor:not-allowed}
+.player-volume{display:flex;align-items:center;gap:5px}.player-volume input{width:78px;min-width:56px;padding:0;accent-color:var(--hi)}.player-volume button{height:38px;min-width:36px;padding:6px;display:inline-flex;align-items:center;justify-content:center}
+.player-speed,.player-dj{display:flex;align-items:center;gap:5px;color:var(--mute);font-size:.74rem;white-space:nowrap}.player-speed select,.player-dj select{padding:7px 8px;font-size:.78rem;min-width:0}.player-dj button{white-space:nowrap;font-size:.78rem;padding:7px 9px;display:inline-flex;align-items:center;gap:5px}.player-dj button.on{color:var(--hi);border-color:var(--hi)}
+#player{padding:12px 18px 14px}.row.playing{border-color:var(--hi);background:color-mix(in srgb,var(--hi) 7%,var(--surface))}
+@media(max-width:1100px){.player-shell{grid-template-columns:minmax(160px,.9fr) minmax(250px,1.1fr);gap:12px}.player-track{grid-column:1}.player-center{grid-column:2;grid-row:1}.player-tools{grid-column:1/-1;justify-content:center}}
+@media(max-width:700px){body{padding-bottom:250px}#player{padding:10px 10px calc(10px + env(safe-area-inset-bottom))}.player-shell{grid-template-columns:minmax(0,1fr);gap:8px}.player-track{grid-column:1;grid-row:1}.player-center{grid-column:1;grid-row:2;gap:6px}.player-transport{gap:12px}.player-tools{grid-column:1;grid-row:3;justify-content:flex-start;overflow-x:auto;flex-wrap:nowrap;padding:1px 1px 4px;scrollbar-width:thin}.player-tool,.player-volume,.player-speed,.player-dj{flex:none}.player-info strong{font-size:.88rem}.player-info small{font-size:.74rem}}
+@media(max-width:380px){body{padding-bottom:260px}.player-track .player-art{width:48px;height:48px}.player-tools{gap:4px}.player-tool{min-width:35px;padding:5px}.player-volume input{width:60px}.player-speed select,.player-dj select{padding:6px}}
 .tabs{display:flex;gap:8px;margin:16px 0;flex-wrap:wrap}.tabs button.active{background:var(--hi);color:#171322;border-color:var(--hi);font-weight:800}.entity-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:14px;margin-top:14px}.entity-card{border:1px solid var(--line);background:var(--surface);border-radius:16px;padding:11px;text-align:left;min-width:0}.entity-card img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:11px;background:var(--line)}.entity-card strong,.entity-card small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:6px}.entity-card small{color:var(--mute)}.brand{font-weight:800;letter-spacing:.2em;font-size:1.08rem;margin-right:12px;color:var(--hi)}#saveStatus{margin-left:auto;font-size:.85rem;color:var(--mute)}
 #q{width:100%;padding:15px 17px;border-radius:15px;background:var(--surface);font-size:1.02rem}.settings-section{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:16px;margin:14px 0}.settings-section h2{margin:0 0 12px}.setting{display:flex;align-items:center;justify-content:space-between;gap:18px;padding:12px 0;border-top:1px solid var(--line)}.setting:first-of-type{border-top:0}.setting-copy{min-width:0;flex:1}.setting-copy strong,.setting-copy small{display:block}.setting select{min-width:120px;max-width:48%}.setting input[type=checkbox]{width:20px;height:20px;accent-color:var(--hi)}.setting-note{font-size:.84rem;color:var(--mute)}
 .log-entry{padding:11px 12px;border-bottom:1px solid var(--line);font:12px/1.5 ui-monospace,SFMono-Regular,monospace;overflow-wrap:anywhere}.log-entry.error{border-left:3px solid #fb7185}.log-entry.warn{border-left:3px solid #fbbf24}.log-entry.info{border-left:3px solid var(--hi)}.log-tools{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}.log-panel{background:var(--surface);border:1px solid var(--line);border-radius:14px;overflow:hidden}.log-meta{color:var(--mute);font-size:.82rem;margin:8px 0}.log-summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:9px;margin:12px 0}.log-stat{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;min-width:0}.log-stat strong,.log-stat small{display:block}.log-stat strong{overflow-wrap:anywhere}.log-filters{display:flex;gap:7px;flex-wrap:wrap;margin:12px 0}.log-filters button.active{background:var(--hi);color:#171322;border-color:var(--hi);font-weight:800}.log-entry{padding:0;border:0;border-bottom:1px solid var(--line);font:12px/1.5 ui-monospace,SFMono-Regular,monospace;overflow-wrap:anywhere}.log-entry summary{list-style:none;cursor:pointer;padding:11px 12px;display:flex;gap:9px;align-items:center;flex-wrap:wrap}.log-entry summary::-webkit-details-marker{display:none}.log-entry summary:before{content:'+';color:var(--mute);font-weight:800}.log-entry[open] summary:before{content:'−'}.log-entry.error{border-left:3px solid #fb7185}.log-entry.warn{border-left:3px solid #fbbf24}.log-entry.info{border-left:3px solid var(--hi)}.log-level{font-size:10px;font-weight:800;letter-spacing:.06em;padding:2px 6px;border-radius:5px;background:var(--card2)}.log-time,.log-source,.log-version{color:var(--mute)}.log-message{flex:1;min-width:180px;color:var(--ink)}.log-detail{margin:0 12px 12px 34px;padding:10px;background:var(--card);border-radius:9px;white-space:pre-wrap;overflow-wrap:anywhere;font:11px/1.5 ui-monospace,SFMono-Regular,monospace;color:var(--mute)}
@@ -32,36 +47,65 @@ footer{position:fixed;bottom:0;left:0;right:0;background:color-mix(in srgb,var(-
 <body>
 <div id="app">
   <nav>
-    <strong class="brand">TORQUE</strong><button data-v="home" class="nav-icon" type="button" aria-label="Search" title="Search">⌕</button><button data-v="library" class="nav-icon" type="button" aria-label="Library" title="Library">▤</button><button data-v="favs" class="nav-icon" type="button" aria-label="Favorites" title="Favorites">♡</button><button data-v="lists" class="nav-icon" type="button" aria-label="Playlists" title="Playlists">☷</button><button data-v="queue" class="nav-icon" type="button" aria-label="Queue" title="Queue">≡</button><button data-v="settings" class="nav-icon" type="button" aria-label="Settings" title="Settings">⚙</button><button data-v="logs" class="nav-icon" type="button" aria-label="Logs" title="Logs">▧</button>
-    <span id="saveStatus">Saved on this device</span><button id="clearData" class="nav-icon" type="button" aria-label="Clear data" title="Clear this browser's Torque data">♲</button>
+    <strong class="brand">TORQUE</strong><button data-v="home" class="nav-icon" type="button" aria-label="Search" title="Search"><span class="material-symbols-rounded" aria-hidden="true">search</span></button><button data-v="library" class="nav-icon" type="button" aria-label="Library" title="Library"><span class="material-symbols-rounded" aria-hidden="true">library_music</span></button><button data-v="favs" class="nav-icon" type="button" aria-label="Favorites" title="Favorites"><span class="material-symbols-rounded" aria-hidden="true">favorite</span></button><button data-v="lists" class="nav-icon" type="button" aria-label="Playlists" title="Playlists"><span class="material-symbols-rounded" aria-hidden="true">playlist_play</span></button><button data-v="queue" class="nav-icon" type="button" aria-label="Queue" title="Queue"><span class="material-symbols-rounded" aria-hidden="true">queue_music</span></button><button data-v="settings" class="nav-icon" type="button" aria-label="Settings" title="Settings"><span class="material-symbols-rounded" aria-hidden="true">settings</span></button><button data-v="logs" class="nav-icon" type="button" aria-label="Logs" title="Logs"><span class="material-symbols-rounded" aria-hidden="true">receipt_long</span></button>
+    <span id="saveStatus">Saved on this device</span><button id="clearData" class="nav-icon" type="button" aria-label="Clear data" title="Clear this browser's Torque data"><span class="material-symbols-rounded" aria-hidden="true">delete_sweep</span></button>
   </nav>
   <main id="main"></main>
-  <footer id="player">
-    <audio id="audioPlayer" preload="metadata"></audio><div class="player-line">
-      <img id="playerArt" class="player-art" alt="">
-      <div class="player-info"><strong id="now">Pick a track to start</strong><small id="artist">Piped</small></div>
-      <div class="transport"><button id="prev" aria-label="Previous">|◀</button><button id="pp" class="go" aria-label="Play or pause">▶</button><button id="next" aria-label="Next">▶|</button><input id="volume" type="range" min="0" max="1" step="0.01" value="1" aria-label="Volume" title="Volume"></div>
+  <footer id="player"><audio id="audioPlayer" preload="metadata"></audio>
+  <div class="player-shell">
+    <div class="player-track"><img id="playerArt" class="player-art" alt=""><div class="player-info"><strong id="now">Pick a track to start</strong><small id="artist">Choose something to play</small></div></div>
+    <div class="player-center"><div class="player-transport">
+      <button id="prev" type="button" aria-label="Previous track" title="Previous track"><span class="material-symbols-rounded" aria-hidden="true">skip_previous</span></button>
+      <button id="stop" type="button" aria-label="Stop playback" title="Stop"><span class="material-symbols-rounded" aria-hidden="true">stop</span></button>
+      <button id="pp" class="go" type="button" aria-label="Play" title="Play"><span class="material-symbols-rounded" aria-hidden="true">play_arrow</span></button>
+      <button id="next" type="button" aria-label="Next track" title="Next track"><span class="material-symbols-rounded" aria-hidden="true">skip_next</span></button>
+    </div><div class="player-progress"><small id="elapsed">0:00</small><input id="seek" type="range" min="0" max="1000" value="0" aria-label="Seek through track" title="Seek" style="--played:0%"><small id="duration">0:00</small></div></div>
+    <div class="player-tools">
+      <button id="shuffle" class="player-tool" type="button" aria-label="Shuffle off" title="Shuffle off" aria-pressed="false"><span class="material-symbols-rounded" aria-hidden="true">shuffle</span></button>
+      <button id="repeat" class="player-tool" type="button" aria-label="Repeat off" title="Repeat off" aria-pressed="false"><span id="repeatIcon" class="material-symbols-rounded" aria-hidden="true">repeat</span></button>
+      <button id="autoNext" class="player-tool" type="button" aria-label="Autoplay next on" title="Autoplay next on" aria-pressed="true"><span class="material-symbols-rounded" aria-hidden="true">playlist_play</span></button>
+      <button id="queueToggle" class="player-tool" type="button" aria-label="Open queue" title="Open queue"><span class="material-symbols-rounded" aria-hidden="true">queue_music</span><span id="queueCount">0</span></button>
+      <div class="player-volume"><button id="mute" type="button" aria-label="Mute" title="Mute"><span id="muteIcon" class="material-symbols-rounded" aria-hidden="true">volume_up</span></button><input id="volume" type="range" min="0" max="1" step="0.01" value="1" aria-label="Volume" title="Volume"></div>
+      <label class="player-speed" title="Playback speed"><span class="material-symbols-rounded" aria-hidden="true">speed</span><select id="speed" aria-label="Playback speed"><option value="0.75">0.75×</option><option value="1" selected>1×</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option><option value="1.75">1.75×</option><option value="2">2×</option></select></label>
+      <div class="player-dj"><button id="dj" type="button" aria-label="Toggle Auto DJ" title="Toggle Auto DJ"><span class="material-symbols-rounded" aria-hidden="true">auto_awesome</span><span id="djLabel">Auto DJ off</span></button><label title="Auto DJ transition window"><span class="material-symbols-rounded" aria-hidden="true">timer</span><select id="fade" aria-label="Auto DJ transition"><option value="3">3s</option><option value="8" selected>8s</option><option value="12">12s</option></select></label></div>
     </div>
-    <div class="player-bottom"><small id="elapsed">0:00</small><input id="seek" type="range" min="0" max="1000" value="0" aria-label="Seek"><small id="duration">0:00</small><label class="muted">Advance <select id="fade"><option>3</option><option selected>8</option><option>12</option></select>s</label><button id="dj">Auto DJ off</button></div>
-  </footer>
+  </div>
+</footer>
 </div>
 
 <script>
 'use strict';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+function setPlayerIcon(selector,name,label){const button=$(selector);if(!button)return;const icon=button.querySelector('.material-symbols-rounded');if(icon)icon.textContent=name;button.setAttribute('aria-label',label);button.title=label;}
+function syncPlayerControls(){
+  const shuffle=$('#shuffle'),repeat=$('#repeat'),autoNext=$('#autoNext'),mute=$('#mute'),queueCount=$('#queueCount');
+  if(shuffle){shuffle.classList.toggle('active',!!prefs.shuffle);shuffle.setAttribute('aria-pressed',String(!!prefs.shuffle));shuffle.setAttribute('aria-label',prefs.shuffle?'Shuffle on':'Shuffle off');shuffle.title=shuffle.getAttribute('aria-label');}
+  if(repeat){const mode=prefs.repeatMode||'off';$('#repeatIcon').textContent=mode==='one'?'repeat_one':'repeat';repeat.classList.toggle('active',mode!=='off');repeat.setAttribute('aria-pressed',String(mode!=='off'));repeat.setAttribute('aria-label',mode==='one'?'Repeat track':mode==='all'?'Repeat queue':'Repeat off');repeat.title=repeat.getAttribute('aria-label');}
+  if(autoNext){autoNext.classList.toggle('active',!!prefs.autoNext);autoNext.setAttribute('aria-pressed',String(!!prefs.autoNext));autoNext.setAttribute('aria-label',prefs.autoNext?'Autoplay next on':'Autoplay next off');autoNext.title=autoNext.getAttribute('aria-label');}
+  if(mute){const muted=audio.muted||audio.volume===0;$('#muteIcon').textContent=muted?'volume_off':audio.volume<.5?'volume_down':'volume_up';mute.setAttribute('aria-label',muted?'Unmute':'Mute');mute.title=muted?'Unmute':'Mute';}
+  if(queueCount)queueCount.textContent=String(queue.length);
+  const hasTrack=!!activeTrack;$('#stop').disabled=!hasTrack;$('#prev').disabled=!hasTrack;$('#next').disabled=!hasTrack;$('#pp').disabled=!hasTrack;
+}
+function setDjLabel(){const label=$('#djLabel'),button=$('#dj');if(label)label.textContent='Auto DJ '+(dj?'on':'off');if(button)button.classList.toggle('on',dj);}
+function stopPlayback(){if(!activeTrack)return;audio.pause();try{audio.currentTime=0}catch{}updateProgress();addLog('info','Playback stopped.',logTrackDetails({currentTime:0}));}
+function toggleRepeat(){prefs.repeatMode=prefs.repeatMode==='off'?'all':prefs.repeatMode==='all'?'one':'off';save();syncPlayerControls();}
+function toggleShuffle(){prefs.shuffle=!prefs.shuffle;save();syncPlayerControls();}
+function toggleAutoNext(){prefs.autoNext=!prefs.autoNext;save();syncPlayerControls();}
+function toggleMute(){audio.muted=!audio.muted;syncPlayerControls();save();}
 const encode=encodeURIComponent;
 const videoIdPattern=/^[A-Za-z0-9_-]{11}$/;
-const APP_VERSION='1.1.10';
+const APP_VERSION='1.1.11';
 const STORAGE_KEY='torque';
 const LEGACY_STORAGE_KEY='crate';
 const blank=()=>({lib:[],favs:[],lists:{}});
-const defaultPrefs=()=>({theme:'dark',accent:'violet',density:'comfortable',motion:true,autoNext:true,repeatTrack:false,shuffle:false,showDuration:true,confirmClear:true,resultLimit:30});
+const defaultPrefs=()=>({theme:'dark',accent:'violet',density:'comfortable',motion:true,autoNext:true,repeatMode:'off',shuffle:false,showDuration:true,confirmClear:true,resultLimit:30});
 let prefs=defaultPrefs();
 function applyPrefs(){document.documentElement.dataset.theme=prefs.theme==='system'?(matchMedia('(prefers-color-scheme: light)').matches?'light':'dark'):prefs.theme;document.documentElement.dataset.accent=prefs.accent;document.documentElement.dataset.density=prefs.density;document.documentElement.dataset.motion=prefs.motion?'on':'off';}
 let db=blank();
 let shown=[],view='home',arg,seq=0;
 let queue=[],qi=-1,dj=false,busy=false,fading=null,live=0,activeTrack=null;
+let seeking=false;
 let skipSponsors=true,sponsorFetchToken=0,sponsorVideoId=null,sponsorSegments=[];
 const skippedSponsorSegments=new Set();
 let legacyMigrationPending=false;
@@ -93,8 +137,11 @@ function restore(){
       dj=!!saved.dj;
       skipSponsors=saved.skipSponsors!==false;
       const savedPrefs={...(saved.prefs||{})};delete savedPrefs.searchType;
+      if(!savedPrefs.repeatMode)savedPrefs.repeatMode=savedPrefs.repeatTrack?'one':'off';delete savedPrefs.repeatTrack;
       prefs=Object.assign(defaultPrefs(),savedPrefs);
       if(Number.isFinite(saved.volume))audio.volume=saved.volume;
+      audio.muted=!!saved.muted;
+      if(Number.isFinite(saved.playbackRate))audio.playbackRate=Math.max(.5,Math.min(2,saved.playbackRate));
       if(saved.fade && $('#fade'))$('#fade').value=String(saved.fade);
     }else{
       // Import the earlier Crate local-library format in memory. Do not copy
@@ -108,7 +155,7 @@ function restore(){
   }
 }
 const save=()=>{
-  const payload=JSON.stringify({version:2,db,queue,qi,dj,skipSponsors,prefs,volume:audio.volume,fade:$('#fade')?.value||'8'});
+  const payload=JSON.stringify({version:2,db,queue,qi,dj,skipSponsors,prefs,volume:audio.volume,muted:audio.muted,playbackRate:audio.playbackRate,fade:$('#fade')?.value||'8'});
   try{
     if(legacyMigrationPending){
       // Free the old copy only after it has been loaded successfully in memory.
@@ -137,10 +184,10 @@ const save=()=>{
   }
 };
 const audio=$('#audioPlayer');
-audio.addEventListener('ended',()=>{addLog('info','Track finished.',logTrackDetails({currentTime:Math.round(audio.currentTime||0),duration:Number.isFinite(audio.duration)?Math.round(audio.duration):null}));if(prefs.repeatTrack&&activeTrack){audio.currentTime=0;audio.play().catch(()=>{});return}if(prefs.autoNext)step(1)});
-audio.addEventListener('play',()=>{$('#pp').textContent='Ⅱ';addLog('info','Playback requested.',logTrackDetails({currentTime:Math.round(audio.currentTime||0)}))});
-audio.addEventListener('playing',()=>{autoDjTriggeredFor='';addLog('info','Playback started.',logTrackDetails({currentTime:Math.round(audio.currentTime||0),duration:Number.isFinite(audio.duration)?Math.round(audio.duration):null,readyState:audio.readyState,networkState:audio.networkState}))});
-audio.addEventListener('pause',()=>{$('#pp').textContent='▶';if(activeTrack&&audio.currentSrc)addLog('info','Playback paused.',logTrackDetails({currentTime:Math.round(audio.currentTime||0),duration:Number.isFinite(audio.duration)?Math.round(audio.duration):null}))});
+audio.addEventListener('ended',()=>{addLog('info','Track finished.',logTrackDetails({currentTime:Math.round(audio.currentTime||0),duration:Number.isFinite(audio.duration)?Math.round(audio.duration):null}));handlePlaybackEnded()});
+audio.addEventListener('play',()=>{setPlayerIcon('#pp','pause','Pause');addLog('info','Playback requested.',logTrackDetails({currentTime:Math.round(audio.currentTime||0)}))});
+audio.addEventListener('playing',()=>{autoDjTriggeredFor='';setPlayerIcon('#pp','pause','Pause');syncPlayerControls();addLog('info','Playback started.',logTrackDetails({currentTime:Math.round(audio.currentTime||0),duration:Number.isFinite(audio.duration)?Math.round(audio.duration):null,readyState:audio.readyState,networkState:audio.networkState}))});
+audio.addEventListener('pause',()=>{setPlayerIcon('#pp','play_arrow','Play');if(activeTrack&&audio.currentSrc)addLog('info','Playback paused.',logTrackDetails({currentTime:Math.round(audio.currentTime||0),duration:Number.isFinite(audio.duration)?Math.round(audio.duration):null}))});
 audio.addEventListener('loadedmetadata',()=>addLog('info','Audio metadata loaded.',logTrackDetails({duration:Number.isFinite(audio.duration)?Math.round(audio.duration):null,readyState:audio.readyState,networkState:audio.networkState})));
 audio.addEventListener('waiting',()=>addLog('warn','Audio is buffering.',logTrackDetails({currentTime:Math.round(audio.currentTime||0),readyState:audio.readyState})));
 audio.addEventListener('stalled',()=>addLog('warn','Audio stream stalled.',logTrackDetails({currentTime:Math.round(audio.currentTime||0),networkState:audio.networkState})));
@@ -150,7 +197,7 @@ audio.addEventListener('error',()=>{
     const detail=code===3?'The browser could not decode this audio format.':code===4?'The server returned an unsupported audio format or an invalid stream.':'The audio stream was interrupted.';
     $('#now').textContent=detail;
   }
-  $('#pp').textContent='▶';
+  setPlayerIcon('#pp','play_arrow','Play');
   addLog('error','Audio element error.',logTrackDetails({code:audio.error?.code||0,mediaError:audio.error?.message||'',networkState:audio.networkState,readyState:audio.readyState,currentTime:Math.round(audio.currentTime||0),duration:Number.isFinite(audio.duration)?Math.round(audio.duration):null}));
 });
 function thumbnailUrl(value){
@@ -162,11 +209,16 @@ function makeTrack(item){
   return {id,t:item.title||'Untitled',a:(item.artist||item.author||'YouTube Music').replace(/ - Topic$/,''),art:item.art||'',g:'',ms:Number(item.ms)||0};
 }
 const time=seconds=>{seconds=Math.max(0,Math.floor(Number(seconds)||0));return Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0')};
-function rows(list,extra=''){
-  return (list||[]).filter(t=>t&&videoIdPattern.test(t.id)).map(t=>{
+const rowGroups={};
+function rows(list,extra='',queueGroup=''){
+  const tracks=(list||[]).filter(t=>t&&videoIdPattern.test(t.id));
+  if(queueGroup)rowGroups[queueGroup]=tracks;
+  return tracks.map((t,localIndex)=>{
     const i=shown.push(t)-1,f=db.favs.some(x=>x.id===t.id),l=db.lib.some(x=>x.id===t.id);
-    return `<div class="row"><img src="${esc(t.art)}" alt="" loading="lazy"><div class="grow"><div>${esc(t.t)}</div><small>${esc(t.a)}${prefs.showDuration&&t.ms?' · '+time(t.ms/1000):''}</small></div><button data-do="play" data-i="${i}" aria-label="Play">▶</button><button data-do="fav" data-i="${i}" class="${f?'on':''}" aria-label="Favorite">♥</button><button data-do="lib" data-i="${i}" aria-label="Save to library">${l?'✓':'+'}</button><button data-do="more" data-i="${i}" aria-label="More actions">⋯</button>${extra.replace('#',i)}</div>`;
-  }).join('')||'<p class="muted">Nothing here yet. Search Piped, then add music to your library or playlists.</p>';
+    const isPlaying=activeTrack?.id===t.id&&!audio.paused;
+    const queueAttrs=queueGroup?'data-queue-group="'+esc(queueGroup)+'" data-list-i="'+localIndex+'"':'';
+    return `<div class="row ${isPlaying?'playing':''}"><img src="${esc(t.art)}" alt="" loading="lazy"><div class="grow"><div>${esc(t.t)}</div><small>${esc(t.a)}${prefs.showDuration&&t.ms?' · '+time(t.ms/1000):''}</small></div><div class="row-actions"><button data-do="play" data-i="${i}" ${queueAttrs} aria-label="Play ${esc(t.t)}" title="Play"><span class="material-symbols-rounded" aria-hidden="true">play_arrow</span></button><button data-do="enqueue" data-i="${i}" aria-label="Add to queue" title="Add to queue"><span class="material-symbols-rounded" aria-hidden="true">playlist_add</span></button><button data-do="fav" data-i="${i}" class="${f?'on':''}" aria-label="Favorite" title="Favorite"><span class="material-symbols-rounded" aria-hidden="true">${f?'favorite':'favorite_border'}</span></button><button data-do="lib" data-i="${i}" aria-label="Save to library" title="Save to library"><span class="material-symbols-rounded" aria-hidden="true">${l?'library_add_check':'library_add'}</span></button><button data-do="more" data-i="${i}" aria-label="More actions" title="More actions"><span class="material-symbols-rounded" aria-hidden="true">more_horiz</span></button>${extra.replace('#',i)}</div></div>`;
+  }).join('')||'<p class="muted">Nothing here yet. Search songs, albums, and artists, then add music to your library or queue.</p>';
 }
 
 let entityShown={};
@@ -211,14 +263,14 @@ const views={
   album:async()=>{
     const data=await apiJson('/api/album/'+encode(arg));
     let h=`<div class="row"><img src="${esc(data.art)}" alt=""><div class="grow"><h1>${esc(data.title)}</h1><small>${esc(data.artist)} ${esc(data.year)}</small></div></div>`;
-    h+='<h2>Tracks</h2>'+rows(data.tracks||[]);
-    if(data.tracks?.length)h+='<button class="go" data-do="playalbum">Play album</button>';
+    h+='<h2>Tracks</h2>'+rows(data.tracks||[],'','album');
+    if(data.tracks?.length)h+='<button class="go" data-do="playalbum"><span class="material-symbols-rounded" aria-hidden="true">play_arrow</span> Play album</button>';
     return h;
   },
   library:async()=>`<h1>Library</h1>${rows([...db.lib].sort((a,b)=>a.t.localeCompare(b.t))) }`,
   favs:async()=>`<h1>Favorites</h1>${rows(db.favs)}`,
-  queue:async()=>`<h1>Queue</h1>${rows(queue.slice(Math.max(0,qi+1)))}`,
-  lists:async()=>`<h1>Playlists</h1><button data-do="newlist" class="go">New playlist</button>`+Object.keys(db.lists).map((k,j)=>`<h2>${esc(k)} <button data-do="playlist" data-i="${j}">Play</button> <button data-do="dellist" data-i="${j}">Delete</button></h2>${rows(db.lists[k],`<button data-do="drop" data-i="#" data-l="${j}" aria-label="Remove">✕</button>`)}`).join(''),
+  queue:async()=>`<h1>Queue</h1><p class="muted">${queue.length?('Current position '+(qi+1)+' of '+queue.length):'Your queue is empty.'}</p>${rows(queue.slice(Math.max(0,qi)),'','currentQueue')}${queue.length?'<button data-do="clearqueue" class="player-tool" type="button"><span class="material-symbols-rounded" aria-hidden="true">clear_all</span> Clear queue</button>':''}`,
+  lists:async()=>`<h1>Playlists</h1><button data-do="newlist" class="go"><span class="material-symbols-rounded" aria-hidden="true">playlist_add</span> New playlist</button>`+Object.keys(db.lists).map((k,j)=>`<h2>${esc(k)} <button data-do="playlist" data-i="${j}" aria-label="Play playlist" title="Play playlist"><span class="material-symbols-rounded" aria-hidden="true">play_arrow</span></button> <button data-do="dellist" data-i="${j}" aria-label="Delete playlist" title="Delete playlist"><span class="material-symbols-rounded" aria-hidden="true">delete</span></button></h2>${rows(db.lists[k],`<button class="player-tool" data-do="drop" data-i="#" data-l="${j}" aria-label="Remove from playlist" title="Remove from playlist"><span class="material-symbols-rounded" aria-hidden="true">remove_circle</span></button>`,`playlist-${j}`)}`).join(''),
   logs:async()=>{
     let server={logs:[],uptimeSeconds:0,instanceCount:0};
     let serverError='';
@@ -233,13 +285,13 @@ const views={
     const state=snapshot.status==='idle'?'Idle':snapshot.status==='playing'?'Playing':snapshot.status==='paused'?'Paused':'Ended';
     return '<h1>Diagnostics & logs</h1><p class="muted">Readable event history for search, stream resolution and actual audio playback. Expand any event for its technical details.</p>'+
       '<div class="log-summary"><div class="log-stat"><small>App version</small><strong>Torque v'+APP_VERSION+'</strong></div><div class="log-stat"><small>Playback</small><strong>'+state+'</strong><small>'+esc(snapshot.track?.title||'No active track')+'</small></div><div class="log-stat"><small>Stream provider</small><strong>'+esc(snapshot.provider)+'</strong><small>'+esc(snapshot.sourceHost||'No audio source loaded')+'</small></div><div class="log-stat"><small>Browser connection</small><strong>'+(navigator.onLine?'Online':'Offline')+'</strong><small>Audio ready state '+snapshot.readyState+' · network '+snapshot.networkState+'</small></div></div>'+
-      '<div class="settings-section"><strong>Server diagnostics</strong><p class="log-meta">'+(serverError?'Unavailable: '+esc(serverError):'Reachable · '+esc(server.instanceCount)+' Piped instances · uptime '+esc(server.uptimeSeconds)+' seconds')+'</p><div class="log-tools"><button data-do="refreshlogs">Refresh</button><button data-do="copylogs" class="go">Copy diagnostic report</button><button data-do="clearlogs">Clear browser logs</button></div><p class="log-meta">Browser history is kept in memory (maximum 300 events). Server history resets when Render restarts. No background polling is used.</p></div>'+
+      '<div class="settings-section"><strong>Server diagnostics</strong><p class="log-meta">'+(serverError?'Unavailable: '+esc(serverError):'Reachable · '+esc(server.instanceCount)+' Piped instances · uptime '+esc(server.uptimeSeconds)+' seconds')+'</p><div class="log-tools"><button data-do="refreshlogs"><span class="material-symbols-rounded" aria-hidden="true">refresh</span> Refresh</button><button data-do="copylogs" class="go"><span class="material-symbols-rounded" aria-hidden="true">content_copy</span> Copy diagnostic report</button><button data-do="clearlogs"><span class="material-symbols-rounded" aria-hidden="true">delete_sweep</span> Clear browser logs</button></div><p class="log-meta">Browser history is kept in memory (maximum 300 events). Server history resets when Render restarts. No background polling is used.</p></div>'+
       '<div class="log-filters"><button class="active" data-do="logfilter" data-filter="all">All · '+counts.all+'</button><button data-do="logfilter" data-filter="playback">Playback · '+counts.playback+'</button><button data-do="logfilter" data-filter="network">Network · '+counts.network+'</button><button data-do="logfilter" data-filter="errors">Errors · '+counts.errors+'</button></div>'+
       '<div class="log-panel" id="logEntries">'+(entryHtml||'<p class="muted" style="padding:14px">No events yet. Try a search or start a track, then refresh this page.</p>')+'</div>';
   },
-  settings:async()=>`<h1>Settings</h1><section class="settings-section"><h2>About Torque</h2><div class="setting"><span class="setting-copy"><strong>Version</strong><small>Build currently deployed from the main branch.</small></span><strong>v${APP_VERSION}</strong></div></section><section class="settings-section"><h2>Appearance</h2><label class="setting"><span class="setting-copy"><strong>Theme</strong><small>Choose the interface colors.</small></span><select id="prefTheme"><option value="dark">Dark</option><option value="midnight">Midnight</option><option value="light">Light</option><option value="system">System</option></select></label><label class="setting"><span class="setting-copy"><strong>Accent color</strong><small>Buttons and highlights.</small></span><select id="prefAccent"><option value="violet">Violet</option><option value="blue">Blue</option><option value="pink">Pink</option><option value="green">Green</option><option value="orange">Orange</option></select></label><label class="setting"><span class="setting-copy"><strong>List density</strong><small>Comfortable or compact rows.</small></span><select id="prefDensity"><option value="comfortable">Comfortable</option><option value="compact">Compact</option></select></label><label class="setting"><span class="setting-copy"><strong>Motion effects</strong><small>Animate interface interactions.</small></span><input id="prefMotion" type="checkbox"></label></section><section class="settings-section"><h2>Playback</h2><label class="setting"><span class="setting-copy"><strong>Skip creator sponsorships</strong><small>Community-submitted sponsor segments; not YouTube-served ads.</small></span><input id="settingsSponsors" type="checkbox" ${skipSponsors?'checked':''}></label><label class="setting"><span class="setting-copy"><strong>Auto DJ</strong><small>Find related tracks when the queue runs out.</small></span><input id="settingsDj" type="checkbox" ${dj?'checked':''}></label><label class="setting"><span class="setting-copy"><strong>Automatically play next</strong><small>Continue through the queue.</small></span><input id="prefAutoNext" type="checkbox"></label><label class="setting"><span class="setting-copy"><strong>Repeat current track</strong><small>Restart the current song when it ends.</small></span><input id="prefRepeat" type="checkbox"></label><label class="setting"><span class="setting-copy"><strong>Shuffle queue</strong><small>Choose a random next track.</small></span><input id="prefShuffle" type="checkbox"></label><label class="setting"><span class="setting-copy"><strong>Show track durations</strong><small>Show duration in result and library rows.</small></span><input id="prefDuration" type="checkbox"></label></section><section class="settings-section"><h2>Search</h2><label class="setting"><span class="setting-copy"><strong>Visible results</strong><small>Maximum results shown in each section.</small></span><select id="prefLimit"><option value="10">10</option><option value="20">20</option><option value="30">30</option></select></label></section><section class="settings-section"><h2>Storage</h2><label class="setting"><span class="setting-copy"><strong>Confirm before clearing</strong><small>Ask before clearing your local library.</small></span><input id="prefConfirm" type="checkbox"></label><p class="setting-note">Your library, favorites, playlists and preferences stay in this browser. No account required.</p><button id="resetPrefs">Reset settings</button></section>`
+  settings:async()=>`<h1>Settings</h1><section class="settings-section"><h2>About Torque</h2><div class="setting"><span class="setting-copy"><strong>Version</strong><small>Build currently deployed from the main branch.</small></span><strong>v${APP_VERSION}</strong></div></section><section class="settings-section"><h2>Appearance</h2><label class="setting"><span class="setting-copy"><strong>Theme</strong><small>Choose the interface colors.</small></span><select id="prefTheme"><option value="dark">Dark</option><option value="midnight">Midnight</option><option value="light">Light</option><option value="system">System</option></select></label><label class="setting"><span class="setting-copy"><strong>Accent color</strong><small>Buttons and highlights.</small></span><select id="prefAccent"><option value="violet">Violet</option><option value="blue">Blue</option><option value="pink">Pink</option><option value="green">Green</option><option value="orange">Orange</option></select></label><label class="setting"><span class="setting-copy"><strong>List density</strong><small>Comfortable or compact rows.</small></span><select id="prefDensity"><option value="comfortable">Comfortable</option><option value="compact">Compact</option></select></label><label class="setting"><span class="setting-copy"><strong>Motion effects</strong><small>Animate interface interactions.</small></span><input id="prefMotion" type="checkbox"></label></section><section class="settings-section"><h2>Playback</h2><label class="setting"><span class="setting-copy"><strong>Skip creator sponsorships</strong><small>Community-submitted sponsor segments; not YouTube-served ads.</small></span><input id="settingsSponsors" type="checkbox" ${skipSponsors?'checked':''}></label><label class="setting"><span class="setting-copy"><strong>Auto DJ</strong><small>Find related tracks when the queue runs out.</small></span><input id="settingsDj" type="checkbox" ${dj?'checked':''}></label><label class="setting"><span class="setting-copy"><strong>Automatically play next</strong><small>Continue through the queue.</small></span><input id="prefAutoNext" type="checkbox"></label><label class="setting"><span class="setting-copy"><strong>Repeat mode</strong><small>Off, repeat the queue, or repeat the current track.</small></span><select id="prefRepeatMode"><option value="off">Off</option><option value="all">Repeat queue</option><option value="one">Repeat track</option></select></label><label class="setting"><span class="setting-copy"><strong>Shuffle queue</strong><small>Choose a random next track.</small></span><input id="prefShuffle" type="checkbox"></label><label class="setting"><span class="setting-copy"><strong>Show track durations</strong><small>Show duration in result and library rows.</small></span><input id="prefDuration" type="checkbox"></label></section><section class="settings-section"><h2>Search</h2><label class="setting"><span class="setting-copy"><strong>Visible results</strong><small>Maximum results shown in each section.</small></span><select id="prefLimit"><option value="10">10</option><option value="20">20</option><option value="30">30</option></select></label></section><section class="settings-section"><h2>Storage</h2><label class="setting"><span class="setting-copy"><strong>Confirm before clearing</strong><small>Ask before clearing your local library.</small></span><input id="prefConfirm" type="checkbox"></label><p class="setting-note">Your library, favorites, playlists and preferences stay in this browser. No account required.</p><button id="resetPrefs"><span class="material-symbols-rounded" aria-hidden="true">restart_alt</span> Reset settings</button></section>`
 };
-async function go(v='home',x){view=v;arg=x;const me=++seq;$('#main').innerHTML='<p class="muted">Loading…</p>';try{shown=[];const h=await views[v]();if(me===seq){$('#main').innerHTML=h;if(v==='settings'){const values={prefTheme:prefs.theme,prefAccent:prefs.accent,prefDensity:prefs.density,prefMotion:prefs.motion,prefAutoNext:prefs.autoNext,prefRepeat:prefs.repeatTrack,prefShuffle:prefs.shuffle,prefDuration:prefs.showDuration,prefLimit:String(prefs.resultLimit),prefConfirm:prefs.confirmClear};for(const [id,value] of Object.entries(values)){const el=$('#'+id);if(el){if(el.type==='checkbox')el.checked=!!value;else el.value=String(value)}}}}}catch(e){if(me===seq)$('#main').textContent=e.message}}
+async function go(v='home',x){view=v;arg=x;const me=++seq;$('#main').innerHTML='<p class="muted">Loading…</p>';try{shown=[];const h=await views[v]();if(me===seq){$('#main').innerHTML=h;if(v==='settings'){const values={prefTheme:prefs.theme,prefAccent:prefs.accent,prefDensity:prefs.density,prefMotion:prefs.motion,prefAutoNext:prefs.autoNext,prefRepeatMode:prefs.repeatMode,prefShuffle:prefs.shuffle,prefDuration:prefs.showDuration,prefLimit:String(prefs.resultLimit),prefConfirm:prefs.confirmClear};for(const [id,value] of Object.entries(values)){const el=$('#'+id);if(el){if(el.type==='checkbox')el.checked=!!value;else el.value=String(value)}}}}}catch(e){if(me===seq)$('#main').textContent=e.message}}
 
 async function apiJson(path){
   const response=await fetch(path);
@@ -352,7 +404,9 @@ async function searchYouTube(query){return (await searchCatalog(query,'song')).m
 
 function updateProgress(){
   const d=Number.isFinite(audio.duration)?audio.duration:0,c=audio.currentTime||0;
-  $('#elapsed').textContent=time(c);$('#duration').textContent=time(d);$('#seek').value=d?Math.round(c/d*1000):0;
+  $('#elapsed').textContent=time(c);$('#duration').textContent=time(d);
+  const seek=$('#seek');if(seek&&!seek.matches(':active')&&!seeking)seek.value=d?Math.round(c/d*1000):0;
+  if(seek)seek.style.setProperty('--played',d?((c/d)*100)+'%':'0%');
 }
 async function loadSponsorSegments(t){
   const token=++sponsorFetchToken;
@@ -382,7 +436,7 @@ async function start(t){
     $('#now').textContent=t.t;
     $('#artist').textContent=t.a;
     $('#playerArt').src=t.art||'';
-    $('#pp').textContent='Ⅱ';
+    setPlayerIcon('#pp','pause','Pause');
 
     // Resolve stream metadata from the user's browser, then let the browser
     // fetch the audio URL directly. Render is not in the playback data path.
@@ -420,10 +474,10 @@ async function start(t){
         :'Playback request failed. Open Logs for details.';
     addLog('error','Playback failed.',{track:t?.t,videoId:t?.id,error:e?.message||String(e),name:e?.name||'Error'});
     $('#now').textContent=message;
-    $('#pp').textContent='▶';
+    setPlayerIcon('#pp','play_arrow','Play');
   }finally{busy=false}
 }
-function play(list,i){queue=[...list];qi=i;save();start(queue[i]);}
+function play(list,i){queue=[...list];qi=i;save();syncPlayerControls();start(queue[i]);}
 async function relatedTracks(t){
   const term=[t.a,t.t,'similar music'].filter(Boolean).join(' ');
   const results=await searchYouTube(term);
@@ -431,8 +485,23 @@ async function relatedTracks(t){
   return results.filter(x=>!have.has(x.id)).slice(0,8);
 }
 async function step(dir){
-  if(dir>0&&qi>=queue.length-1&&dj&&queue[qi]){try{queue.push(...await relatedTracks(queue[qi]))}catch(e){console.warn('Auto DJ lookup failed:',e)}}
-  let i=qi+dir;if(prefs.shuffle&&dir>0&&queue.length>1)i=Math.floor(Math.random()*queue.length);if(i<0||!queue[i])return;qi=i;save();await start(queue[i]);
+  if(!queue.length)return;
+  if(dir>0&&qi>=queue.length-1&&dj&&queue[qi]){
+    try{queue.push(...await relatedTracks(queue[qi]));syncPlayerControls();}catch(e){console.warn('Auto DJ lookup failed:',e)}
+  }
+  let next=qi+dir;
+  if(dir>0&&prefs.shuffle&&queue.length>1){
+    const candidates=queue.map((_,i)=>i).filter(i=>i!==qi);
+    next=candidates[Math.floor(Math.random()*candidates.length)];
+  }
+  if(next<0||!queue[next])return;
+  qi=next;save();syncPlayerControls();await start(queue[qi]);
+}
+async function handlePlaybackEnded(){
+  if(prefs.repeatMode==='one'&&activeTrack){audio.currentTime=0;audio.play().catch(error=>addLog('error','Repeat playback failed.',{error:error?.message||String(error)}));return;}
+  if(prefs.repeatMode==='all'&&queue.length){qi=0;save();syncPlayerControls();await start(queue[0]);return;}
+  if(prefs.autoNext&&qi<queue.length-1){await step(1);return;}
+  setPlayerIcon('#pp','play_arrow','Play');syncPlayerControls();
 }
 let autoDjTriggeredFor = '';
 audio.addEventListener('timeupdate',()=>{
@@ -458,10 +527,6 @@ audio.addEventListener('timeupdate',()=>{
     step(1);
   }
 });
-audio.addEventListener('ended',()=>{
-  if(prefs.repeatTrack&&activeTrack){audio.currentTime=0;audio.play().catch(()=>{});return;}
-  if(prefs.autoNext||dj)step(1);
-});
 audio.addEventListener('play',()=>{autoDjTriggeredFor='';});
 
 
@@ -483,10 +548,12 @@ document.onclick=async e=>{
   if(a==='clearlogs'){clientLogs.length=0;return go('logs');}
   if(a==='copylogs'){try{const server=await apiJson('/api/diagnostics');const report={app:'Torque',appVersion:APP_VERSION,generatedAt:new Date().toISOString(),page:location.origin,online:navigator.onLine,playback:playbackSnapshot(),server:{uptimeSeconds:server.uptimeSeconds,instanceCount:server.instanceCount},logs:[...(server.logs||[]).map(x=>({...x,source:'SERVER'})),...clientLogs]};await navigator.clipboard.writeText(JSON.stringify(report,null,2));alert('Diagnostic report copied. Paste it into the chat.')}catch(error){addLog('error','Copy diagnostic report failed.',{error:error.message});alert('Could not copy report: '+error.message)}return}
   if(a==='entity'){const item=(entityShown[el.dataset.entityGroup||'default']||[])[+i];if(item?.id)return go(item.kind||'album',item.id);return}
-  if(a==='playalbum'){return play(shown,0)}
-  if(a==='play'){return play(shown,+i)}
+  if(a==='playalbum'){return play(rowGroups.album||[],0)}
+  if(a==='play'){const group=el.dataset.queueGroup;return group?play(rowGroups[group]||[],Number(el.dataset.listI)||0):play(t?[t]:[],0)}
+  if(a==='enqueue'){if(t){const insertAt=qi>=0?qi+1:queue.length;queue.splice(insertAt,0,t);save();syncPlayerControls();addLog('info','Track added to queue.',{track:t.t,queueLength:queue.length});}return}
+  if(a==='clearqueue'){queue=activeTrack?[activeTrack]:[];qi=activeTrack?0:-1;save();syncPlayerControls();return go('queue')}
   if(a==='more')return more(t);
-  if(a==='playlist')return db.lists[name(i)]?.length&&play(db.lists[name(i)],0);
+  if(a==='playlist'){const list=db.lists[name(i)];return list?.length&&play(list,0)}
   if(a==='fav')toggle('favs',t);
   if(a==='lib')toggle('lib',t);
   if(a==='newlist'){const k=prompt('Playlist name');if(k&&!Object.hasOwn(db.lists,k))db.lists[k]=[]}
@@ -495,18 +562,38 @@ document.onclick=async e=>{
   save();const y=scrollY;await go(view,arg);scrollTo(0,y);
 };
 
-document.onkeydown=e=>{if(e.target.id==='q'&&e.key==='Enter')go('home',e.target.value.trim())};
-$('#clearData').onclick=()=>{if(prefs.confirmClear&&!confirm('Clear this browser’s Torque library, favorites, playlists, and settings?'))return;addLog('info','Playback stopped: local data cleared.',logTrackDetails({currentTime:Math.round(audio.currentTime||0)}));localStorage.removeItem(STORAGE_KEY);localStorage.removeItem(LEGACY_STORAGE_KEY);db=blank();queue=[];qi=-1;dj=false;audio.pause();audio.removeAttribute('src');audio.load();activeTrack=null;playbackProvider='Unknown';$('#dj').textContent='Auto DJ off';$('#dj').classList.remove('on');$('#now').textContent='Pick a YouTube track to start';$('#artist').textContent='YouTube player';$('#playerArt').removeAttribute('src');save();go('home')};
-$('#next').onclick=()=>step(1);$('#prev').onclick=()=>step(-1);
-$('#volume').oninput=e=>{audio.volume=Math.max(0,Math.min(1,Number(e.target.value)||0));save()};
+document.onkeydown=e=>{
+  if(e.target.id==='q'&&e.key==='Enter'){go('home',e.target.value.trim());return}
+  if(e.target.matches('input,textarea,select,[contenteditable="true"]'))return;
+  if(e.code==='Space'){e.preventDefault();if(activeTrack){if(audio.paused)audio.play().catch(()=>{});else audio.pause()}return}
+  if(e.key==='ArrowLeft'||e.key==='ArrowRight'){if(Number.isFinite(audio.duration)){audio.currentTime=Math.max(0,Math.min(audio.duration,audio.currentTime+(e.key==='ArrowLeft'?-5:5)));updateProgress()}return}
+  if(e.key==='ArrowUp'||e.key==='ArrowDown'){audio.volume=Math.max(0,Math.min(1,audio.volume+(e.key==='ArrowUp'?.05:-.05)));audio.muted=false;$('#volume').value=String(audio.volume);syncPlayerControls();save();return}
+  if(e.key.toLowerCase()==='m'){toggleMute();return}
+  if(e.key.toLowerCase()==='n'){step(1);return}
+  if(e.key.toLowerCase()==='p'){step(-1);return}
+};
+$('#clearData').onclick=()=>{if(prefs.confirmClear&&!confirm('Clear this browser’s Torque library, favorites, playlists, and settings?'))return;addLog('info','Playback stopped: local data cleared.',logTrackDetails({currentTime:Math.round(audio.currentTime||0)}));localStorage.removeItem(STORAGE_KEY);localStorage.removeItem(LEGACY_STORAGE_KEY);db=blank();queue=[];qi=-1;dj=false;audio.pause();audio.removeAttribute('src');audio.load();activeTrack=null;playbackProvider='Unknown';setDjLabel();$('#now').textContent='Pick a YouTube track to start';$('#artist').textContent='Choose something to play';$('#playerArt').removeAttribute('src');setPlayerIcon('#pp','play_arrow','Play');save();syncPlayerControls();go('home')};
+$('#next').onclick=()=>step(1);
+$('#prev').onclick=()=>{if(!activeTrack)return;if(audio.currentTime>5){audio.currentTime=0;updateProgress();return}step(-1)};
+$('#stop').onclick=stopPlayback;
+$('#volume').oninput=e=>{audio.volume=Math.max(0,Math.min(1,Number(e.target.value)||0));audio.muted=false;syncPlayerControls()};
+$('#volume').onchange=save;
+$('#mute').onclick=toggleMute;
 $('#pp').onclick=()=>{if(!activeTrack)return;if(audio.paused)audio.play().catch(e=>{addLog('error','Play button request rejected.',logTrackDetails({name:e?.name||'Error',error:e?.message||String(e)}));$('#now').textContent=e.message});else audio.pause()};
-$('#dj').onclick=e=>{dj=!dj;e.target.textContent='Auto DJ '+(dj?'on':'off');e.target.classList.toggle('on',dj);save()};
+$('#shuffle').onclick=toggleShuffle;
+$('#repeat').onclick=toggleRepeat;
+$('#autoNext').onclick=toggleAutoNext;
+$('#queueToggle').onclick=()=>go('queue');
+$('#speed').onchange=e=>{audio.playbackRate=Number(e.target.value)||1;save()};
+$('#dj').onclick=()=>{dj=!dj;setDjLabel();save()};
 $('#fade').onchange=save;
+$('#seek').oninput=e=>{const d=audio.duration||0;if(d){seeking=true;audio.currentTime=(Number(e.target.value)/1000)*d;updateProgress()}};
+$('#seek').onchange=e=>{const d=audio.duration||0;if(d){const target=(Number(e.target.value)/1000)*d;audio.currentTime=target;addLog('info','Seek requested.',logTrackDetails({to:Math.round(target)}))}seeking=false;updateProgress()};
 document.addEventListener('click',e=>{if(e.target.closest('#resetPrefs')){prefs=defaultPrefs();applyPrefs();save();go('settings')}});
 document.addEventListener('change',e=>{
-  if(e.target.id==='settingsDj')$('#dj').click();
-  const map={prefTheme:'theme',prefAccent:'accent',prefDensity:'density',prefMotion:'motion',prefAutoNext:'autoNext',prefRepeat:'repeatTrack',prefShuffle:'shuffle',prefDuration:'showDuration',prefLimit:'resultLimit',prefConfirm:'confirmClear'};
-  if(map[e.target.id]){const key=map[e.target.id];prefs[key]=e.target.type==='checkbox'?e.target.checked:(key==='resultLimit'?Number(e.target.value):e.target.value);applyPrefs();save();}
+  if(e.target.id==='settingsDj'){dj=e.target.checked;setDjLabel();save()}
+  const map={prefTheme:'theme',prefAccent:'accent',prefDensity:'density',prefMotion:'motion',prefAutoNext:'autoNext',prefRepeatMode:'repeatMode',prefShuffle:'shuffle',prefDuration:'showDuration',prefLimit:'resultLimit',prefConfirm:'confirmClear'};
+  if(map[e.target.id]){const key=map[e.target.id];prefs[key]=e.target.type==='checkbox'?e.target.checked:(key==='resultLimit'?Number(e.target.value):e.target.value);applyPrefs();save();syncPlayerControls()}
   if(e.target.id==='settingsSponsors'){
     skipSponsors=e.target.checked;save();
     if(!skipSponsors){sponsorFetchToken++;sponsorSegments=[];sponsorVideoId=null;skippedSponsorSegments.clear();}
@@ -517,7 +604,10 @@ $('#seek').onchange=e=>{const d=audio.duration||0;if(d){const target=(+e.target.
 restore();
 applyPrefs();
 if(legacyMigrationPending)save();
-$('#dj').textContent='Auto DJ '+(dj?'on':'off');$('#dj').classList.toggle('on',dj);
+$('#volume').value=String(audio.volume);
+$('#speed').value=String(audio.playbackRate);
+setDjLabel();syncPlayerControls();
+setPlayerIcon('#pp',audio.paused?'play_arrow':'pause',audio.paused?'Play':'Pause');
 go('home');
 </script>
 </body>

@@ -98,7 +98,7 @@ This file is the persistent project brief for AI assistants and contributors. Re
 ## Current versioning convention
 
 - The version in this document, `package.json`, and the UI must agree.
-- Current version: **1.1.10**.
+- Current version: **1.1.11**.
 
 
 ## Piped instance discovery update (v1.1.3)
@@ -159,3 +159,13 @@ This file is the persistent project brief for AI assistants and contributors. Re
 - A single query requests albums, artists, and songs, displaying them in that order.
 - Search groups are displayed independently so a failed album or artist request does not prevent other results from appearing.
 - Keep lookups user-triggered and browser-direct; do not add polling or extra Render search requests.
+
+
+## Player and icon system update (v1.1.11)
+
+- Use Google Material Symbols Rounded for all navigation, player, and common action icons. Do not introduce hand-drawn SVG or mixed Unicode glyphs for icon controls. Preserve accessible labels, titles, keyboard focus, and touch targets.
+- Keep the player organized into now-playing metadata, transport, seek timeline, and playback tools. Required controls: previous, stop, play/pause, next, seek, shuffle, repeat off/queue/track, autoplay-next, queue access, mute/volume, playback speed, Auto DJ, and its transition threshold.
+- Playing a song directly from search results must create a one-track queue. It must never implicitly queue the other search hits. Album and playlist track lists may queue their own collection in order.
+- Individual search/list rows should offer an explicit add-to-queue action. Queue counts and control state should remain synchronized.
+- The page's radial background must be explicitly non-repeating to avoid tiling.
+- Preserve low resource use: all new player controls are client-side and must not introduce polling or redundant Render calls.
