@@ -218,9 +218,9 @@ This file is the persistent project brief for AI assistants and contributors. Re
 - Preserve history through ordinary save/restore and clear it only through the explicit Clear history action or Clear all local Torque data.
 - Keep the History view accessible from navigation; display timestamp and provide play/queue actions.
 - Supported theme IDs: dark, midnight, light, ocean, sunset, forest, frutiger, system. Persist the selected theme. System resolves to the OS light/dark preference without replacing the stored preference.
-- Frutiger Aero wallpaper is Kurtkaiser's human-created “Clear blue water” photograph from Wikimedia Commons, released under CC0 1.0. Keep source/license attribution in Settings, README and CREDITS.md. Prefer calm, uncluttered aqua/sky/water imagery; do not replace it with generated art.
-- Frutiger Aero uses the CC0 still wallpaper by Kurtkaiser and a human-created loopable water-surface video by VFX FOOTAGE (CC BY 3.0). Load the video directly in the browser only while Frutiger Aero and motion are enabled; do not proxy through Render. Credit both creators and licences in Settings, README and CREDITS.md.
-- Theme application must resolve System from the live OS color-scheme preference and react to OS changes. Frutiger motion must honor both the in-app motion setting and prefers-reduced-motion, with a static wallpaper fallback.
+- Frutiger Aero uses a clean aqua-to-deep-blue CSS gradient as its base background. Keep the human-created VFX FOOTAGE water-surface video as the optional animated layer above it; the gradient itself needs no external image or asset.
+- Frutiger Aero uses a CSS aqua-to-deep-blue gradient with a human-created loopable water-surface video by VFX FOOTAGE (CC BY 3.0) layered above it. Load the video directly in the browser only while Frutiger Aero and motion are enabled; do not proxy through Render. Credit the video creator and licence in Settings, README and CREDITS.md.
+- Theme application must resolve System from the live OS color-scheme preference and react to OS changes. Frutiger motion must honor both the in-app motion setting and prefers-reduced-motion, with the static CSS gradient as its fallback.
 - Preserve a stable scrollbar gutter and a shared nav/main content width so changing views cannot shift the page horizontally; Settings controls must retain consistent desktop/mobile spacing.
 
 
@@ -259,3 +259,10 @@ This file is the persistent project brief for AI assistants and contributors. Re
 - Current Frutiger Aero wallpaper: “Clear blue water” by Kurtkaiser, Wikimedia Commons, CC0 1.0: https://commons.wikimedia.org/wiki/File:Clear_blue_water_.jpg. The prior ThePixelman wallpaper is no longer the active background.
 - Keep the existing VFX FOOTAGE muted looping water video as an optional subtle layer, only loaded while Frutiger Aero and motion are enabled.
 - Current version: **1.1.23**.
+
+
+## Frutiger Aero gradient base (1.1.24)
+
+- The current Frutiger Aero base is a plain CSS aqua-to-deep-blue gradient. Do not add a still-photo wallpaper or generated background image.
+- Keep the existing VFX FOOTAGE muted looping water video layered above the gradient, only loaded while Frutiger Aero and motion are enabled. Respect the app motion setting and prefers-reduced-motion.
+- Current version: **1.1.24**.
