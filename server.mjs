@@ -3,6 +3,19 @@ import { readFile } from 'node:fs/promises';
 import { Readable } from 'node:stream';
 
 const PORT = Number(process.env.PORT || 8787);
+
+const BROWSER_UA = process.env.TORQUE_UPSTREAM_UA ||
+  'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36';
+const BROWSER_HEADERS = {
+  'user-agent': BROWSER_UA,
+  'accept-language': 'en-US,en;q=0.9',
+  'sec-ch-ua': '"Google Chrome";v="143", "Chromium";v="143", "Not A(Brand)";v="24"',
+  'sec-ch-ua-mobile': '?0',
+  'sec-ch-ua-platform': '"Linux"'
+};
+function browserLikeHeaders(extra = {}) {
+  return { ...BROWSER_HEADERS, ...extra };
+}
 const HOST = process.env.HOST || '0.0.0.0';
 const HTML_PATH = new URL('./index.html', import.meta.url);
 const DEFAULT_INSTANCES = [
@@ -42,7 +55,7 @@ async function getInstances() {
   instanceRefreshPromise = (async () => {
     try {
       const response = await fetch(INSTANCE_DIRECTORY, {
-        headers: { accept: 'text/plain', 'user-agent': 'Torque/1.0' },
+        headers: browserLikeHeaders({ accept: 'application/json, text/plain, */*' }),
         signal: AbortSignal.timeout(6000)
       });
       if (!response.ok) throw new Error('instance directory HTTP ' + response.status);
@@ -122,7 +135,13 @@ async function pipedRequest(path, options = {}) {
     try {
       const response = await fetch(base + path, {
         ...options,
-        headers: { accept: 'application/json', ...(options.headers || {}) },
+        headers: browserLikeHeaders({
+          accept: 'application/json, text/plain, */*',
+          'sec-fetch-dest': 'empty',
+          'sec-fetch-mode': 'cors',
+          'sec-fetch-site': 'cross-site',
+          ...(options.headers || {})
+        }),
         signal: AbortSignal.timeout(5000)
       });
       if (!response.ok) {
@@ -232,8 +251,12 @@ const server = createServer(async (req, res) => {
       const resolved = await resolveAudio(diagnoseMatch[1]);
       const probe = await fetch(resolved.mediaUrl, {
         headers: {
-          'User-Agent': req.headers['user-agent'] || 'Mozilla/5.0 Torque/1.0',
-          'Accept': '*/*',
+          'User-Agent': BROWSER_UA,
+          'Accept': 'audio/ogg,audio/*;q=0.9,video/*;q=0.8,*/*;q=0.7',
+          'Accept-Language': 'en-US,en;q=0.9',
+          'sec-ch-ua': BROWSER_HEADERS['sec-ch-ua'],
+          'sec-ch-ua-mobile': '?0',
+          'sec-ch-ua-platform': '"Linux"',
           'Accept-Encoding': 'identity',
           'Range': 'bytes=0-1',
           'Referer': 'https://www.youtube.com/',
@@ -259,8 +282,12 @@ const server = createServer(async (req, res) => {
     if (req.method === 'GET' && audioMatch) {
       const resolved = await resolveAudio(audioMatch[1]);
       const headers = {
-        'User-Agent': req.headers['user-agent'] || 'Mozilla/5.0 Torque/1.0',
-        'Accept': req.headers.accept || '*/*',
+        'User-Agent': BROWSER_UA,
+        'Accept': 'audio/ogg,audio/*;q=0.9,video/*;q=0.8,*/*;q=0.7',
+        'Accept-Language': 'en-US,en;q=0.9',
+        'sec-ch-ua': BROWSER_HEADERS['sec-ch-ua'],
+        'sec-ch-ua-mobile': '?0',
+        'sec-ch-ua-platform': '"Linux"',
         'Accept-Encoding': 'identity',
         'Referer': 'https://www.youtube.com/',
         'Origin': 'https://www.youtube.com'
