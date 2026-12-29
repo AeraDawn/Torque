@@ -1,5 +1,6 @@
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
+import { Readable } from 'node:stream';
 import { Innertube, UniversalCache, YTNodes } from 'youtubei.js';
 
 const PORT = Number(process.env.PORT || 8787);
@@ -26,6 +27,33 @@ const server = createServer(async (req, res) => {
 
     if (req.method === 'GET' && url.pathname === '/api/health') {
       return sendJson(res, 200, { ok: true });
+    }
+
+    const audioMatch = url.pathname.match(/^\/api\/audio\/([A-Za-z0-9_-]{11})$/);
+    if (req.method === 'GET' && audioMatch) {
+      const info = await youtube.music.getInfo(audioMatch[1]);
+      const format = info.chooseFormat({ type: 'audio', quality: 'best', format: 'any' });
+      if (!format?.url) return sendJson(res, 502, { error: 'No compatible audio stream was returned.' });
+      const headers = {};
+      if (req.headers.range) headers.Range = req.headers.range;
+      const upstream = await fetch(format.url, { headers });
+      if (!upstream.ok && upstream.status !== 206) {
+        return sendJson(res, 502, { error: 'The audio source could not be opened.' });
+      }
+      const responseHeaders = {
+        'content-type': format.mime_type?.split(';')[0] || 'audio/mp4',
+        'accept-ranges': 'bytes',
+        'cache-control': 'no-store',
+        'access-control-allow-origin': '*'
+      };
+      for (const name of ['content-length', 'content-range']) {
+        const value = upstream.headers.get(name);
+        if (value) responseHeaders[name] = value;
+      }
+      res.writeHead(upstream.status, responseHeaders);
+      if (!upstream.body) return res.end();
+      Readable.fromWeb(upstream.body).pipe(res);
+      return;
     }
 
     if (req.method === 'GET' && url.pathname === '/api/search') {
@@ -126,5 +154,5 @@ const server = createServer(async (req, res) => {
 server.listen(PORT, HOST, () => {
   console.log(`Torque is running at http://${HOST}:${PORT}`);
   console.log('Browser library data is stored locally on each device.');
-  console.log('Search uses YouTube Music; playback uses the official YouTube embedded player.');
+  console.log('Search uses YouTube Music; playback is served to the browser audio element.');
 });
