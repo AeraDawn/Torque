@@ -114,7 +114,7 @@ This file is the persistent project brief for AI assistants and contributors. Re
 ## Current versioning convention
 
 - The version in this document, `package.json`, `server.mjs`, `README.md`, and the UI must agree.
-- Current version: **1.1.36**.
+- Current version: **1.1.37**.
 
 
 ## Piped instance discovery update (v1.1.3)
@@ -342,17 +342,27 @@ This file is the persistent project brief for AI assistants and contributors. Re
 - Current version: **1.1.34**.
 
 
-## Button alignment (v1.1.36)
+## Button alignment (v1.1.37)
 
 - All buttons use a consistent inline-flex layout with centered alignment for their icon and label, consistent spacing, and centered text.
 - Icon-only controls must center their icon in the hit area. Button-like cards such as `.entity-card` are an intentional layout exception: stack their artwork and text vertically, with labels centered; keep the separate save action centered within its own control.
 - When adding new button variants or responsive overrides, preserve the global alignment contract unless a clearly documented component-specific layout is required.
-- Current version: **1.1.36**.
+- Current version: **1.1.37**.
 
 
-## Library navigation and entity actions (1.1.36)
+## Library navigation and entity actions (1.1.37)
 
 - Library album cards must always open the album detail page; artist cards must always open the artist detail page. Determine the destination from the containing collection/group, not a possibly stale or missing item.kind field.
 - The current artist name in the fixed player is an accessible, keyboard-operable link-style button. It opens the matching artist detail page; use a locally saved artist match first, otherwise perform one user-triggered Apple catalog search and navigate to the best artist match. Do not add polling or background requests.
 - Keep the album detail page's Add album to library / In your library action aligned at the far right of its header, matching the artist detail page. Preserve a clean, evenly spaced header and allow the action to wrap naturally on narrow screens.
-- Current version: **1.1.36**.
+- Current version: **1.1.37**.
+
+
+## Entity card balance and library type safety (v1.1.37)
+
+- Entity card type must come from explicit collection semantics: group names ending in `Artists` are artists; group names ending in `Albums` are albums. In particular, `artistAlbums` contains albums, not artists. Never infer entity type using a substring search for “artist”. Use the same resolver for card rendering, save actions, and navigation.
+- Album/artist cards use a fluid responsive grid, square artwork, a two-line clamped title, one-line metadata, and a compact in-flow save-action footer. Do not absolutely position the save button over card content or reserve oversized empty padding beneath it.
+- Keep card content and actions inside the card flow, with stable artwork proportions and wrapping/clamping for long names so controls cannot overlap text.
+- On restore, migrate legacy misfiled artist-collection entries that clearly carry album identity (album kind or a four-digit release year) into the album collection, deduplicating by ID. Persist the repair through the existing local save path.
+- Reject unknown entity types in the save handler rather than silently assigning them to a collection.
+- Current version: **1.1.37**.
