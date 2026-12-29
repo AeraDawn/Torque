@@ -2,11 +2,16 @@ import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { Readable } from 'node:stream';
 import { Innertube, UniversalCache } from 'youtubei.js';
+import { Platform } from 'youtubei.js/web';
 
 const PORT = Number(process.env.PORT || 8787);
 const HOST = process.env.HOST || '0.0.0.0';
 const HTML_PATH = new URL('./index.html', import.meta.url);
 const streamCache = new Map();
+
+// YouTube.js needs an interpreter to execute the official player's
+// signature-deciphering code before audio stream URLs can be used.
+Platform.shim.eval = async (data) => new Function(data.output)();
 
 const youtube = await Innertube.create({
   cache: new UniversalCache(true, './.cache/youtubei.js')
