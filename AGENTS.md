@@ -96,7 +96,7 @@ This file is the persistent project brief for AI assistants and contributors. Re
 ## Current versioning convention
 
 - The version in this document, `package.json`, and the UI must agree.
-- Current version: **1.1.7**.
+- Current version: **1.1.8**.
 
 
 ## Piped instance discovery update (v1.1.3)
@@ -133,3 +133,14 @@ This file is the persistent project brief for AI assistants and contributors. Re
 - All provider requests are user-triggered; no polling or parallel instance scans were added.
 
 - v1.1.7: corrected MIME-type checks in the Invidious/Piped browser audio-format selection and re-ran the frontend JavaScript syntax check.
+
+
+## Logs and playback diagnostics update (v1.1.8)
+
+- Logs should be a readable event timeline with All, Playback, Network, and Errors filters; each event expands to show structured details.
+- Include the app version on every browser log event and in copied diagnostic reports.
+- Playback diagnostics must distinguish play requested from actual playback started, and record metadata loaded, paused/resumed, buffering/stalled, seek requests, track ended, and media errors with audio element readiness/network state.
+- Include active track title/artist/video ID, provider, source hostname only, MIME type/bitrate when known, current time/duration, volume, online state, and server summary where available.
+- Never include signed audio URLs, query tokens, cookies, or credentials in displayed/copied logs. Do not log every timeupdate/progress event.
+- Keep browser logs bounded (300 entries maximum), avoid polling, and do not add unnecessary Render requests.
+- v1.1.8 implements the tidy diagnostics timeline and playback lifecycle instrumentation.
