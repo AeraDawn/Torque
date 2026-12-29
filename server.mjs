@@ -138,7 +138,12 @@ async function resolveAudio(videoId) {
   if (data?.error) throw new Error(data.message || data.error);
   const streams = Array.isArray(data.audioStreams) ? data.audioStreams : [];
   const playable = streams.filter(s => s?.url && !s.videoOnly && /^audio\//i.test(s.mimeType || ''));
-  playable.sort((a, b) => (Number(b.bitrate) || 0) - (Number(a.bitrate) || 0));
+  // Prefer M4A/AAC: it has the broadest native support across mobile browsers.
+  // Only fall back to other audio codecs when the instance has no MP4 audio.
+  playable.sort((a, b) => {
+    const rank = stream => /audio\/mp4/i.test(stream.mimeType || '') || /m4a/i.test(stream.format || '') || /mp4a/i.test(stream.codec || '') ? 1 : 0;
+    return rank(b) - rank(a) || (Number(b.bitrate) || 0) - (Number(a.bitrate) || 0);
+  });
   const stream = playable[0] || streams.find(s => s?.url && !s.videoOnly);
   if (!stream) throw new Error('Piped did not return a playable audio stream for this video.');
   return {
@@ -189,19 +194,29 @@ const server = createServer(async (req, res) => {
     const audioMatch = url.pathname.match(/^\/api\/audio\/([A-Za-z0-9_-]{11})$/);
     if (req.method === 'GET' && audioMatch) {
       const resolved = await resolveAudio(audioMatch[1]);
-      const headers = { 'User-Agent': 'Torque/1.0 (browser audio player)' };
+      const headers = {
+        'User-Agent': req.headers['user-agent'] || 'Mozilla/5.0 Torque/1.0',
+        'Accept': req.headers.accept || '*/*',
+        'Accept-Encoding': 'identity',
+        'Referer': 'https://www.youtube.com/',
+        'Origin': 'https://www.youtube.com'
+      };
       if (req.headers.range) headers.Range = req.headers.range;
       const upstream = await fetch(resolved.mediaUrl, {
-        headers, redirect: 'follow', signal: AbortSignal.timeout(30000)
+        headers, redirect: 'follow', signal: AbortSignal.timeout(45000)
       });
       if (!upstream.ok && upstream.status !== 206) {
-        throw new Error('Piped audio proxy returned HTTP ' + upstream.status + '.');
+        const detail = 'Audio host returned HTTP ' + upstream.status + '.';
+        console.warn('[audio] ' + detail + ' instance=' + resolved.instance + ' mime=' + resolved.mimeType);
+        return sendJson(res, 502, { error: detail, stage: 'upstream-audio', status: upstream.status });
       }
       const responseHeaders = {
-        'content-type': resolved.mimeType,
+        'content-type': upstream.headers.get('content-type') || resolved.mimeType,
         'accept-ranges': upstream.headers.get('accept-ranges') || 'bytes',
         'cache-control': 'no-store',
-        'access-control-allow-origin': '*'
+        'access-control-allow-origin': '*',
+        'x-torque-audio-format': resolved.mimeType,
+        'x-torque-piped-instance': resolved.instance
       };
       for (const name of ['content-length', 'content-range']) {
         const value = upstream.headers.get(name);
