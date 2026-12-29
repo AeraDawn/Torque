@@ -3,7 +3,7 @@ import { readFile } from 'node:fs/promises';
 
 const PORT = Number(process.env.PORT || 8787);
 const HOST = process.env.HOST || '0.0.0.0';
-const APP_VERSION = '1.1.17';
+const APP_VERSION = '1.1.18';
 const HTML_PATH = new URL('./index.html', import.meta.url);
 const MUSICBRAINZ_BASE = 'https://musicbrainz.org/ws/2/';
 const MUSICBRAINZ_USER_AGENT = `Torque/${APP_VERSION} (https://github.com/AeraDawn/Torque)`;
@@ -41,26 +41,52 @@ function trimCache() {
 }
 async function musicBrainzFetch(url) {
   const task = musicBrainzQueue.then(async () => {
-    const delay = Math.max(0, musicBrainzNextAllowedAt - Date.now());
-    if (delay) await wait(delay);
-    musicBrainzNextAllowedAt = Date.now() + 1100;
-    musicBrainzRequestCount++;
     const started = Date.now();
-    const response = await fetch(url, {
-      headers: { 'Accept': 'application/json', 'User-Agent': MUSICBRAINZ_USER_AGENT },
-      signal: AbortSignal.timeout(15000)
-    });
-    if (!response.ok) {
-      const error = new Error('MusicBrainz returned HTTP ' + response.status);
-      error.status = response.status;
-      logEvent(response.status === 503 ? 'warn' : 'error', 'MusicBrainz request failed.', {
-        status: response.status, path: new URL(url).pathname, durationMs: Date.now() - started
+    const path = new URL(url).pathname;
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const delay = Math.max(0, musicBrainzNextAllowedAt - Date.now());
+      if (delay) await wait(delay);
+      musicBrainzNextAllowedAt = Date.now() + 1100;
+      musicBrainzRequestCount++;
+      const response = await fetch(url, {
+        headers: { 'Accept': 'application/json', 'User-Agent': MUSICBRAINZ_USER_AGENT },
+        signal: AbortSignal.timeout(15000)
+      });
+      if (response.ok) {
+        const payload = await response.json();
+        logEvent('info', 'MusicBrainz request completed.', {
+          path, durationMs: Date.now() - started, attempts: attempt + 1,
+          resultCount: Number(payload.count) || undefined
+        });
+        return payload;
+      }
+      const status = response.status;
+      if ((status === 503 || status === 429) && attempt === 0) {
+        const header = response.headers.get('retry-after');
+        let retryAfterMs = 0;
+        if (header) {
+          const seconds = Number(header);
+          retryAfterMs = Number.isFinite(seconds) && header.trim() !== ''
+            ? Math.max(0, seconds * 1000)
+            : Math.max(0, Date.parse(header) - Date.now());
+        }
+        const retryInMs = Math.max(2200, retryAfterMs);
+        if (retryInMs <= 15000) {
+          logEvent('warn', 'MusicBrainz is temporarily unavailable; retrying once.', {
+            status, path, retryInMs, attempt: attempt + 1
+          });
+          await wait(retryInMs);
+          continue;
+        }
+      }
+      const error = new Error('MusicBrainz returned HTTP ' + status);
+      error.status = status;
+      logEvent(status === 503 || status === 429 ? 'warn' : 'error', 'MusicBrainz request failed.', {
+        status, path, durationMs: Date.now() - started, attempts: attempt + 1
       });
       throw error;
     }
-    const payload = await response.json();
-    logEvent('info', 'MusicBrainz request completed.', { path: new URL(url).pathname, durationMs: Date.now() - started, resultCount: Number(payload.count) || undefined });
-    return payload;
+    throw new Error('MusicBrainz request failed after a temporary outage.');
   });
   musicBrainzQueue = task.catch(() => {});
   return task;
@@ -168,7 +194,7 @@ const server = createServer(async (req, res) => {
     return sendJson(res, 404, { error: 'Not found' });
   } catch (error) {
     logEvent('error', 'Request failed.', { path: req.url?.split('?')[0], status: error?.status || null, error: error?.message || String(error) });
-    if (!res.headersSent) sendJson(res, error?.status === 503 ? 503 : 502, { error: error?.message || 'Music metadata request failed.' });
+    if (!res.headersSent) sendJson(res, error?.status === 503 || error?.status === 429 ? error.status : 502, { error: error?.message || 'Music metadata request failed.' });
     else res.destroy();
   }
 });

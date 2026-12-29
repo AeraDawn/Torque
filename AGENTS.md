@@ -98,7 +98,7 @@ This file is the persistent project brief for AI assistants and contributors. Re
 ## Current versioning convention
 
 - The version in this document, `package.json`, and the UI must agree.
-- Current version: **1.1.17**.
+- Current version: **1.1.18**.
 
 
 ## Piped instance discovery update (v1.1.3)
@@ -219,4 +219,13 @@ This file is the persistent project brief for AI assistants and contributors. Re
 - Keep the History view accessible from navigation; display timestamp and provide play/queue actions.
 - Supported theme IDs: dark, midnight, light, ocean, sunset, forest, frutiger, system. Persist the selected theme. System resolves to the OS light/dark preference without replacing the stored preference.
 - Frutiger Aero art is a human-created CC0 photo by ThePixelman (Pixabay), served from Wikimedia Commons. Keep source/license attribution in Settings, README and CREDITS.md. Do not replace it with generated art.
-- Frutiger motion is CSS-only and must honor the motion setting and prefers-reduced-motion. The browser loads the art directly; do not add a Render image proxy or polling.
+- Frutiger Aero uses the CC0 still wallpaper by ThePixelman and a human-created loopable water-surface video by VFX FOOTAGE (CC BY 3.0). Load the video directly in the browser only while Frutiger Aero and motion are enabled; do not proxy through Render. Credit both creators and licences in Settings, README and CREDITS.md.
+- Theme application must resolve System from the live OS color-scheme preference and react to OS changes. Frutiger motion must honor both the in-app motion setting and prefers-reduced-motion, with a static wallpaper fallback.
+- Preserve a stable scrollbar gutter and a shared nav/main content width so changing views cannot shift the page horizontally; Settings controls must retain consistent desktop/mobile spacing.
+
+
+## Theme, layout and MusicBrainz resilience (1.1.18)
+
+- Use a real licensed human-created loopable animation for Frutiger Aero, loaded only while that theme is active and motion is allowed. Keep the static CC0 wallpaper visible beneath it and provide attribution for both creators.
+- MusicBrainz requests remain serialized at least 1.1 seconds apart. A 503/429 may be retried once with a bounded delay; never add polling or unbounded retries. Return temporary upstream statuses clearly and provide a user-triggered retry path for artist/album views.
+- Keep a stable scrollbar gutter across all app views; align nav and main widths and ensure Settings fields do not cause horizontal layout movement.

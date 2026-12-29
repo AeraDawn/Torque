@@ -1,6 +1,6 @@
 # Torque
 
-**Current version: 1.1.17** (shown in Settings → About Torque).
+**Current version: 1.1.18** (shown in Settings → About Torque).
 
 Torque is a browser-based YouTube Music discovery interface with song, album, and artist search; artist and album pages; a custom HTML audio player; library, favorites, playlists, queue, and Auto DJ.
 
@@ -137,3 +137,12 @@ Invidious is now the first browser-side provider for ordinary song/video search 
 - Added Ocean, Sunset, Forest, and Frutiger Aero themes alongside Dark, Midnight, Light, and System.
 - Frutiger Aero uses a human-created Pixabay background photo by ThePixelman, listed on Wikimedia Commons under CC0 1.0. CSS adds slow background drift, bubble highlights, glass surfaces, and reduced-motion support. The browser loads the image directly from Wikimedia Commons, not through Render.
 - Artwork source and license: https://commons.wikimedia.org/wiki/File:Frutiger_Aero_Bubbles_And_Grass.jpg
+
+
+## Theme, layout and MusicBrainz resilience (1.1.18)
+
+- Centralized theme application so the System theme follows live OS light/dark changes and Frutiger animation responds to both the in-app motion setting and OS reduced-motion preference.
+- Frutiger Aero combines the existing CC0 grass-and-bubbles wallpaper by ThePixelman with an actual human-created loopable water-surface video by VFX FOOTAGE. The 10-second, 2.28 MB WebM is loaded directly from Wikimedia Commons only while Frutiger Aero is selected and motion is enabled. It is blended subtly over the wallpaper; other themes do not request the video.
+- The visual treatment now leans into Windows Vista Aero: Segoe UI typography, luminous blue/green glass panels, glossy gradient controls, beveled surfaces and soft highlights.
+- Settings and other views retain a stable scrollbar gutter and shared content width, preventing the horizontal shift when switching between views with different heights. Settings controls align consistently across desktop and mobile.
+- MusicBrainz 503/429 responses receive at most one polite retry while preserving the serial request scheduler. If the service remains unavailable, the server returns the temporary status and the artist/album page offers an explicit retry action. No polling or background retries are added.
