@@ -89,7 +89,7 @@ footer{position:fixed;bottom:0;left:0;right:0;background:color-mix(in srgb,var(-
 :root[data-theme="frutiger"]{color-scheme:light;--bg:#83d2eb;--surface:rgba(222,247,255,.76);--card:rgba(239,251,255,.86);--card2:rgba(189,231,249,.86);--ink:#073d65;--mute:#316d8d;--line:rgba(255,255,255,.88);--hi:#078bc7;--pop:#54b94c}
 :root[data-theme="frutiger"] body{background-color:#79cde8;background-image:none;font-family:"Segoe UI",Tahoma,Arial,sans-serif}
 :root[data-theme="frutiger"] body::before{content:"";position:fixed;inset:-2%;z-index:0;pointer-events:none;background-image:linear-gradient(180deg,rgba(5,116,174,.02),rgba(3,72,119,.18)),url("https://upload.wikimedia.org/wikipedia/commons/4/45/Frutiger_Aero_Bubbles_And_Grass.jpg");background-size:cover;background-position:center 54%;filter:saturate(1.2) brightness(1.1);transform:scale(1.02);animation:frutigerWallpaperDrift 52s ease-in-out infinite alternate;will-change:transform}
-#frutigerMotion{display:none;position:fixed;inset:0;z-index:0;width:100%;height:100%;object-fit:cover;pointer-events:none;opacity:.28;mix-blend-mode:screen;filter:saturate(1.2) contrast(1.06)}
+#frutigerMotion{display:none;position:fixed;inset:0;z-index:0;width:100%;height:100%;object-fit:cover;object-position:center;pointer-events:none;opacity:.48;mix-blend-mode:screen;filter:saturate(1.3) contrast(1.08);transform:translateZ(0);backface-visibility:hidden}
 :root[data-theme="frutiger"] #frutigerMotion{display:block}
 :root[data-theme="frutiger"] #app{position:relative;z-index:1}
 :root[data-theme="frutiger"] nav,:root[data-theme="frutiger"] footer{background:linear-gradient(180deg,rgba(250,255,255,.9),rgba(170,224,245,.76));border-color:rgba(255,255,255,.92);backdrop-filter:blur(22px) saturate(1.55);box-shadow:inset 0 1px 0 #fff,0 8px 30px rgba(0,75,125,.2)}
@@ -98,6 +98,11 @@ footer{position:fixed;bottom:0;left:0;right:0;background:color-mix(in srgb,var(-
 :root[data-theme="frutiger"] button:hover,:root[data-theme="frutiger"] select:hover{filter:brightness(1.035);border-color:#fff}
 :root[data-theme="frutiger"] .tabs button.active,:root[data-theme="frutiger"] .go{background:linear-gradient(180deg,#69d4ff 0%,#1598d3 52%,#0879b7 100%);color:#fff;border-color:#d7f7ff;text-shadow:0 1px 2px rgba(0,57,98,.38);box-shadow:inset 0 1px 0 rgba(255,255,255,.88),0 3px 9px rgba(0,91,145,.24)}
 :root[data-theme="frutiger"] .brand{color:#087eaf;text-shadow:0 1px 0 #fff}
+:root[data-theme="frutiger"] nav .brand-home{position:relative;isolation:isolate;display:inline-flex;align-items:center;justify-content:center;min-height:38px;padding:0 15px;border:1px solid rgba(255,255,255,.96);border-radius:11px;background:linear-gradient(180deg,rgba(255,255,255,.98),rgba(232,250,255,.94) 42%,rgba(166,222,246,.94));box-shadow:inset 0 1px 0 #fff,inset 0 -2px 0 rgba(31,127,177,.15),0 2px 0 rgba(255,255,255,.72),0 4px 12px rgba(0,75,125,.2);color:#07517c;text-shadow:0 1px 0 #fff;font-size:1rem;font-weight:900;letter-spacing:.2em;line-height:1;transition:filter .16s,box-shadow .16s}
+:root[data-theme="frutiger"] nav .brand-home::before{content:"";position:absolute;inset:2px 3px auto;height:44%;border-radius:7px 7px 50% 50%;background:linear-gradient(180deg,rgba(255,255,255,.9),rgba(255,255,255,0));z-index:-1;pointer-events:none}
+:root[data-theme="frutiger"] nav .brand-home:hover{filter:brightness(1.045);border-color:#fff;box-shadow:inset 0 1px 0 #fff,inset 0 -2px 0 rgba(31,127,177,.15),0 2px 0 rgba(255,255,255,.72),0 6px 16px rgba(0,75,125,.27);transform:translateY(-1px)}
+:root[data-theme="frutiger"] nav .brand-home:active{transform:translateY(1px);box-shadow:inset 0 2px 5px rgba(0,75,125,.18),0 1px 2px rgba(0,75,125,.16)}
+:root[data-theme="frutiger"] nav .brand-home:focus-visible{outline:2px solid #087eaf;outline-offset:4px}
 :root[data-theme="frutiger"] main h1,:root[data-theme="frutiger"] main h2{text-shadow:0 1px 0 rgba(255,255,255,.5)}
 :root[data-theme="frutiger"] .player-transport #pp,:root[data-theme="frutiger"] .player-main-control{background:linear-gradient(180deg,#fff 0%,#e1f8ff 48%,#b5e8f8 100%);color:#0876a8;box-shadow:inset 0 1px 0 #fff,0 3px 14px rgba(0,90,140,.25)}
 :root[data-theme="frutiger"] .player-transport button:hover,:root[data-theme="frutiger"] .player-icon-button:hover{color:#006ea5;background:rgba(255,255,255,.55)}
@@ -123,7 +128,7 @@ body{overflow-x:hidden}
 </style>
 </head>
 <body>
-<video id="frutigerMotion" muted loop playsinline preload="none" aria-hidden="true" tabindex="-1" data-src="https://upload.wikimedia.org/wikipedia/commons/c/c7/Water_Surface_1_--FREE_FOOTAGE--.webm"></video>
+<video id="frutigerMotion" autoplay muted loop playsinline preload="auto" disablepictureinpicture aria-hidden="true" tabindex="-1" data-src="https://upload.wikimedia.org/wikipedia/commons/c/c7/Water_Surface_1_--FREE_FOOTAGE--.webm"></video>
 <div id="app">
   <nav>
     <button data-v="home" class="brand brand-home" type="button" aria-label="Torque home" title="Home">TORQUE</button><button data-v="home" class="nav-icon" type="button" aria-label="Search" title="Search"><span class="material-symbols-rounded" aria-hidden="true">search</span></button><button data-v="library" class="nav-icon" type="button" aria-label="Library" title="Library"><span class="material-symbols-rounded" aria-hidden="true">library_music</span></button><button data-v="favs" class="nav-icon" type="button" aria-label="Favorites" title="Favorites"><span class="material-symbols-rounded" aria-hidden="true">favorite</span></button><button data-v="history" class="nav-icon" type="button" aria-label="Listening history" title="Listening history"><span class="material-symbols-rounded" aria-hidden="true">history</span></button><button data-v="lists" class="nav-icon" type="button" aria-label="Playlists" title="Playlists"><span class="material-symbols-rounded" aria-hidden="true">playlist_play</span></button><button data-v="settings" class="nav-icon" type="button" aria-label="Settings" title="Settings"><span class="material-symbols-rounded" aria-hidden="true">settings</span></button><button data-v="logs" class="nav-icon" type="button" aria-label="Logs" title="Logs"><span class="material-symbols-rounded" aria-hidden="true">receipt_long</span></button>
@@ -190,7 +195,7 @@ function toggleAutoNext(){prefs.autoNext=!prefs.autoNext;save();syncPlayerContro
 function toggleMute(){audio.muted=!audio.muted;syncPlayerControls();save();}
 const encode=encodeURIComponent;
 const videoIdPattern=/^[A-Za-z0-9_-]{11}$/;
-const APP_VERSION='1.1.19';
+const APP_VERSION='1.1.20';
 const STORAGE_KEY='torque';
 const LEGACY_STORAGE_KEY='crate';
 const blank=()=>({lib:[],favs:[],lists:{},recent:[],history:[]});
@@ -219,18 +224,25 @@ const defaultPrefs=()=>({theme:'dark',accent:'violet',density:'comfortable',moti
 let prefs=defaultPrefs();
 const systemThemeQuery=window.matchMedia('(prefers-color-scheme: light)');
 const reducedMotionQuery=window.matchMedia('(prefers-reduced-motion: reduce)');
+let frutigerVideoEventsBound=false;
 function syncFrutigerMotion(){
   const video=$('#frutigerMotion');
   if(!video)return;
+  if(!frutigerVideoEventsBound){
+    frutigerVideoEventsBound=true;
+    video.addEventListener('playing',()=>addLog('info','Frutiger Aero human-made background animation is playing.',{currentTime:Math.round(video.currentTime*10)/10,readyState:video.readyState}));
+    video.addEventListener('waiting',()=>addLog('warn','Frutiger Aero background animation is buffering.',{readyState:video.readyState,networkState:video.networkState}));
+    video.addEventListener('error',()=>addLog('error','Frutiger Aero background animation failed to load.',{code:video.error?.code||0,networkState:video.networkState,source:'Wikimedia Commons'}));
+  }
   const shouldPlay=document.documentElement.dataset.theme==='frutiger'&&!!prefs.motion&&!reducedMotionQuery.matches;
   if(shouldPlay){
     if(!video.hasAttribute('src')){video.src=video.dataset.src;video.load();}
-    const playRequest=video.play();
-    if(playRequest&&typeof playRequest.catch==='function')playRequest.catch(()=>addLog('warn','Frutiger Aero animation could not start; static wallpaper remains.'));
-  }else if(video.hasAttribute('src')){
-    video.pause();
-    video.removeAttribute('src');
-    video.load();
+    if(video.paused){
+      const request=video.play();
+      if(request&&typeof request.catch==='function')request.catch(error=>addLog('warn','Frutiger Aero animation autoplay was blocked or unsupported.',{name:error?.name||'Error',error:error?.message||String(error),readyState:video.readyState,networkState:video.networkState}));
+    }
+  }else if(!video.paused||video.hasAttribute('src')){
+    video.pause();video.removeAttribute('src');video.load();
   }
 }
 function applyPrefs(){
