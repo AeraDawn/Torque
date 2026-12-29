@@ -114,7 +114,7 @@ This file is the persistent project brief for AI assistants and contributors. Re
 ## Current versioning convention
 
 - The version in this document, `package.json`, `server.mjs`, `README.md`, and the UI must agree.
-- Current version: **1.1.32**.
+- Current version: **1.1.33**.
 
 
 ## Piped instance discovery update (v1.1.3)
@@ -326,3 +326,9 @@ This file is the persistent project brief for AI assistants and contributors. Re
 - Unified search results must display Artists first, then Albums, then Songs.
 - The fixed-player Queue control is icon-only; do not display a queued-track count beside it. Keep the accessible label and title.
 - Current version: **1.1.32**.
+
+
+## Artist detail save action placement (v1.1.33)
+
+- On the artist detail page, place the Add artist to library / In your library action at the far right of the artist header row, separate from the artist title and metadata. Keep it responsive and accessible on narrow screens.
+- Current version: **1.1.33**.
