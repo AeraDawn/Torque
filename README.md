@@ -1,6 +1,6 @@
 # Torque
 
-**Current version: 1.1.24** (shown in Settings → About Torque).
+**Current version: 1.1.25** (shown in Settings → About Torque).
 
 Torque is a browser-based YouTube Music discovery interface with song, album, and artist search; artist and album pages; a custom HTML audio player; library, favorites, playlists, queue, and Auto DJ.
 
@@ -164,3 +164,10 @@ Invidious is now the first browser-side provider for ordinary song/video search 
 
 - The Frutiger Aero theme now uses a clean aqua-to-deep-blue CSS gradient instead of a photographic wallpaper. The existing human-created VFX FOOTAGE water-surface video remains layered above it when Frutiger Aero and motion are enabled.
 - The gradient is rendered locally in CSS; the only optional background media request remains the existing Wikimedia Commons WebM animation.
+
+
+## Independent themes and appearance variants (1.1.25)
+
+- Theme selects the visual identity (Classic, Midnight, Ocean, Sunset, Forest, or Frutiger Aero).
+- Appearance is a separate per-theme choice: Light, Dark, or AMOLED. Each combination has its own coordinated surfaces, text, borders, and accents.
+- Existing saved Dark, Light, and System theme preferences migrate to Classic with the corresponding appearance; other existing theme selections retain their theme and default to Dark.

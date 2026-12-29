@@ -266,3 +266,12 @@ This file is the persistent project brief for AI assistants and contributors. Re
 - The current Frutiger Aero base is a plain CSS aqua-to-deep-blue gradient. Do not add a still-photo wallpaper or generated background image.
 - Keep the existing VFX FOOTAGE muted looping water video layered above the gradient, only loaded while Frutiger Aero and motion are enabled. Respect the app motion setting and prefers-reduced-motion.
 - Current version: **1.1.24**.
+
+
+## Independent theme and appearance variants (1.1.25)
+
+- Keep theme identity separate from appearance variant. Theme IDs: classic, midnight, ocean, sunset, forest, frutiger. Variant IDs: light, dark, amoled.
+- Every theme must define all three variants with coordinated background, surface, card, text, muted text, border, accent, and pop colors. Do not model Light/Dark/AMOLED as themes.
+- Persist both `prefs.theme` and `prefs.variant`; restore legacy `dark`, `light`, and `system` theme values as Classic plus the corresponding appearance. Legacy Midnight/Ocean/Sunset/Forest/Frutiger selections remain their theme and default to Dark.
+- Frutiger Aero's water animation remains enabled by the existing motion preference and reduced-motion handling across variants. Its dark and AMOLED variants use dark aqua glass styling and a dark gradient base.
+- Current version: **1.1.25**.
