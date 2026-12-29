@@ -1,6 +1,6 @@
 # Torque
 
-**Current version: 1.1.16** (shown in Settings → About Torque).
+**Current version: 1.1.17** (shown in Settings → About Torque).
 
 Torque is a browser-based YouTube Music discovery interface with song, album, and artist search; artist and album pages; a custom HTML audio player; library, favorites, playlists, queue, and Auto DJ.
 
@@ -128,3 +128,12 @@ Invidious is now the first browser-side provider for ordinary song/video search 
 - All visible player controls are icon-only with tooltips and accessible labels; Queue shows only its icon and count.
 - Auto DJ, autoplay-next, and transition duration are grouped inside one icon-only disclosure menu. The duplicate Auto DJ setting was removed from Settings.
 - Responsive layout keeps the track, centered transport, and utilities legible on phones.
+
+
+## Listening history and themes (v1.1.17)
+
+- Listening history is independent from the 12-item recently played shortcut. Each successful playback session adds a timestamped entry to `db.history`, persisted in localStorage and capped at 500 sessions. Pausing/resuming the same playback does not duplicate an entry; replaying a track does.
+- Added a History navigation view with play/add-to-queue controls and a Clear history action. Existing recent tracks are migrated without inventing timestamps.
+- Added Ocean, Sunset, Forest, and Frutiger Aero themes alongside Dark, Midnight, Light, and System.
+- Frutiger Aero uses a human-created Pixabay background photo by ThePixelman, listed on Wikimedia Commons under CC0 1.0. CSS adds slow background drift, bubble highlights, glass surfaces, and reduced-motion support. The browser loads the image directly from Wikimedia Commons, not through Render.
+- Artwork source and license: https://commons.wikimedia.org/wiki/File:Frutiger_Aero_Bubbles_And_Grass.jpg

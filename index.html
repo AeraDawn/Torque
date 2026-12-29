@@ -82,12 +82,32 @@ footer{position:fixed;bottom:0;left:0;right:0;background:color-mix(in srgb,var(-
 @media(max-width:380px){nav .nav-icon{width:34px;height:34px;padding:5px;font-size:18px}}
 @media(max-width:700px){body{padding-bottom:250px}}
 @media(max-width:380px){body{padding-bottom:260px}}
+
+:root[data-theme="ocean"]{color-scheme:dark;--bg:#071b2a;--surface:#0d2b40;--card:#113951;--card2:#174b63;--ink:#e8fbff;--mute:#9acbd8;--line:#286078;--hi:#39d7e8;--pop:#80edb5}
+:root[data-theme="sunset"]{color-scheme:dark;--bg:#261626;--surface:#352039;--card:#472945;--card2:#58304b;--ink:#fff0e8;--mute:#d6acb5;--line:#704353;--hi:#ff9b73;--pop:#ffd178}
+:root[data-theme="forest"]{color-scheme:dark;--bg:#101e18;--surface:#1a2c22;--card:#23392b;--card2:#2d4936;--ink:#eff9eb;--mute:#b1c8ad;--line:#405b45;--hi:#91d77b;--pop:#e3d88a}
+:root[data-theme="frutiger"]{color-scheme:light;--bg:#6cc9e8;--surface:rgba(223,249,255,.78);--card:rgba(240,252,255,.82);--card2:rgba(179,232,249,.82);--ink:#063e68;--mute:#286d8b;--line:rgba(255,255,255,.8);--hi:#079edc;--pop:#65c94e}
+:root[data-theme="frutiger"] body{background-color:#63c7e8;background-image:none}
+:root[data-theme="frutiger"] body::before{content:"";position:fixed;inset:-3%;z-index:0;pointer-events:none;background-image:linear-gradient(180deg,rgba(0,130,205,.02),rgba(0,70,120,.18)),url("https://upload.wikimedia.org/wikipedia/commons/4/45/Frutiger_Aero_Bubbles_And_Grass.jpg");background-size:cover;background-position:center 54%;filter:saturate(1.25) brightness(1.08);transform:scale(1.02);animation:frutigerPan 42s ease-in-out infinite alternate;will-change:transform}
+:root[data-theme="frutiger"] body::after{content:"";position:fixed;inset:-8% 0 0;z-index:0;pointer-events:none;opacity:.72;background-image:radial-gradient(circle at 12% 27%,rgba(255,255,255,.05) 0 15px,rgba(255,255,255,.62) 16px,rgba(255,255,255,.18) 19px,transparent 23px),radial-gradient(circle at 78% 22%,rgba(255,255,255,.04) 0 28px,rgba(255,255,255,.65) 29px,rgba(255,255,255,.15) 33px,transparent 38px),radial-gradient(circle at 62% 77%,rgba(255,255,255,.04) 0 10px,rgba(255,255,255,.7) 11px,rgba(255,255,255,.16) 14px,transparent 18px),radial-gradient(circle at 91% 61%,rgba(255,255,255,.04) 0 19px,rgba(255,255,255,.52) 20px,rgba(255,255,255,.14) 24px,transparent 29px);background-size:100% 100%;animation:frutigerBubbles 28s ease-in-out infinite alternate}
+:root[data-theme="frutiger"] #app{position:relative;z-index:1}
+:root[data-theme="frutiger"] nav,:root[data-theme="frutiger"] footer,:root[data-theme="frutiger"] .row,:root[data-theme="frutiger"] .settings-section,:root[data-theme="frutiger"] .home-empty,:root[data-theme="frutiger"] .entity-card,:root[data-theme="frutiger"] .log-summary,:root[data-theme="frutiger"] .log-panel{background:linear-gradient(135deg,rgba(255,255,255,.78),rgba(197,241,255,.62));border-color:rgba(255,255,255,.82);backdrop-filter:blur(18px) saturate(1.35);box-shadow:inset 0 1px 0 rgba(255,255,255,.82),0 8px 30px rgba(0,77,130,.16)}
+:root[data-theme="frutiger"] button,:root[data-theme="frutiger"] input,:root[data-theme="frutiger"] select{border-color:rgba(255,255,255,.9);box-shadow:inset 0 1px 0 rgba(255,255,255,.9),0 3px 10px rgba(0,100,150,.12)}
+:root[data-theme="frutiger"] .go{background:linear-gradient(180deg,#70dcff,#159edb);color:#fff;border-color:#c8f5ff;text-shadow:0 1px 2px rgba(0,60,100,.35)}
+:root[data-theme="frutiger"] .player-main-control{background:linear-gradient(180deg,#fff,#d9f7ff);color:#0876a8;box-shadow:0 3px 14px rgba(0,90,140,.25),inset 0 1px 0 #fff}
+:root[data-theme="frutiger"] .history-row .history-played{color:#327b98}
+@keyframes frutigerPan{0%{transform:scale(1.02) translate3d(0,0,0)}100%{transform:scale(1.1) translate3d(-1.2%,-.8%,0)}}
+@keyframes frutigerBubbles{0%{transform:translate3d(0,1.5%,0)}100%{transform:translate3d(0,-2.5%,0)}}
+:root[data-motion="off"][data-theme="frutiger"] body::before,:root[data-motion="off"][data-theme="frutiger"] body::after{animation:none}
+@media(prefers-reduced-motion:reduce){:root[data-theme="frutiger"] body::before,:root[data-theme="frutiger"] body::after{animation:none!important}}
+.history-heading{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin-bottom:14px}.history-heading h1{margin-bottom:5px}.history-clear{display:inline-flex;align-items:center;gap:7px;white-space:nowrap}.history-row .history-played{display:block;font-size:.72rem;margin-top:2px}.history-row .row-actions{flex:none}
+
 </style>
 </head>
 <body>
 <div id="app">
   <nav>
-    <strong class="brand">TORQUE</strong><button data-v="home" class="nav-icon" type="button" aria-label="Search" title="Search"><span class="material-symbols-rounded" aria-hidden="true">search</span></button><button data-v="library" class="nav-icon" type="button" aria-label="Library" title="Library"><span class="material-symbols-rounded" aria-hidden="true">library_music</span></button><button data-v="favs" class="nav-icon" type="button" aria-label="Favorites" title="Favorites"><span class="material-symbols-rounded" aria-hidden="true">favorite</span></button><button data-v="lists" class="nav-icon" type="button" aria-label="Playlists" title="Playlists"><span class="material-symbols-rounded" aria-hidden="true">playlist_play</span></button><button data-v="settings" class="nav-icon" type="button" aria-label="Settings" title="Settings"><span class="material-symbols-rounded" aria-hidden="true">settings</span></button><button data-v="logs" class="nav-icon" type="button" aria-label="Logs" title="Logs"><span class="material-symbols-rounded" aria-hidden="true">receipt_long</span></button>
+    <strong class="brand">TORQUE</strong><button data-v="home" class="nav-icon" type="button" aria-label="Search" title="Search"><span class="material-symbols-rounded" aria-hidden="true">search</span></button><button data-v="library" class="nav-icon" type="button" aria-label="Library" title="Library"><span class="material-symbols-rounded" aria-hidden="true">library_music</span></button><button data-v="favs" class="nav-icon" type="button" aria-label="Favorites" title="Favorites"><span class="material-symbols-rounded" aria-hidden="true">favorite</span></button><button data-v="history" class="nav-icon" type="button" aria-label="Listening history" title="Listening history"><span class="material-symbols-rounded" aria-hidden="true">history</span></button><button data-v="lists" class="nav-icon" type="button" aria-label="Playlists" title="Playlists"><span class="material-symbols-rounded" aria-hidden="true">playlist_play</span></button><button data-v="settings" class="nav-icon" type="button" aria-label="Settings" title="Settings"><span class="material-symbols-rounded" aria-hidden="true">settings</span></button><button data-v="logs" class="nav-icon" type="button" aria-label="Logs" title="Logs"><span class="material-symbols-rounded" aria-hidden="true">receipt_long</span></button>
     <span id="saveStatus">Saved on this device</span><button id="clearData" class="nav-icon" type="button" aria-label="Clear data" title="Clear this browser's Torque data"><span class="material-symbols-rounded" aria-hidden="true">delete_sweep</span></button>
   </nav>
   <main id="main"></main>
@@ -151,11 +171,31 @@ function toggleAutoNext(){prefs.autoNext=!prefs.autoNext;save();syncPlayerContro
 function toggleMute(){audio.muted=!audio.muted;syncPlayerControls();save();}
 const encode=encodeURIComponent;
 const videoIdPattern=/^[A-Za-z0-9_-]{11}$/;
-const APP_VERSION='1.1.16';
+const APP_VERSION='1.1.17';
 const STORAGE_KEY='torque';
 const LEGACY_STORAGE_KEY='crate';
-const blank=()=>({lib:[],favs:[],lists:{},recent:[]});
-function rememberRecentTrack(track){if(!track?.id||!videoIdPattern.test(track.id))return;const current=Array.isArray(db.recent)?db.recent:[];if(current[0]?.id===track.id)return;db.recent=[track,...current.filter(item=>item?.id!==track.id)].slice(0,12);save();}
+const blank=()=>({lib:[],favs:[],lists:{},recent:[],history:[]});
+function rememberRecentTrack(track){
+  if(!track?.id||!videoIdPattern.test(track.id))return;
+  const playedAt=new Date().toISOString();
+  const history=Array.isArray(db.history)?db.history:[];
+  db.history=[{...track,playedAt},...history].slice(0,500);
+  const recent=Array.isArray(db.recent)?db.recent:[];
+  if(recent[0]?.id!==track.id)db.recent=[track,...recent.filter(item=>item?.id!==track.id)].slice(0,12);
+  save();
+  addLog('info','Listening history saved.',{track:track.t,artist:track.a,playedAt,historyEntries:db.history.length});
+}
+function formatHistoryTime(value){
+  if(!value)return 'Earlier recent play';
+  const date=new Date(value);if(Number.isNaN(date.getTime()))return 'Earlier recent play';
+  return date.toLocaleString([], {month:'short',day:'numeric',year:'numeric',hour:'numeric',minute:'2-digit'});
+}
+function historyRows(entries){
+  return (entries||[]).map(entry=>{
+    const track={...entry};const i=shown.push(track)-1;
+    return `<div class="row history-row"><img src="${esc(track.art)}" alt="" loading="lazy"><div class="grow"><div>${esc(track.t)}</div><small>${esc(track.a)}${track.ms?' · '+time(track.ms/1000):''}</small><small class="history-played">${esc(formatHistoryTime(track.playedAt))}</small></div><div class="row-actions"><button data-do="play" data-i="${i}" aria-label="Play ${esc(track.t)}" title="Play"><span class="material-symbols-rounded" aria-hidden="true">play_arrow</span></button><button data-do="enqueue" data-i="${i}" aria-label="Add to queue" title="Add to queue"><span class="material-symbols-rounded" aria-hidden="true">playlist_add</span></button></div></div>`;
+  }).join('')||'<p class="muted">Your listening history will appear here after tracks start playing.</p>';
+}
 const defaultPrefs=()=>({theme:'dark',accent:'violet',density:'comfortable',motion:true,autoNext:true,repeatMode:'off',shuffle:false,showDuration:true,confirmClear:true,resultLimit:30});
 let prefs=defaultPrefs();
 function applyPrefs(){document.documentElement.dataset.theme=prefs.theme==='system'?(matchMedia('(prefers-color-scheme: light)').matches?'light':'dark'):prefs.theme;document.documentElement.dataset.accent=prefs.accent;document.documentElement.dataset.density=prefs.density;document.documentElement.dataset.motion=prefs.motion?'on':'off';}
@@ -163,9 +203,11 @@ let db=blank();
 let shown=[],view='home',arg,seq=0;
 let queue=[],qi=-1,dj=false,busy=false,fading=null,live=0,activeTrack=null;
 let seeking=false;
+let playbackSessionSequence=0,historyRecordedSession=0;
 let skipSponsors=true,sponsorFetchToken=0,sponsorVideoId=null,sponsorSegments=[];
 const skippedSponsorSegments=new Set();
 let legacyMigrationPending=false;
+let historyMigrationPending=false;
 let legacyBackupRaw=null;
 const clientLogs=[];
 function addLog(level,message,details={}){const entry={time:new Date().toISOString(),level,message:String(message).slice(0,500),appVersion:APP_VERSION,source:'BROWSER',details};clientLogs.push(entry);if(clientLogs.length>300)clientLogs.shift();}
@@ -187,6 +229,7 @@ function restore(){
       if(raw!==null){legacyMigrationPending=true;legacyBackupRaw=raw}
     }
     const saved=JSON.parse(raw||'{}');
+    const hasSavedHistory=Array.isArray(saved.db?.history)||Array.isArray(saved.history);
     if(saved.version===2 && saved.db){
       db=Object.assign(blank(),saved.db);
       if(!Array.isArray(db.recent))db.recent=[];
@@ -206,6 +249,12 @@ function restore(){
       // the old key verbatim: that temporarily doubles storage consumption.
       db=Object.assign(blank(),saved);
     }
+    if(!hasSavedHistory){
+      db.history=(Array.isArray(db.recent)?db.recent:[]).map(track=>({...track,playedAt:null,legacyRecent:true}));
+      historyMigrationPending=true;
+    }
+    if(!Array.isArray(db.history))db.history=[];
+    db.history=db.history.slice(0,500);
   }catch(error){
     console.warn('Could not restore Torque data:',error);
     legacyMigrationPending=false;
@@ -244,7 +293,7 @@ const save=()=>{
 const audio=$('#audioPlayer');
 audio.addEventListener('ended',()=>{addLog('info','Track finished.',logTrackDetails({currentTime:Math.round(audio.currentTime||0),duration:Number.isFinite(audio.duration)?Math.round(audio.duration):null}));handlePlaybackEnded()});
 audio.addEventListener('play',()=>{setPlayerIcon('#pp','pause','Pause');addLog('info','Playback requested.',logTrackDetails({currentTime:Math.round(audio.currentTime||0)}))});
-audio.addEventListener('playing',()=>{autoDjTriggeredFor='';setPlayerIcon('#pp','pause','Pause');syncPlayerControls();rememberRecentTrack(activeTrack);addLog('info','Playback started.',logTrackDetails({currentTime:Math.round(audio.currentTime||0),duration:Number.isFinite(audio.duration)?Math.round(audio.duration):null,readyState:audio.readyState,networkState:audio.networkState}))});
+audio.addEventListener('playing',()=>{autoDjTriggeredFor='';setPlayerIcon('#pp','pause','Pause');syncPlayerControls();if(playbackSessionSequence&&historyRecordedSession!==playbackSessionSequence){historyRecordedSession=playbackSessionSequence;rememberRecentTrack(activeTrack);}addLog('info','Playback started.',logTrackDetails({currentTime:Math.round(audio.currentTime||0),duration:Number.isFinite(audio.duration)?Math.round(audio.duration):null,readyState:audio.readyState,networkState:audio.networkState}))});
 audio.addEventListener('pause',()=>{setPlayerIcon('#pp','play_arrow','Play');if(activeTrack&&audio.currentSrc)addLog('info','Playback paused.',logTrackDetails({currentTime:Math.round(audio.currentTime||0),duration:Number.isFinite(audio.duration)?Math.round(audio.duration):null}))});
 audio.addEventListener('loadedmetadata',()=>addLog('info','Audio metadata loaded.',logTrackDetails({duration:Number.isFinite(audio.duration)?Math.round(audio.duration):null,readyState:audio.readyState,networkState:audio.networkState})));
 audio.addEventListener('waiting',()=>addLog('warn','Audio is buffering.',logTrackDetails({currentTime:Math.round(audio.currentTime||0),readyState:audio.readyState})));
@@ -289,6 +338,10 @@ const entityRows=(items,group='default')=>{
   }).join('')+'</div>';
 };
 const views={
+  history:async()=>{
+    const entries=Array.isArray(db.history)?db.history:[];
+    return '<div class="history-heading"><div><p class="eyebrow">YOUR LISTENING</p><h1>History</h1><p class="muted">Saved on this device · '+entries.length+' of 500 plays retained</p></div>'+(entries.length?'<button data-do="clearhistory" class="history-clear" type="button"><span class="material-symbols-rounded" aria-hidden="true">delete_sweep</span> Clear history</button>':'')+'</div>'+historyRows(entries);
+  },
   home:async()=>{
     const s=(arg||'').trim();
     let h='<section class="home-heading"><p class="eyebrow">YOUR MUSIC</p><h1>'+(s?'Search results':'Home')+'</h1><input id="q" placeholder="Search songs, albums, and artists…" value="'+esc(s)+'" style="width:100%"></section>';
@@ -353,7 +406,7 @@ const views={
       '<div class="log-filters"><button class="active" data-do="logfilter" data-filter="all">All · '+counts.all+'</button><button data-do="logfilter" data-filter="playback">Playback · '+counts.playback+'</button><button data-do="logfilter" data-filter="network">Network · '+counts.network+'</button><button data-do="logfilter" data-filter="errors">Errors · '+counts.errors+'</button></div>'+
       '<div class="log-panel" id="logEntries">'+(entryHtml||'<p class="muted" style="padding:14px">No events yet. Try a search or start a track, then refresh this page.</p>')+'</div>';
   },
-  settings:async()=>`<h1>Settings</h1><section class="settings-section"><h2>About Torque</h2><div class="setting"><span class="setting-copy"><strong>Version</strong><small>Build currently deployed from the main branch.</small></span><strong>v${APP_VERSION}</strong></div></section><section class="settings-section"><h2>Appearance</h2><label class="setting"><span class="setting-copy"><strong>Theme</strong><small>Choose the interface colors.</small></span><select id="prefTheme"><option value="dark">Dark</option><option value="midnight">Midnight</option><option value="light">Light</option><option value="system">System</option></select></label><label class="setting"><span class="setting-copy"><strong>Accent color</strong><small>Buttons and highlights.</small></span><select id="prefAccent"><option value="violet">Violet</option><option value="blue">Blue</option><option value="pink">Pink</option><option value="green">Green</option><option value="orange">Orange</option></select></label><label class="setting"><span class="setting-copy"><strong>List density</strong><small>Comfortable or compact rows.</small></span><select id="prefDensity"><option value="comfortable">Comfortable</option><option value="compact">Compact</option></select></label><label class="setting"><span class="setting-copy"><strong>Motion effects</strong><small>Animate interface interactions.</small></span><input id="prefMotion" type="checkbox"></label></section><section class="settings-section"><h2>Playback</h2><label class="setting"><span class="setting-copy"><strong>Skip creator sponsorships</strong><small>Community-submitted sponsor segments; not YouTube-served ads.</small></span><input id="settingsSponsors" type="checkbox" ${skipSponsors?'checked':''}></label><label class="setting"><span class="setting-copy"><strong>Automatically play next</strong><small>Continue through the queue.</small></span><input id="prefAutoNext" type="checkbox"></label><label class="setting"><span class="setting-copy"><strong>Repeat mode</strong><small>Off, repeat the queue, or repeat the current track.</small></span><select id="prefRepeatMode"><option value="off">Off</option><option value="all">Repeat queue</option><option value="one">Repeat track</option></select></label><label class="setting"><span class="setting-copy"><strong>Shuffle queue</strong><small>Choose a random next track.</small></span><input id="prefShuffle" type="checkbox"></label><label class="setting"><span class="setting-copy"><strong>Show track durations</strong><small>Show duration in result and library rows.</small></span><input id="prefDuration" type="checkbox"></label></section><section class="settings-section"><h2>Search</h2><label class="setting"><span class="setting-copy"><strong>Visible results</strong><small>Maximum results shown in each section.</small></span><select id="prefLimit"><option value="10">10</option><option value="20">20</option><option value="30">30</option></select></label></section><section class="settings-section"><h2>Storage</h2><label class="setting"><span class="setting-copy"><strong>Confirm before clearing</strong><small>Ask before clearing your local library.</small></span><input id="prefConfirm" type="checkbox"></label><p class="setting-note">Your library, favorites, playlists and preferences stay in this browser. No account required.</p><button id="resetPrefs"><span class="material-symbols-rounded" aria-hidden="true">restart_alt</span> Reset settings</button></section>`
+  settings:async()=>`<h1>Settings</h1><section class="settings-section"><h2>About Torque</h2><div class="setting"><span class="setting-copy"><strong>Version</strong><small>Build currently deployed from the main branch.</small></span><strong>v${APP_VERSION}</strong></div></section><section class="settings-section"><h2>Appearance</h2><label class="setting"><span class="setting-copy"><strong>Theme</strong><small>Choose the interface colors.</small></span><select id="prefTheme"><option value="dark">Dark</option><option value="midnight">Midnight</option><option value="light">Light</option><option value="ocean">Ocean</option><option value="sunset">Sunset</option><option value="forest">Forest</option><option value="frutiger">Frutiger Aero</option><option value="system">System</option></select></label><label class="setting"><span class="setting-copy"><strong>Accent color</strong><small>Buttons and highlights.</small></span><select id="prefAccent"><option value="violet">Violet</option><option value="blue">Blue</option><option value="pink">Pink</option><option value="green">Green</option><option value="orange">Orange</option></select></label><p class="setting-note aero-credit">Frutiger Aero background artwork: “Frutiger Aero Bubbles And Grass” by ThePixelman (Pixabay), released under CC0 1.0. <a href="https://commons.wikimedia.org/wiki/File:Frutiger_Aero_Bubbles_And_Grass.jpg" target="_blank" rel="noopener">View artwork and licence</a>.</p><label class="setting"><span class="setting-copy"><strong>List density</strong><small>Comfortable or compact rows.</small></span><select id="prefDensity"><option value="comfortable">Comfortable</option><option value="compact">Compact</option></select></label><label class="setting"><span class="setting-copy"><strong>Motion effects</strong><small>Animate interface interactions.</small></span><input id="prefMotion" type="checkbox"></label></section><section class="settings-section"><h2>Playback</h2><label class="setting"><span class="setting-copy"><strong>Skip creator sponsorships</strong><small>Community-submitted sponsor segments; not YouTube-served ads.</small></span><input id="settingsSponsors" type="checkbox" ${skipSponsors?'checked':''}></label><label class="setting"><span class="setting-copy"><strong>Automatically play next</strong><small>Continue through the queue.</small></span><input id="prefAutoNext" type="checkbox"></label><label class="setting"><span class="setting-copy"><strong>Repeat mode</strong><small>Off, repeat the queue, or repeat the current track.</small></span><select id="prefRepeatMode"><option value="off">Off</option><option value="all">Repeat queue</option><option value="one">Repeat track</option></select></label><label class="setting"><span class="setting-copy"><strong>Shuffle queue</strong><small>Choose a random next track.</small></span><input id="prefShuffle" type="checkbox"></label><label class="setting"><span class="setting-copy"><strong>Show track durations</strong><small>Show duration in result and library rows.</small></span><input id="prefDuration" type="checkbox"></label></section><section class="settings-section"><h2>Search</h2><label class="setting"><span class="setting-copy"><strong>Visible results</strong><small>Maximum results shown in each section.</small></span><select id="prefLimit"><option value="10">10</option><option value="20">20</option><option value="30">30</option></select></label></section><section class="settings-section"><h2>Storage</h2><label class="setting"><span class="setting-copy"><strong>Confirm before clearing</strong><small>Ask before clearing your local library.</small></span><input id="prefConfirm" type="checkbox"></label><p class="setting-note">Your library, favorites, playlists, listening history and preferences stay in this browser. Listening history keeps up to 500 playback sessions. No account required.</p><button id="resetPrefs"><span class="material-symbols-rounded" aria-hidden="true">restart_alt</span> Reset settings</button></section>`
 };
 async function go(v='home',x){view=v;arg=x;const me=++seq;$('#main').innerHTML='<p class="muted">Loading…</p>';try{shown=[];const h=await views[v]();if(me===seq){$('#main').innerHTML=h;if(v==='settings'){const values={prefTheme:prefs.theme,prefAccent:prefs.accent,prefDensity:prefs.density,prefMotion:prefs.motion,prefAutoNext:prefs.autoNext,prefRepeatMode:prefs.repeatMode,prefShuffle:prefs.shuffle,prefDuration:prefs.showDuration,prefLimit:String(prefs.resultLimit),prefConfirm:prefs.confirmClear};for(const [id,value] of Object.entries(values)){const el=$('#'+id);if(el){if(el.type==='checkbox')el.checked=!!value;else el.value=String(value)}}}}}catch(e){if(me===seq)$('#main').textContent=e.message}}
 
@@ -453,6 +506,7 @@ async function start(t){
   try{
     addLog('info','Play requested.',{track:t.t,artist:t.a,videoId:t.id,queuePosition:qi+1,queueLength:queue.length});
     activeTrack=t;
+    playbackSessionSequence++;
     playbackProvider='Resolving';
     loadSponsorSegments(t);
     $('#now').textContent=t.t;
@@ -559,6 +613,7 @@ document.onclick=async e=>{
   if(a==='play'){const group=el.dataset.queueGroup;return group?play(rowGroups[group]||[],Number(el.dataset.listI)||0):play(t?[t]:[],0)}
   if(a==='enqueue'){if(t){const insertAt=qi>=0?qi+1:queue.length;queue.splice(insertAt,0,t);save();syncPlayerControls();addLog('info','Track added to queue.',{track:t.t,queueLength:queue.length});}return}
   if(a==='clearqueue'){queue=activeTrack?[activeTrack]:[];qi=activeTrack?0:-1;save();syncPlayerControls();return go('queue')}
+  if(a==='clearhistory'){if(!confirm('Clear all saved listening history from this device?'))return;db.history=[];save();return go('history')}
   if(a==='more')return more(t);
   if(a==='playlist'){const list=db.lists[name(i)];return list?.length&&play(list,0)}
   if(a==='fav')toggle('favs',t);
@@ -611,7 +666,7 @@ document.addEventListener('change',e=>{
 $('#seek').onchange=e=>{const d=audio.duration||0;if(d){const target=(+e.target.value/1000)*d;addLog('info','Seek requested.',logTrackDetails({from:Math.round(audio.currentTime||0),to:Math.round(target)}));audio.currentTime=target}};
 restore();
 applyPrefs();
-if(legacyMigrationPending)save();
+if(legacyMigrationPending||historyMigrationPending)save();
 $('#volume').value=String(audio.volume);
 $('#speed').value=String(audio.playbackRate);
 setDjLabel();syncPlayerControls();

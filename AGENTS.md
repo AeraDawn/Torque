@@ -98,7 +98,7 @@ This file is the persistent project brief for AI assistants and contributors. Re
 ## Current versioning convention
 
 - The version in this document, `package.json`, and the UI must agree.
-- Current version: **1.1.16**.
+- Current version: **1.1.17**.
 
 
 ## Piped instance discovery update (v1.1.3)
@@ -209,3 +209,14 @@ This file is the persistent project brief for AI assistants and contributors. Re
 - Player action controls are icon-only, with title and accessible aria-labels. The Queue label stays hidden; its count may remain visible.
 - All DJ/automation behavior (Auto DJ, autoplay-next, transition duration) is only exposed inside one icon-only submenu opened by the tune/settings icon. Do not add visible DJ text or duplicate its toggle in Settings.
 - Preserve keyboard focus outlines, adequate touch targets, and responsive stacked mobile layout.
+
+
+## Persistent history and theme system (v1.1.17)
+
+- Keep `db.recent` as a compact unique 12-track Home shortcut. Maintain `db.history` separately as timestamped playback sessions (maximum 500) persisted in localStorage.
+- Record a history event once when a playback session actually reaches the audio `playing` state. Pause/resume does not duplicate an entry; starting the same song again is a new session. Migrate older `db.recent` items without inventing timestamps.
+- Preserve history through ordinary save/restore and clear it only through the explicit Clear history action or Clear all local Torque data.
+- Keep the History view accessible from navigation; display timestamp and provide play/queue actions.
+- Supported theme IDs: dark, midnight, light, ocean, sunset, forest, frutiger, system. Persist the selected theme. System resolves to the OS light/dark preference without replacing the stored preference.
+- Frutiger Aero art is a human-created CC0 photo by ThePixelman (Pixabay), served from Wikimedia Commons. Keep source/license attribution in Settings, README and CREDITS.md. Do not replace it with generated art.
+- Frutiger motion is CSS-only and must honor the motion setting and prefers-reduced-motion. The browser loads the art directly; do not add a Render image proxy or polling.
