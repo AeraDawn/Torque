@@ -60,10 +60,16 @@ const server = createServer(async (req, res) => {
       } catch {
         format = info.chooseFormat({ type: 'audio', quality: 'best', format: 'any' });
       }
-      if (!format?.url) return sendJson(res, 502, { error: 'No compatible audio stream was returned.' });
-      const headers = {};
+      if (!format) return sendJson(res, 502, { error: 'No compatible audio format was returned.' });
+      // youtubei.js formats need their signature/cipher parameters deciphered
+      // against the session player before a usable media URL is available.
+      const mediaUrl = await format.decipher(youtube.session.player);
+      if (!mediaUrl) return sendJson(res, 502, { error: 'The selected audio format could not be deciphered.' });
+      const headers = {
+        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36'
+      };
       if (req.headers.range) headers.Range = req.headers.range;
-      const upstream = await fetch(format.url, { headers });
+      const upstream = await fetch(mediaUrl, { headers });
       if (!upstream.ok && upstream.status !== 206) {
         return sendJson(res, 502, { error: 'The audio source could not be opened.' });
       }
