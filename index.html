@@ -212,22 +212,31 @@ async function start(t){
   try{
     activeTrack=t;
     loadSponsorSegments(t);
-    $('#now').textContent='Resolving audio…';
+    $('#now').textContent=t.t;
     $('#artist').textContent=t.a;
     $('#playerArt').src=t.art||'';
     $('#pp').textContent='Ⅱ';
 
-    // Resolve first so server-side YouTube errors are shown as readable
-    // messages instead of the browser's generic "no supported source" text.
-    await apiJson('/api/resolve/'+encodeURIComponent(t.id));
-    $('#now').textContent=t.t;
+    // Invoke play immediately in the click's user-activation window.
     audio.pause();
     audio.src='/api/audio/'+encodeURIComponent(t.id);
     audio.load();
-    await audio.play();
+    const playback=audio.play();
+    await playback;
     updateProgress();
   }catch(e){
-    $('#now').textContent=e?.message||'Unable to start audio. Try another result.';
+    let message=e?.message||'Unable to start audio. Try another result.';
+    if(e?.name!=='NotAllowedError'){
+      try{
+        const diagnostic=await apiJson('/api/resolve/'+encodeURIComponent(t.id));
+        if(diagnostic.mimeType&&!audio.canPlayType(diagnostic.mimeType)){
+          message='This browser cannot decode the returned audio format ('+diagnostic.mimeType+').';
+        }
+      }catch(resolveError){
+        message=resolveError?.message||message;
+      }
+    }
+    $('#now').textContent=message;
     $('#pp').textContent='▶';
   }finally{busy=false}
 }
