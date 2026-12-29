@@ -2,7 +2,7 @@ import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 const PORT = Number(process.env.PORT || 8787);
 const HOST = process.env.HOST || '0.0.0.0';
-const APP_VERSION = '1.1.29';
+const APP_VERSION = '1.1.30';
 const HTML_PATH = new URL('./index.html', import.meta.url);
 const APPLE_SEARCH_BASE = 'https://itunes.apple.com/';
 const startedAt = Date.now();
@@ -123,7 +123,7 @@ const server = createServer(async (req, res) => {
     return sendJson(res, 404, { error: 'Not found' });
   } catch (error) {
     logEvent('error', 'Request failed.', { path: req.url?.split('?')[0], status: error?.status || null, error: error?.message || String(error) });
-    if (!res.headersSent) sendJson(res, error?.status === 429 ? 429 : 502, { error: error?.message || 'Apple catalog request failed.' });
+    if (!res.headersSent) sendJson(res, error?.status === 429 || error?.status === 503 ? error.status : 502, { error: error?.message || 'Apple catalog request failed.' });
     else res.destroy();
   }
 });

@@ -114,7 +114,7 @@ This file is the persistent project brief for AI assistants and contributors. Re
 ## Current versioning convention
 
 - The version in this document, `package.json`, `server.mjs`, `README.md`, and the UI must agree.
-- Current version: **1.1.29**.
+- Current version: **1.1.30**.
 
 
 ## Piped instance discovery update (v1.1.3)
@@ -205,7 +205,7 @@ This file is the persistent project brief for AI assistants and contributors. Re
 ## Catalog/search architecture decision (v1.1.14)
 
 - Structured music metadata comes from Apple's Search API, not YouTube snippets. Search results are split into albums, artists, and songs.
-- Invidious is the only video discovery and audio stream provider. Torque separately searches Invidious for each MusicBrainz recording, ranks candidates using title/artist/duration, and binds a playable video ID to canonical metadata. Never silently fall back to Piped.
+- Invidious is the only video discovery and audio stream provider. Torque separately searches Invidious for each Apple catalog track, ranks candidates using title/artist/duration, and binds a playable video ID to canonical metadata. Never silently fall back to Piped.
 - Album and artist detail pages use Apple Search API lookup endpoints and then map album tracks/artist recordings through Invidious.
 - Apple Search API responses are cached in memory (30 minutes for search, six hours for entities) with bounded size and coalesced identical requests. Avoid polling or unnecessary API calls.
 - The Home page shows local recently played tracks, favorites, and library items when no query is active. Track history is stored in localStorage and bounded to 12 items.
@@ -213,9 +213,9 @@ This file is the persistent project brief for AI assistants and contributors. Re
 - Keep searches user-triggered, limit Invidious lookups to concurrency 2, and do not add polling or unnecessary Render workload.
 
 
-## MusicBrainz diagnostics follow-up (v1.1.15)
+## Historical MusicBrainz diagnostics follow-up (v1.1.15; superseded by Apple catalog migration)
 
-- Keep Logs and copied reports aligned with the active architecture: MusicBrainz metadata requests/cache stats and Invidious browser search/playback. Do not show Piped instance counts or Piped as an active provider.
+- Keep Logs and copied reports aligned with the active architecture: Apple catalog request/cache stats and Invidious browser search/playback. Do not show Piped instance counts or Piped as an active provider.
 - For release lookup, request the supported `recordings` include; artist-credit information should be read from included recording/track metadata where present or fall back to the release-group artist credit.
 
 
@@ -240,10 +240,10 @@ This file is the persistent project brief for AI assistants and contributors. Re
 - Preserve a stable scrollbar gutter and a shared nav/main content width so changing views cannot shift the page horizontally; Settings controls must retain consistent desktop/mobile spacing.
 
 
-## Theme, layout and MusicBrainz resilience (1.1.18)
+## Theme and layout resilience (1.1.18)
 
 - Use a real licensed human-created loopable animation for Frutiger Aero, loaded only while that theme is active and motion is allowed. Keep the static CC0 wallpaper visible beneath it and provide attribution for both creators.
-- MusicBrainz requests remain serialized at least 1.1 seconds apart. A 503/429 may be retried once with a bounded delay; never add polling or unbounded retries. Return temporary upstream statuses clearly and provide a user-triggered retry path for artist/album views.
+- (Historical) MusicBrainz requests were serialized and retried with bounded delays. This provider was replaced by Apple Search API in v1.1.29.
 - Keep a stable scrollbar gutter across all app views; align nav and main widths and ensure Settings fields do not cause horizontal layout movement.
 
 
@@ -260,7 +260,7 @@ This file is the persistent project brief for AI assistants and contributors. Re
 - Current version: **1.1.21**.
 
 
-## MusicBrainz 503 resilience (1.1.21)
+## Historical MusicBrainz 503 resilience (1.1.21; superseded by Apple catalog migration)
 
 - Keep MusicBrainz requests serialized with at least 1.1 seconds between upstream requests.
 - For HTTP 503/429, honor Retry-After (seconds or HTTP date) and retry up to four total attempts with bounded exponential backoff. Log retry attempt, rate-limit zone, Retry-After, and wait.
@@ -298,14 +298,14 @@ This file is the persistent project brief for AI assistants and contributors. Re
 - Keep the player Add to library button immediately beside the favorite button in the player track area.
 - It toggles the current track in `db.lib` using the existing `toggle('lib', activeTrack)` helper, persists via the existing save path, and updates icon, pressed state, accessible label, and tooltip in `syncPlayerControls()`.
 - Disable the control when there is no active track. Log add/remove actions.
-- Current version: **1.1.29**.
+- Current version: **1.1.30**.
 
 
-## Apple catalog migration (1.1.29)
+## Apple catalog migration (1.1.30)
 
 - Replace MusicBrainz entirely with the Apple Search API for catalog search and artist/album lookups.
 - Apple Search API supplies metadata/artwork and Apple Music store destination links; Invidious remains responsible only for playable video discovery and audio stream resolution.
 - Keep all Apple API calls user-triggered. Search three entity types (album, musicArtist, song) in parallel, preserve partial results, and cache successful responses for 30 minutes; entity lookups cache for six hours.
 - Coalesce duplicate in-flight requests, bound the cache, and expose Apple request/cache statistics in Logs. Do not retain MusicBrainz scheduler, retry, or cooldown logic.
 - Match Apple tracks to Invidious results by title, artist, and duration with concurrency capped at two; do not use Apple preview clips as playback sources.
-- Current version: **1.1.29**.
+- Current version: **1.1.30**.
