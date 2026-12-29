@@ -253,9 +253,9 @@ This file is the persistent project brief for AI assistants and contributors. Re
 - Current version: **1.1.21**.
 
 
-## Loading feedback and refreshed Frutiger Aero wallpaper (1.1.22)
+## Loading feedback and refreshed Frutiger Aero wallpaper (1.1.23)
 
 - Route navigation/loading uses a centered Torque spinner mark and small equalizer bars, implemented in CSS only. Include an accessible status label and respect both the app motion preference and prefers-reduced-motion. Do not add timers, polling, network calls, dependencies, or Render work for the animation.
 - Current Frutiger Aero wallpaper: “Clear blue water” by Kurtkaiser, Wikimedia Commons, CC0 1.0: https://commons.wikimedia.org/wiki/File:Clear_blue_water_.jpg. The prior ThePixelman wallpaper is no longer the active background.
 - Keep the existing VFX FOOTAGE muted looping water video as an optional subtle layer, only loaded while Frutiger Aero and motion are enabled.
-- Current version: **1.1.22**.
+- Current version: **1.1.23**.
