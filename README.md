@@ -1,6 +1,6 @@
 # Torque
 
-**Current version: 1.1.8** (shown in Settings → About Torque).
+**Current version: 1.1.9** (shown in Settings → About Torque).
 
 Torque is a browser-based YouTube Music discovery interface with song, album, and artist search; artist and album pages; a custom HTML audio player; library, favorites, playlists, queue, and Auto DJ.
 
@@ -60,9 +60,14 @@ Search and stream resolution run from the user's browser against public Piped AP
 Invidious is now the first browser-side provider for ordinary song/video search and audio-only stream resolution, with Piped retained as a fallback. Album and artist catalog search still uses Piped. Invidious stream URLs are requested with `local=true`, so the browser receives audio from the selected Invidious instance rather than Render.
 
 
-## Logs and playback diagnostics (v1.1.8)
+## Logs and playback diagnostics (v1.1.9)
 
 - The Logs view groups events into All, Playback, Network, and Errors filters, with expandable technical details.
 - Every browser event includes the app version. The diagnostic report includes the active track, playback state, provider, stream hostname (never the signed stream URL), audio element readiness/network state, and server summary.
 - Playback events distinguish a play request from actual playback start, and record metadata load, pause, buffering, stalls, seek requests, completion, and media errors.
 - Browser logs are bounded to the latest 300 events. Diagnostics are user-triggered; no polling or additional server work was introduced.
+
+
+## Icon navigation (v1.1.9)
+
+- Replaced the top navigation text labels with compact icons. Each control retains an accessible name and hover/focus tooltip, including Clear data.

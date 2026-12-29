@@ -24,13 +24,16 @@ footer{position:fixed;bottom:0;left:0;right:0;background:color-mix(in srgb,var(-
 @media(max-width:700px){body{padding-bottom:172px}nav{flex-wrap:nowrap;gap:6px;padding:9px 10px;overflow-x:auto;white-space:nowrap;scrollbar-width:none}nav::-webkit-scrollbar{display:none}nav .brand{position:sticky;left:0;background:var(--surface);padding-right:5px;z-index:1;font-size:.95rem}nav button{flex:none;padding:8px 10px;font-size:.88rem}#saveStatus{display:none}main{padding:16px 12px}h1{font-size:1.8rem}.tabs{gap:6px;overflow-x:auto;flex-wrap:nowrap}.tabs button{flex:none}.entity-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.entity-card{padding:8px}.row{gap:7px;padding:8px;margin:5px 0}.row img{width:42px;height:42px}.row button{padding:7px 8px;min-width:32px;font-size:.85rem}.grow{font-size:.9rem}footer{padding:9px 10px calc(9px + env(safe-area-inset-bottom))}.player-line{display:grid;grid-template-columns:42px minmax(0,1fr) auto;gap:8px}.player-art{width:42px;height:42px}.player-info strong{font-size:.9rem}.player-info small{font-size:.76rem}.transport{gap:4px}.transport button{min-width:34px;padding:7px 8px}.transport #volume{width:54px;min-width:44px}.player-bottom{display:grid;grid-template-columns:auto minmax(35px,1fr) auto;gap:6px 8px;margin:8px auto 0;font-size:.78rem}.player-bottom input{width:100%;min-width:0;grid-column:2}.player-bottom #elapsed{grid-column:1;grid-row:1}.player-bottom #duration{grid-column:3;grid-row:1}.player-bottom label{grid-column:1/3;grid-row:2;font-size:.76rem}.player-bottom select{padding:4px 6px}.player-bottom #dj{grid-column:3;grid-row:2;padding:5px 7px;font-size:.76rem;white-space:nowrap}.setting{align-items:flex-start;gap:8px}.setting select{max-width:48%}}
 @media(max-width:380px){body{padding-bottom:180px}nav .brand{font-size:.85rem;margin-right:2px}nav button{padding:7px 8px;font-size:.82rem}.row button{min-width:29px;padding:6px}.row{gap:4px}.row img{width:36px;height:36px}.transport button{min-width:31px;padding:6px}}
 
+.nav-icon{width:42px;height:40px;padding:7px;display:inline-flex;align-items:center;justify-content:center;flex:none;font-size:22px;line-height:1}.nav-icon:focus-visible{outline:2px solid var(--hi);outline-offset:2px}
+@media(max-width:700px){nav .nav-icon{width:38px;height:38px;padding:6px;font-size:20px}}
+@media(max-width:380px){nav .nav-icon{width:34px;height:34px;padding:5px;font-size:18px}}
 </style>
 </head>
 <body>
 <div id="app">
   <nav>
-    <strong class="brand">TORQUE</strong><button data-v="home">Search</button><button data-v="library">Library</button><button data-v="favs">Favorites</button><button data-v="lists">Playlists</button><button data-v="queue">Queue</button><button data-v="settings">Settings</button><button data-v="logs">Logs</button>
-    <span id="saveStatus">Saved on this device</span><button id="clearData" title="Clear this browser's Torque data">Clear data</button>
+    <strong class="brand">TORQUE</strong><button data-v="home" class="nav-icon" type="button" aria-label="Search" title="Search">⌕</button><button data-v="library" class="nav-icon" type="button" aria-label="Library" title="Library">▤</button><button data-v="favs" class="nav-icon" type="button" aria-label="Favorites" title="Favorites">♡</button><button data-v="lists" class="nav-icon" type="button" aria-label="Playlists" title="Playlists">☷</button><button data-v="queue" class="nav-icon" type="button" aria-label="Queue" title="Queue">≡</button><button data-v="settings" class="nav-icon" type="button" aria-label="Settings" title="Settings">⚙</button><button data-v="logs" class="nav-icon" type="button" aria-label="Logs" title="Logs">▧</button>
+    <span id="saveStatus">Saved on this device</span><button id="clearData" class="nav-icon" type="button" aria-label="Clear data" title="Clear this browser's Torque data">♲</button>
   </nav>
   <main id="main"></main>
   <footer id="player">
@@ -49,7 +52,7 @@ const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const encode=encodeURIComponent;
 const videoIdPattern=/^[A-Za-z0-9_-]{11}$/;
-const APP_VERSION='1.1.8';
+const APP_VERSION='1.1.9';
 const STORAGE_KEY='torque';
 const LEGACY_STORAGE_KEY='crate';
 const blank=()=>({lib:[],favs:[],lists:{}});

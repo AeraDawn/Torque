@@ -96,7 +96,7 @@ This file is the persistent project brief for AI assistants and contributors. Re
 ## Current versioning convention
 
 - The version in this document, `package.json`, and the UI must agree.
-- Current version: **1.1.8**.
+- Current version: **1.1.9**.
 
 
 ## Piped instance discovery update (v1.1.3)
@@ -135,7 +135,7 @@ This file is the persistent project brief for AI assistants and contributors. Re
 - v1.1.7: corrected MIME-type checks in the Invidious/Piped browser audio-format selection and re-ran the frontend JavaScript syntax check.
 
 
-## Logs and playback diagnostics update (v1.1.8)
+## Logs and playback diagnostics update (v1.1.9)
 
 - Logs should be a readable event timeline with All, Playback, Network, and Errors filters; each event expands to show structured details.
 - Include the app version on every browser log event and in copied diagnostic reports.
@@ -143,4 +143,9 @@ This file is the persistent project brief for AI assistants and contributors. Re
 - Include active track title/artist/video ID, provider, source hostname only, MIME type/bitrate when known, current time/duration, volume, online state, and server summary where available.
 - Never include signed audio URLs, query tokens, cookies, or credentials in displayed/copied logs. Do not log every timeupdate/progress event.
 - Keep browser logs bounded (300 entries maximum), avoid polling, and do not add unnecessary Render requests.
-- v1.1.8 implements the tidy diagnostics timeline and playback lifecycle instrumentation.
+- v1.1.9 implements the tidy diagnostics timeline and playback lifecycle instrumentation.
+
+
+## Icon navigation update (v1.1.9)
+
+- The top navigation uses compact icons instead of visible text labels. Keep each control's `aria-label` and `title` so icon-only controls remain accessible and discoverable. Preserve mobile sizing and keyboard focus styling.
