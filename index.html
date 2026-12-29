@@ -49,7 +49,7 @@ const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const encode=encodeURIComponent;
 const videoIdPattern=/^[A-Za-z0-9_-]{11}$/;
-const APP_VERSION='1.1.4';
+const APP_VERSION='1.1.5';
 const STORAGE_KEY='torque';
 const LEGACY_STORAGE_KEY='crate';
 const blank=()=>({lib:[],favs:[],lists:{}});
@@ -309,9 +309,9 @@ async function start(t){
     audio.load();
     const {data:streamData,instance}=await pipedBrowserJson('/streams/'+encodeURIComponent(t.id));
     const streams=Array.isArray(streamData.audioStreams)?streamData.audioStreams:[];
-    const playable=streams.filter(stream=>stream?.url&&!stream.videoOnly&&/^audio\\//i.test(stream.mimeType||'')&&/^https:\\/\\//i.test(stream.url));
+    const playable=streams.filter(stream=>stream?.url&&!stream.videoOnly&&/^audio\//i.test(stream.mimeType||'')&&/^https:\/\/\//i.test(stream.url));
     playable.sort((left,right)=>{
-      const rank=stream=>/audio\\/mp4/i.test(stream.mimeType||'')||/m4a/i.test(stream.format||'')||/mp4a/i.test(stream.codec||'')?1:0;
+      const rank=stream=>/audio\/mp4/i.test(stream.mimeType||'')||/m4a/i.test(stream.format||'')||/mp4a/i.test(stream.codec||'')?1:0;
       return rank(right)-rank(left)||(Number(right.bitrate)||0)-(Number(left.bitrate)||0);
     });
     const stream=playable[0];

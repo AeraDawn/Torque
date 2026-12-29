@@ -96,7 +96,7 @@ This file is the persistent project brief for AI assistants and contributors. Re
 ## Current versioning convention
 
 - The version in this document, `package.json`, and the UI must agree.
-- Current version: **1.1.4**.
+- Current version: **1.1.5**.
 
 
 ## Piped instance discovery update (v1.1.3)
@@ -119,3 +119,5 @@ This file is the persistent project brief for AI assistants and contributors. Re
 - The browser tries up to eight public API candidates sequentially and remembers the last successful API instance for the current page session.
 - Browser-side failures log whether an API returned an HTTP status or a CORS/network error. API availability and CORS are not guaranteed; instance health from Render does not prove browser reachability.
 - No cookies, login, browser fingerprint spoofing, background polling, or additional dependencies.
+
+- v1.1.5: corrected escaped regular-expression literals in the browser-side audio MIME type and HTTPS URL validation. Keep the script syntax-checked after future frontend edits.
