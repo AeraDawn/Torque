@@ -12,7 +12,7 @@ const DEFAULT_INSTANCES = [
 ];
 const instances = (process.env.PIPED_API_URL
   ? process.env.PIPED_API_URL.split(',').map(x => x.trim())
-  : DEFAULT_INSTANCES).filter(Boolean).map(x => x.replace(/\\/$/, ''));
+  : DEFAULT_INSTANCES).filter(Boolean).map(x => x.replace(/\/$/, ''));
 let instanceCursor = 0;
 
 function sendJson(res, status, body, extra = {}) {
@@ -87,7 +87,7 @@ async function resolveAudio(videoId) {
   const { data, instance } = await pipedJson('/streams/' + encodeURIComponent(videoId));
   if (data?.error) throw new Error(data.message || data.error);
   const streams = Array.isArray(data.audioStreams) ? data.audioStreams : [];
-  const playable = streams.filter(s => s?.url && !s.videoOnly && /^audio\\//i.test(s.mimeType || ''));
+  const playable = streams.filter(s => s?.url && !s.videoOnly && /^audio\//i.test(s.mimeType || ''));
   playable.sort((a, b) => (Number(b.bitrate) || 0) - (Number(a.bitrate) || 0));
   const stream = playable[0] || streams.find(s => s?.url && !s.videoOnly);
   if (!stream) throw new Error('Piped did not return a playable audio stream for this video.');
@@ -127,7 +127,7 @@ const server = createServer(async (req, res) => {
       return sendJson(res, 200, { items: items.slice(0, 30) });
     }
 
-    const resolveMatch = url.pathname.match(/^\\/api\\/resolve\\/([A-Za-z0-9_-]{11})$/);
+    const resolveMatch = url.pathname.match(/^\/api\/resolve\/([A-Za-z0-9_-]{11})$/);
     if (req.method === 'GET' && resolveMatch) {
       const resolved = await resolveAudio(resolveMatch[1]);
       return sendJson(res, 200, {
@@ -136,7 +136,7 @@ const server = createServer(async (req, res) => {
       });
     }
 
-    const audioMatch = url.pathname.match(/^\\/api\\/audio\\/([A-Za-z0-9_-]{11})$/);
+    const audioMatch = url.pathname.match(/^\/api\/audio\/([A-Za-z0-9_-]{11})$/);
     if (req.method === 'GET' && audioMatch) {
       const resolved = await resolveAudio(audioMatch[1]);
       const headers = { 'User-Agent': 'Torque/1.0 (browser audio player)' };
