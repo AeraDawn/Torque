@@ -1,15 +1,15 @@
 # Torque
 
-Torque is a YouTube Music discovery interface with song, album, and artist search; artist and album pages; a custom mini-player; library, favorites, playlists, queue, and Auto DJ.
+Torque is a browser-based YouTube Music discovery interface with song, album, and artist search; artist and album pages; a custom HTML audio player; library, favorites, playlists, queue, and Auto DJ.
 
 ## Discovery and playback
 
 - Search uses the YouTube Music catalogue through `youtubei.js` for songs, albums, and artists.
-- Artist pages expose available top songs and album links. Album pages expose the available track list and a Play album action.
-- Playback uses YouTube's official embedded player. Torque's own play/pause, previous/next, seek, queue, and Auto DJ controls operate that player.
-- YouTube's embedded-player requirements specify a minimum 200 × 200 pixel viewport. Torque hides the native player controls, but keeps the video viewport visible at that minimum size rather than concealing the player.
-- YouTube controls playback and its advertising. Torque does not extract direct media URLs or remove YouTube-served ads.
-- SponsorBlock can skip eligible community-submitted creator sponsorship and self-promotion segments inside videos. It does not block YouTube pre-roll or mid-roll ads.
+- Artist pages expose available top songs and album links. Album pages expose available tracks and a Play album action.
+- Playback uses Torque's browser-native HTML audio element. The mini-player's play/pause, previous/next, seek, queue, and Auto DJ controls operate that element; no YouTube iframe is embedded.
+- The server resolves an audio format for a selected YouTube video and proxies the media response to the browser, including byte-range requests where supported.
+- Stream resolution is unofficial and can stop working when YouTube changes its player or delivery systems. Some tracks may be unavailable, region-restricted, or unsupported by the selected format.
+- SponsorBlock can skip eligible community-submitted creator sponsorship and self-promotion segments in the audio timeline. It does not guarantee removal of platform-served advertising.
 
 ## Browser storage
 
@@ -39,9 +39,8 @@ Then open `http://localhost:8787`.
 
 ## Notes
 
-- `youtubei.js` is an unofficial client for YouTube Music's internal catalogue interface. Search and browse behavior can change if YouTube changes that interface.
-- Album and artist pages depend on the metadata and sections returned by YouTube Music; some pages may have incomplete or unavailable sections.
-- The official embedded player may show ads. Ad-free playback is available through YouTube's supported Premium experience where applicable.
+- `youtubei.js` is an unofficial client for YouTube's internal catalogue and player interfaces. Search and stream resolution can change if YouTube changes those interfaces.
+- Audio playback is proxied through the Torque server so the browser does not need direct cross-origin access to the media host.
 - SponsorBlock uses its public K-anonymous API. Only the first four characters of a SHA-256 video-ID hash are sent; the client matches returned candidates locally.
 - This project is not affiliated with or endorsed by YouTube or Google.
 
