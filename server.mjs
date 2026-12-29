@@ -13,6 +13,16 @@ const youtube = await Innertube.create({
   cache: new UniversalCache(true, './.cache/youtubei.js')
 });
 
+function thumbnailUrl(value) {
+  const list = Array.isArray(value)
+    ? value
+    : Array.isArray(value?.contents)
+      ? value.contents
+      : Array.isArray(value?.thumbnails)
+        ? value.thumbnails
+        : [];
+  return list.at(-1)?.url || list[0]?.url || value?.url || '';
+}
 function textOf(value) {
   if (value == null) return '';
   if (typeof value === 'string' || typeof value === 'number') return String(value);
@@ -51,6 +61,9 @@ async function resolveAudio(videoId) {
   try {
     format = info.chooseFormat({ type: 'audio', quality: 'best', format: 'mp4', codec: 'mp4a' });
   } catch {
+    format = info.chooseFormat({ type: 'audio', quality: 'best' });
+  }
+  if (!format) {
     format = info.chooseFormat({ type: 'audio', quality: 'best' });
   }
   if (!format) throw new Error('YouTube returned no compatible audio format.');
@@ -131,7 +144,7 @@ const server = createServer(async (req, res) => {
       if (!['song', 'album', 'artist'].includes(type)) return sendJson(res, 400, { error: 'Unsupported search type.' });
       const result = await youtube.music.search(query, { type });
       const list = shelf => shelf?.contents ? Array.from(shelf.contents) : [];
-      const thumb = node => node?.thumbnails?.at?.(-1)?.url || node?.thumbnails?.[0]?.url || node?.thumbnail?.at?.(-1)?.url || node?.thumbnail?.[0]?.url || '';
+      const thumb = node => thumbnailUrl(node?.thumbnails) || thumbnailUrl(node?.thumbnail);
       const songNodes = result.songs?.contents ? Array.from(result.songs.contents) : [];
       const items = type === 'song'
         ? songNodes.map(song => ({
@@ -162,14 +175,14 @@ const server = createServer(async (req, res) => {
           if (node.type === 'MusicResponsiveListItem' && node.id) tracks.push({
             kind: 'song', id: node.id, title: itemTitle(node),
             artist: node.artists?.map(person => person.name).filter(Boolean).join(', ') || itemSubtitle(node) || artist.name || 'Artist',
-            art: node.thumbnails?.at?.(-1)?.url || node.thumbnails?.[0]?.url || '',
+            art: thumbnailUrl(node.thumbnails) || thumbnailUrl(node.thumbnail),
             ms: (node.duration?.seconds || 0) * 1000
           });
           if (node.type === 'MusicTwoRowItem') {
             const id = node.endpoint?.payload?.browseId || node.id;
             if (id && /album/i.test(node.item_type || '')) albums.push({
               kind: 'album', id, title: itemTitle(node),
-              artist: artist.name || itemSubtitle(node), art: node.thumbnail?.at?.(-1)?.url || node.thumbnail?.[0]?.url || ''
+              artist: artist.name || itemSubtitle(node), art: thumbnailUrl(node.thumbnail) || thumbnailUrl(node.thumbnails)
             });
           }
         }
@@ -178,7 +191,7 @@ const server = createServer(async (req, res) => {
       return sendJson(res, 200, {
         title: artist.name || header?.title?.toString?.() || 'Artist',
         description: artist.description?.toString?.() || '',
-        art: header?.thumbnail?.at?.(-1)?.url || header?.thumbnail?.[0]?.url || artist.thumbnail?.at?.(-1)?.url || artist.thumbnail?.[0]?.url || '',
+        art: thumbnailUrl(header?.thumbnails) || thumbnailUrl(header?.thumbnail) || thumbnailUrl(artist.thumbnail),
         tracks: tracks.slice(0, 30), albums: albums.slice(0, 30)
       });
     }
@@ -189,10 +202,8 @@ const server = createServer(async (req, res) => {
       const header = album.header || {};
       const trackNodes = Array.from(album.contents || []);
       const albumArt =
-        header.thumbnails?.at?.(-1)?.url ||
-        header.thumbnails?.[0]?.url ||
-        header.thumbnail?.thumbnails?.at?.(-1)?.url ||
-        header.thumbnail?.thumbnails?.[0]?.url ||
+        thumbnailUrl(header.thumbnails) ||
+        thumbnailUrl(header.thumbnail) ||
         '';
       const tracks = trackNodes.filter(node => node.id).map(node => ({
         kind: 'song',
