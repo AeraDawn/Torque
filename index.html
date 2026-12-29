@@ -290,17 +290,36 @@ async function step(dir){
   if(dir>0&&qi>=queue.length-1&&dj&&queue[qi]){try{queue.push(...await relatedTracks(queue[qi]))}catch(e){console.warn('Auto DJ lookup failed:',e)}}
   let i=qi+dir;if(prefs.shuffle&&dir>0&&queue.length>1)i=Math.floor(Math.random()*queue.length);if(i<0||!queue[i])return;qi=i;save();await start(queue[i]);
 }
-setInterval(()=>{
+let autoDjTriggeredFor = '';
+audio.addEventListener('timeupdate',()=>{
   updateProgress();
-  if(skipSponsors&&activeTrack&&sponsorVideoId===activeTrack.id&&!audio.paused){
+  if(skipSponsors&&activeTrack&&sponsorVideoId===activeTrack.id){
     const current=audio.currentTime||0;
-    const hit=sponsorSegments.find(segment=>{const id=segment.UUID||segment.uuid||segment.segment.join(':');return current>=segment.segment[0]-0.15&&current<segment.segment[1]&&!skippedSponsorSegments.has(id)});
-    if(hit){const id=hit.UUID||hit.uuid||hit.segment.join(':');skippedSponsorSegments.add(id);audio.currentTime=hit.segment[1]+0.05;return;}
+    const hit=sponsorSegments.find(segment=>{
+      const id=segment.UUID||segment.uuid||segment.segment.join(':');
+      return current>=segment.segment[0]-0.15&&current<segment.segment[1]&&!skippedSponsorSegments.has(id);
+    });
+    if(hit){
+      const id=hit.UUID||hit.uuid||hit.segment.join(':');
+      skippedSponsorSegments.add(id);
+      audio.currentTime=hit.segment[1]+0.05;
+      return;
+    }
   }
   if(!dj||busy||audio.paused||!Number.isFinite(audio.duration))return;
   const left=audio.duration-audio.currentTime;
-  if(left>0&&left<+$('#fade').value)step(1);
-},500);
+  const threshold=Math.max(3,Number($('#fade').value)||8);
+  if(left>0&&left<=threshold&&autoDjTriggeredFor!==activeTrack?.id){
+    autoDjTriggeredFor=activeTrack?.id||'';
+    step(1);
+  }
+});
+audio.addEventListener('ended',()=>{
+  if(prefs.repeatTrack&&activeTrack){audio.currentTime=0;audio.play().catch(()=>{});return;}
+  if(prefs.autoNext||dj)step(1);
+});
+audio.addEventListener('play',()=>{autoDjTriggeredFor='';});
+
 
 const toggle=(key,t)=>{const i=db[key].findIndex(x=>x.id===t.id);i<0?db[key].push(t):db[key].splice(i,1);save()};
 async function more(t){
