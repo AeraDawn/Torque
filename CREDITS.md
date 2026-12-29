@@ -2,12 +2,11 @@
 
 ## Frutiger Aero background
 
-**“Frutiger Aero Bubbles And Grass”** by **ThePixelman** (Pixabay), dated October 8, 2014.
+**“Clear blue water”** by **Kurtkaiser**, photographed in Florida's Gulf of Mexico on February 20, 2020.
 
-- Original creator/source: https://pixabay.com/photos/grass-tree-natural-wilderness-477932/
-- Wikimedia Commons file record: https://commons.wikimedia.org/wiki/File:Frutiger_Aero_Bubbles_And_Grass.jpg
-- Licence: **CC0 1.0 Universal Public Domain Dedication**. The Commons file record states that the Pixabay creator explicitly released the work under CC0.
-- Use in Torque: background image for the Frutiger Aero theme, with a CSS color overlay and animated bubble highlights. Visitors' browsers load the image directly from Wikimedia Commons.
+- Wikimedia Commons file record: https://commons.wikimedia.org/wiki/File:Clear_blue_water_.jpg
+- Licence: **CC0 1.0 Universal Public Domain Dedication**, released by the photographer.
+- Use in Torque: calm, uncluttered water-texture wallpaper for the Frutiger Aero theme, with a soft aqua overlay and slow CSS drift. Visitors' browsers load the image directly from Wikimedia Commons.
 
 ## Frutiger Aero animated water layer
 

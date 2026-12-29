@@ -218,8 +218,8 @@ This file is the persistent project brief for AI assistants and contributors. Re
 - Preserve history through ordinary save/restore and clear it only through the explicit Clear history action or Clear all local Torque data.
 - Keep the History view accessible from navigation; display timestamp and provide play/queue actions.
 - Supported theme IDs: dark, midnight, light, ocean, sunset, forest, frutiger, system. Persist the selected theme. System resolves to the OS light/dark preference without replacing the stored preference.
-- Frutiger Aero art is a human-created CC0 photo by ThePixelman (Pixabay), served from Wikimedia Commons. Keep source/license attribution in Settings, README and CREDITS.md. Do not replace it with generated art.
-- Frutiger Aero uses the CC0 still wallpaper by ThePixelman and a human-created loopable water-surface video by VFX FOOTAGE (CC BY 3.0). Load the video directly in the browser only while Frutiger Aero and motion are enabled; do not proxy through Render. Credit both creators and licences in Settings, README and CREDITS.md.
+- Frutiger Aero wallpaper is Kurtkaiser's human-created “Clear blue water” photograph from Wikimedia Commons, released under CC0 1.0. Keep source/license attribution in Settings, README and CREDITS.md. Prefer calm, uncluttered aqua/sky/water imagery; do not replace it with generated art.
+- Frutiger Aero uses the CC0 still wallpaper by Kurtkaiser and a human-created loopable water-surface video by VFX FOOTAGE (CC BY 3.0). Load the video directly in the browser only while Frutiger Aero and motion are enabled; do not proxy through Render. Credit both creators and licences in Settings, README and CREDITS.md.
 - Theme application must resolve System from the live OS color-scheme preference and react to OS changes. Frutiger motion must honor both the in-app motion setting and prefers-reduced-motion, with a static wallpaper fallback.
 - Preserve a stable scrollbar gutter and a shared nav/main content width so changing views cannot shift the page horizontally; Settings controls must retain consistent desktop/mobile spacing.
 
@@ -251,3 +251,11 @@ This file is the persistent project brief for AI assistants and contributors. Re
 - Retry transient network failures with bounded backoff; do not create parallel retry loops.
 - If an expired successful cache entry exists and an upstream request fails, serve stale data with an explicit warning. Never fabricate metadata.
 - Current version: **1.1.21**.
+
+
+## Loading feedback and refreshed Frutiger Aero wallpaper (1.1.22)
+
+- Route navigation/loading uses a centered Torque spinner mark and small equalizer bars, implemented in CSS only. Include an accessible status label and respect both the app motion preference and prefers-reduced-motion. Do not add timers, polling, network calls, dependencies, or Render work for the animation.
+- Current Frutiger Aero wallpaper: “Clear blue water” by Kurtkaiser, Wikimedia Commons, CC0 1.0: https://commons.wikimedia.org/wiki/File:Clear_blue_water_.jpg. The prior ThePixelman wallpaper is no longer the active background.
+- Keep the existing VFX FOOTAGE muted looping water video as an optional subtle layer, only loaded while Frutiger Aero and motion are enabled.
+- Current version: **1.1.22**.
