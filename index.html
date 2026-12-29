@@ -186,7 +186,7 @@ body{overflow-x:hidden}
     <div class="player-track">
       <img id="playerArt" class="player-art" alt="">
       <div class="player-info"><strong id="now">Pick a track to start</strong><small id="artist">Choose something to play</small></div>
-      <button id="playerFav" class="player-icon-button track-favorite" type="button" aria-label="Add to favorites" title="Add to favorites" aria-pressed="false"><span id="playerFavIcon" class="material-symbols-rounded" aria-hidden="true">favorite_border</span></button>
+      <button id="playerFav" class="player-icon-button track-favorite" type="button" aria-label="Add to favorites" title="Add to favorites" aria-pressed="false"><span id="playerFavIcon" class="material-symbols-rounded" aria-hidden="true">favorite_border</span></button><button id="playerLib" class="player-icon-button track-library" type="button" aria-label="Add to library" title="Add to library" aria-pressed="false"><span id="playerLibIcon" class="material-symbols-rounded" aria-hidden="true">library_add</span></button>
     </div>
     <div class="player-center">
       <div class="player-transport">
@@ -232,6 +232,10 @@ function syncPlayerControls(){
   const isFav=!!activeTrack&&db.favs.some(item=>item.id===activeTrack.id);
   if(fav){fav.disabled=!hasTrack;fav.classList.toggle('active',isFav);fav.setAttribute('aria-pressed',String(isFav));fav.setAttribute('aria-label',isFav?'Remove from favorites':'Add to favorites');fav.title=fav.getAttribute('aria-label');}
   if(favIcon)favIcon.textContent=isFav?'favorite':'favorite_border';
+  const lib=$('#playerLib'),libIcon=$('#playerLibIcon');
+  const isInLibrary=!!activeTrack&&db.lib.some(item=>item.id===activeTrack.id);
+  if(lib){lib.disabled=!hasTrack;lib.classList.toggle('active',isInLibrary);lib.setAttribute('aria-pressed',String(isInLibrary));lib.setAttribute('aria-label',isInLibrary?'Remove from library':'Add to library');lib.title=lib.getAttribute('aria-label');}
+  if(libIcon)libIcon.textContent=isInLibrary?'library_add_check':'library_add';
 }
 function setDjLabel(){const button=$('#dj');if(button){button.classList.toggle('active',dj);button.setAttribute('aria-pressed',String(dj));button.setAttribute('aria-label',dj?'Auto DJ on':'Auto DJ off');button.title=button.getAttribute('aria-label');}}
 function stopPlayback(){if(!activeTrack)return;audio.pause();try{audio.currentTime=0}catch{}updateProgress();addLog('info','Playback stopped.',logTrackDetails({currentTime:0}));}
@@ -241,7 +245,7 @@ function toggleAutoNext(){prefs.autoNext=!prefs.autoNext;save();syncPlayerContro
 function toggleMute(){audio.muted=!audio.muted;syncPlayerControls();save();}
 const encode=encodeURIComponent;
 const videoIdPattern=/^[A-Za-z0-9_-]{11}$/;
-const APP_VERSION='1.1.25';
+const APP_VERSION='1.1.26';
 const STORAGE_KEY='torque';
 const LEGACY_STORAGE_KEY='crate';
 const blank=()=>({lib:[],favs:[],lists:{},recent:[],history:[]});
@@ -765,6 +769,7 @@ $('#queueToggle').onclick=()=>go('queue');
 $('#speed').onchange=e=>{audio.playbackRate=Number(e.target.value)||1;save()};
 $('#dj').onclick=()=>{dj=!dj;setDjLabel();save()};
 $('#playerFav').onclick=()=>{if(!activeTrack)return;toggle('favs',activeTrack);syncPlayerControls();addLog('info',db.favs.some(item=>item.id===activeTrack.id)?'Track added to favorites.':'Track removed from favorites.',{track:activeTrack.t});};
+$('#playerLib').onclick=()=>{if(!activeTrack)return;toggle('lib',activeTrack);syncPlayerControls();addLog('info',db.lib.some(item=>item.id===activeTrack.id)?'Track added to library.':'Track removed from library.',{track:activeTrack.t,libraryEntries:db.lib.length});};
 document.addEventListener('click',e=>{if(!e.target.closest('#djMenu'))$('#djMenu').open=false;});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')$('#djMenu').open=false;});
 $('#fade').onchange=save;

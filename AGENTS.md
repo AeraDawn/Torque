@@ -275,3 +275,11 @@ This file is the persistent project brief for AI assistants and contributors. Re
 - Persist both `prefs.theme` and `prefs.variant`; restore legacy `dark`, `light`, and `system` theme values as Classic plus the corresponding appearance. Legacy Midnight/Ocean/Sunset/Forest/Frutiger selections remain their theme and default to Dark.
 - Frutiger Aero's water animation remains enabled by the existing motion preference and reduced-motion handling across variants. Its dark and AMOLED variants use dark aqua glass styling and a dark gradient base.
 - Current version: **1.1.25**.
+
+
+## Player library control (1.1.26)
+
+- Keep the player Add to library button immediately beside the favorite button in the player track area.
+- It toggles the current track in `db.lib` using the existing `toggle('lib', activeTrack)` helper, persists via the existing save path, and updates icon, pressed state, accessible label, and tooltip in `syncPlayerControls()`.
+- Disable the control when there is no active track. Log add/remove actions.
+- Current version: **1.1.26**.
