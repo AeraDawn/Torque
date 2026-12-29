@@ -114,7 +114,7 @@ This file is the persistent project brief for AI assistants and contributors. Re
 ## Current versioning convention
 
 - The version in this document, `package.json`, `server.mjs`, `README.md`, and the UI must agree.
-- Current version: **1.1.31**.
+- Current version: **1.1.32**.
 
 
 ## Piped instance discovery update (v1.1.3)
@@ -319,3 +319,10 @@ This file is the persistent project brief for AI assistants and contributors. Re
 - Persist all entity changes using the existing localStorage save path. Keep IDs as strings and deduplicate by provider ID. Log add/remove actions.
 - Keep artist and album saved objects lightweight: provider ID, kind, title, artist/genre, artwork URL, and year where available. Never save resolved playback streams as catalog metadata.
 - Current version: **1.1.31**.
+
+
+## Search ordering and queue control polish (v1.1.32)
+
+- Unified search results must display Artists first, then Albums, then Songs.
+- The fixed-player Queue control is icon-only; do not display a queued-track count beside it. Keep the accessible label and title.
+- Current version: **1.1.32**.
