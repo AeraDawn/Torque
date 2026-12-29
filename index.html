@@ -17,7 +17,7 @@ main{max-width:920px;margin:auto;padding:16px}h1{font-size:2rem;font-weight:800;
 .grow{flex:1;min-width:0}.grow div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}small,.muted{color:var(--mute)}a{color:var(--hi);cursor:pointer}
 footer{position:fixed;bottom:0;left:0;right:0;background:var(--card);border-top:2px solid var(--hi);padding:9px 12px;z-index:3;box-shadow:0 -5px 24px #0002}
 .player-line{display:flex;align-items:center;gap:10px;max-width:1050px;margin:auto}.player-art{width:44px;height:44px;object-fit:cover;border-radius:5px;background:var(--line);flex:none}.player-info{min-width:0;flex:1}.player-info strong,.player-info small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.transport{display:flex;align-items:center;gap:7px}.transport button{min-width:40px}.player-bottom{display:flex;align-items:center;gap:10px;max-width:1050px;margin:5px auto 0}.player-bottom input{flex:1;min-width:80px;padding:0;accent-color:var(--hi)}
-.brand{font-weight:800;letter-spacing:.16em;font-size:1.05rem;align-self:center;margin-right:10px;color:var(--hi)}#saveStatus{margin-left:auto;align-self:center;font-size:.85rem}
+.tabs{display:flex;gap:7px;margin:14px 0;flex-wrap:wrap}.tabs button.active{background:var(--hi);color:#fff;border-color:var(--hi)}.entity-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(145px,1fr));gap:12px;margin-top:12px}.entity-card{border:1px solid var(--line);background:var(--card);border-radius:12px;padding:10px;text-align:left;min-width:0}.entity-card img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px;background:var(--line)}.entity-card strong,.entity-card small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:5px}.entity-card small{color:var(--mute)}#youtubePlayer{width:200px;height:200px;flex:none;border-radius:8px;overflow:hidden;background:#000}.brand{font-weight:800;letter-spacing:.16em;font-size:1.05rem;align-self:center;margin-right:10px;color:var(--hi)}#saveStatus{margin-left:auto;align-self:center;font-size:.85rem}
 @media(max-width:620px){body{padding-bottom:158px}.player-line{flex-wrap:wrap}.player-info{min-width:calc(100% - 70px)}.transport{margin-left:auto}.player-bottom{margin-top:8px}nav{padding:9px}}
 </style>
 </head>
@@ -29,7 +29,7 @@ footer{position:fixed;bottom:0;left:0;right:0;background:var(--card);border-top:
   </nav>
   <main id="main"></main>
   <footer id="player">
-    <div id="youtubePlayer" style="width:200px;height:200px;flex:none;background:#000;border-radius:8px;overflow:hidden"></div><div class="player-line">
+    <div class="player-line"><div id="youtubePlayer" aria-label="YouTube video player"></div>
       <img id="playerArt" class="player-art" alt="">
       <div class="player-info"><strong id="now">Pick a YouTube track to start</strong><small id="artist">YouTube player</small></div>
       <div class="transport"><button id="prev" aria-label="Previous">|◀</button><button id="pp" class="go" aria-label="Play or pause">▶</button><button id="next" aria-label="Next">▶|</button></div>
@@ -83,7 +83,7 @@ const playerReady=new Promise(resolve=>{playerReadyResolve=resolve});
 window.onYouTubeIframeAPIReady=()=>{
   ytPlayer=new YT.Player('youtubePlayer',{
     width:'200',height:'200',
-    playerVars:{playsinline:1,controls:1,rel:0},
+    playerVars:{playsinline:1,controls:0,rel:0,iv_load_policy:3},
     events:{
       onReady:()=>{ytReady=true;playerReadyResolve()},
       onStateChange:event=>{
@@ -99,9 +99,8 @@ window.onYouTubeIframeAPIReady=()=>{
   });
 };
 function makeTrack(item){
-  const id=item.snippet?.resourceId?.videoId||item.id?.videoId||(typeof item.id==='string'?item.id:'');
-  const sn=item.snippet||{};
-  return {id,t:sn.title||item.title||'Untitled',a:(sn.videoOwnerChannelTitle||sn.channelTitle||item.author||'YouTube').replace(/ - Topic$/,''),art:sn.thumbnails?.high?.url||sn.thumbnails?.medium?.url||sn.thumbnails?.default?.url||item.art||'',g:'',ms:Number(item.ms)||0};
+  const id=item.id||'';
+  return {id,t:item.title||'Untitled',a:(item.artist||item.author||'YouTube Music').replace(/ - Topic$/,''),art:item.art||'',g:'',ms:Number(item.ms)||0};
 }
 const time=seconds=>{seconds=Math.max(0,Math.floor(Number(seconds)||0));return Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0')};
 function rows(list,extra=''){
@@ -111,27 +110,59 @@ function rows(list,extra=''){
   }).join('')||'<p class="muted">Nothing here yet. Search YouTube, then add music to your library or playlists.</p>';
 }
 
+let searchType='song';
+let entityShown=[];
+const entityRows=(items)=>{
+  entityShown=items||[];
+  if(!entityShown.length)return '<p class="muted">No results found.</p>';
+  return '<div class="entity-grid">'+entityShown.map((item,i)=>`<button class="entity-card" data-do="entity" data-i="${i}"><img src="${esc(item.art)}" alt="" loading="lazy"><strong>${esc(item.title)}</strong><small>${esc(item.artist||item.year||item.kind)}</small></button>`).join('')+'</div>';
+};
 const views={
   home:async()=>{
-    const s=arg||'';let h=`<h1>Search YouTube</h1><input id="q" placeholder="Song, artist, live performance, podcast…" value="${esc(s)}" style="width:100%">`;
-    if(s){const tracks=await searchYouTube(s);h+='<h2>Results</h2>'+rows(tracks)}
-    else h+='<p class="muted">Search YouTube for music. Your library, favorites, playlists, and queue are saved in this browser. No account required.</p>';
+    const s=arg||'';
+    let h=`<h1>Discover</h1><input id="q" placeholder="Search songs, albums, artists…" value="${esc(s)}" style="width:100%">`;
+    h+='<div class="tabs">'+['song','album','artist'].map(type=>`<button data-do="searchtype" data-type="${type}" class="${searchType===type?'active':''}">${type[0].toUpperCase()+type.slice(1)}s</button>`).join('')+'</div>';
+    if(s){
+      const items=await searchCatalog(s,searchType);
+      if(searchType==='song')h+='<h2>Songs</h2>'+rows(items.map(makeTrack));
+      else h+='<h2>'+(searchType==='album'?'Albums':'Artists')+'</h2>'+entityRows(items);
+    }else h+='<p class="muted">Find songs, explore albums, and open artist pages from YouTube Music.</p>';
     return h;
   },
-  library:async()=>`<h1>Library</h1>${rows([...db.lib].sort((a,b)=>a.t.localeCompare(b.t)))}`,
+  artist:async()=>{
+    const data=await apiJson('/api/artist/'+encode(arg));
+    let h=`<div class="row"><img src="${esc(data.art)}" alt=""><div class="grow"><h1>${esc(data.title)}</h1><small>Artist</small></div></div>`;
+    if(data.description)h+=`<p class="muted">${esc(data.description)}</p>`;
+    h+='<h2>Top songs</h2>'+rows(data.tracks||[]);
+    if(data.albums?.length)h+='<h2>Albums</h2>'+entityRows(data.albums);
+    return h;
+  },
+  album:async()=>{
+    const data=await apiJson('/api/album/'+encode(arg));
+    let h=`<div class="row"><img src="${esc(data.art)}" alt=""><div class="grow"><h1>${esc(data.title)}</h1><small>${esc(data.artist)} ${esc(data.year)}</small></div></div>`;
+    h+='<h2>Tracks</h2>'+rows(data.tracks||[]);
+    if(data.tracks?.length)h+='<button class="go" data-do="playalbum">Play album</button>';
+    return h;
+  },
+  library:async()=>`<h1>Library</h1>${rows([...db.lib].sort((a,b)=>a.t.localeCompare(b.t))) }`,
   favs:async()=>`<h1>Favorites</h1>${rows(db.favs)}`,
   queue:async()=>`<h1>Queue</h1>${rows(queue.slice(Math.max(0,qi+1)))}`,
   lists:async()=>`<h1>Playlists</h1><button data-do="newlist" class="go">New playlist</button>`+Object.keys(db.lists).map((k,j)=>`<h2>${esc(k)} <button data-do="playlist" data-i="${j}">Play</button> <button data-do="dellist" data-i="${j}">Delete</button></h2>${rows(db.lists[k],`<button data-do="drop" data-i="#" data-l="${j}" aria-label="Remove">✕</button>`)}`).join(''),
-  settings:async()=>`<h1>Settings</h1><h2>Playback</h2><label class="row"><span class="grow"><strong>Skip creator sponsorships</strong><br><small>Use community-submitted SponsorBlock timestamps to skip in-video sponsor and self-promotion segments.</small></span><input id="settingsSponsors" type="checkbox" ${skipSponsors?'checked':''}></label><p class="muted">Uses the public SponsorBlock API. This does not block YouTube-served pre-roll or mid-roll ads.</p><label class="row"><span class="grow"><strong>Auto DJ</strong><br><small>Find related tracks when the queue runs out.</small></span><input id="settingsDj" type="checkbox" ${dj?'checked':''}></label><h2>Storage</h2><p class="muted">Your library, favorites, playlists, and queue are stored locally in this browser.</p>`
+  settings:async()=>`<h1>Settings</h1><h2>Playback</h2><label class="row"><span class="grow"><strong>Skip creator sponsorships</strong><br><small>Community-submitted creator sponsorship and self-promotion timestamps.</small></span><input id="settingsSponsors" type="checkbox" ${skipSponsors?'checked':''}></label><p class="muted">This does not block YouTube-served ads.</p><label class="row"><span class="grow"><strong>Auto DJ</strong><br><small>Find related tracks when the queue runs out.</small></span><input id="settingsDj" type="checkbox" ${dj?'checked':''}></label><h2>Player</h2><p class="muted">Torque's transport, seek bar, and queue control the embedded YouTube player. The video viewport remains visible at YouTube's required minimum size.</p><h2>Storage</h2><p class="muted">Your library, favorites, playlists, and queue are stored locally in this browser.</p>`
 };
 async function go(v='home',x){view=v;arg=x;const me=++seq;$('#main').innerHTML='<p class="muted">Loading…</p>';try{shown=[];const h=await views[v]();if(me===seq)$('#main').innerHTML=h}catch(e){if(me===seq)$('#main').textContent=e.message}}
 
-async function searchYouTube(query){
-  const res=await fetch('/api/search?q='+encode(query));
-  const data=await res.json().catch(()=>({}));
-  if(!res.ok)throw Error(data.error||`YouTube search failed (${res.status}).`);
-  return (data.items||[]).map(makeTrack).filter(t=>videoIdPattern.test(t.id));
+async function apiJson(path){
+  const response=await fetch(path);
+  const data=await response.json().catch(()=>({}));
+  if(!response.ok)throw Error(data.error||'YouTube Music request failed.');
+  return data;
 }
+async function searchCatalog(query,type='song'){
+  const data=await apiJson('/api/search?q='+encode(query)+'&type='+encode(type));
+  return data.items||[];
+}
+async function searchYouTube(query){return (await searchCatalog(query,'song')).map(makeTrack).filter(t=>videoIdPattern.test(t.id));}
 
 function updateProgress(){
   if(!ytReady||!ytPlayer)return;
@@ -202,10 +233,10 @@ async function more(t){
 
 document.onclick=async e=>{
   const el=e.target.closest('[data-v],[data-do]');if(!el)return;
-  const {v,x,i,l}=el.dataset,a=el.dataset.do;
+  const {v,x,i,l,type}=el.dataset,a=el.dataset.do;
   if(v){return go(v,x)}
   const t=shown[i],name=j=>Object.keys(db.lists)[+j];
-  if(a==='play'){return play(shown,+i)}
+  if(a==='searchtype'){searchType=type;return go('home',arg)}\n  if(a==='entity'){const item=entityShown[+i];if(item?.id)return go(item.kind||'album',item.id);return}\n  if(a==='playalbum'){return play(shown,0)}\n  if(a==='play'){return play(shown,+i)}
   if(a==='more')return more(t);
   if(a==='playlist')return db.lists[name(i)]?.length&&play(db.lists[name(i)],0);
   if(a==='fav')toggle('favs',t);
