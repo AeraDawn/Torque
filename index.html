@@ -95,6 +95,8 @@ const blank=()=>({lib:[],favs:[],lists:{}});
 let db=blank();
 let shown=[],view='home',arg,seq=0;
 let queue=[],qi=-1,dj=false,busy=false,fading=null,live=0,activeTrack=null;
+let skipSponsors=true,sponsorFetchToken=0,sponsorVideoId=null,sponsorSegments=[];
+const skippedSponsorSegments=new Set();
 let legacyMigrationPending=false;
 let legacyBackupRaw=null;
 function restore(){
