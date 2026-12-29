@@ -1,6 +1,6 @@
 # Torque
 
-**Current version: 1.1.15** (shown in Settings → About Torque).
+**Current version: 1.1.16** (shown in Settings → About Torque).
 
 Torque is a browser-based YouTube Music discovery interface with song, album, and artist search; artist and album pages; a custom HTML audio player; library, favorites, playlists, queue, and Auto DJ.
 
@@ -120,3 +120,11 @@ Invidious is now the first browser-side provider for ordinary song/video search 
 - Diagnostics now reports MusicBrainz upstream request count and memory-cache hits instead of the retired Piped instance count.
 - Album release lookups request the documented recordings include only.
 - The client diagnostic category no longer identifies Piped as a current network provider.
+
+
+## Player layout refresh (v1.1.16)
+
+- Reworked the fixed player into a compact three-zone layout: track art/metadata/favorite at left, centered shuffle/previous/play/next/repeat and progress timeline, and queue/volume/speed/automation utilities at right.
+- All visible player controls are icon-only with tooltips and accessible labels; Queue shows only its icon and count.
+- Auto DJ, autoplay-next, and transition duration are grouped inside one icon-only disclosure menu. The duplicate Auto DJ setting was removed from Settings.
+- Responsive layout keeps the track, centered transport, and utilities legible on phones.

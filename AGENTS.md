@@ -98,7 +98,7 @@ This file is the persistent project brief for AI assistants and contributors. Re
 ## Current versioning convention
 
 - The version in this document, `package.json`, and the UI must agree.
-- Current version: **1.1.15**.
+- Current version: **1.1.16**.
 
 
 ## Piped instance discovery update (v1.1.3)
@@ -201,3 +201,11 @@ This file is the persistent project brief for AI assistants and contributors. Re
 
 - Keep Logs and copied reports aligned with the active architecture: MusicBrainz metadata requests/cache stats and Invidious browser search/playback. Do not show Piped instance counts or Piped as an active provider.
 - For release lookup, request the supported `recordings` include; artist-credit information should be read from included recording/track metadata where present or fall back to the release-group artist credit.
+
+
+## Player layout rules (v1.1.16)
+
+- Keep the player in three zones: track metadata and favorite at left, centered shuffle/previous/play-pause/next/repeat with progress below, and compact utilities (queue, volume, speed, automation) at right.
+- Player action controls are icon-only, with title and accessible aria-labels. The Queue label stays hidden; its count may remain visible.
+- All DJ/automation behavior (Auto DJ, autoplay-next, transition duration) is only exposed inside one icon-only submenu opened by the tune/settings icon. Do not add visible DJ text or duplicate its toggle in Settings.
+- Preserve keyboard focus outlines, adequate touch targets, and responsive stacked mobile layout.
