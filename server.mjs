@@ -20,6 +20,9 @@ let instanceCacheUntil = 0;
 let instanceRefreshPromise = null;
 const startedAt = Date.now();
 const diagnosticLogs = [];
+const searchCache = new Map();
+const SEARCH_CACHE_TTL = 10 * 60 * 1000;
+const SEARCH_CACHE_MAX = 100;
 function logEvent(level, message, details = {}) {
   const entry = { time: new Date().toISOString(), level, message: String(message).slice(0, 500), details };
   diagnosticLogs.push(entry);
@@ -108,32 +111,27 @@ function normalizeSearchItem(item, kind) {
   };
 }
 async function pipedRequest(path, options = {}) {
-  const candidates = await getInstances();
+  // Sequential failover avoids firing requests at every public instance for one search.
+  const candidates = (await getInstances()).slice(0, 5);
   const failures = [];
-  const attempts = candidates.map(async base => {
+  for (const base of candidates) {
     try {
       const response = await fetch(base + path, {
         ...options,
         headers: { accept: 'application/json', ...(options.headers || {}) },
-        signal: AbortSignal.timeout(7000)
+        signal: AbortSignal.timeout(5000)
       });
       if (!response.ok) {
         failures.push(base + ': HTTP ' + response.status);
-        throw new Error(base + ': HTTP ' + response.status);
+        continue;
       }
       return { response, instance: base };
     } catch (error) {
-      const message = error?.message || 'network error';
-      if (!failures.some(item => item.startsWith(base + ':'))) failures.push(base + ': ' + message);
-      throw error;
+      failures.push(base + ': ' + (error?.message || 'network error'));
     }
-  });
-  try {
-    return await Promise.any(attempts);
-  } catch {
-    logEvent('error', 'All Piped API instances failed.', { path, failures });
-    throw new Error('No reachable Piped API instance. ' + failures.join(' | '));
   }
+  logEvent('error', 'All Piped API instances failed.', { path, failures });
+  throw new Error('No reachable Piped API instance. ' + failures.join(' | '));
 }
 async function pipedJson(path) {
   const { response, instance } = await pipedRequest(path);
@@ -191,12 +189,23 @@ const server = createServer(async (req, res) => {
       if (!query) return sendJson(res, 200, { items: [] });
       if (query.length > 200) return sendJson(res, 400, { error: 'Search query is too long.' });
       if (!filters[type]) return sendJson(res, 400, { error: 'Unsupported search type.' });
+      const cacheKey = type + ':' + query.toLocaleLowerCase();
+      const cached = searchCache.get(cacheKey);
+      if (cached && cached.expires > Date.now()) {
+        return sendJson(res, 200, cached.payload, { 'cache-control': 'public, max-age=60, stale-while-revalidate=300' });
+      }
       const path = '/search?' + new URLSearchParams({ q: query, filter: filters[type] });
       const { data } = await pipedJson(path);
       const items = (Array.isArray(data.items) ? data.items : [])
         .map(item => normalizeSearchItem(item, type))
         .filter(Boolean);
-      return sendJson(res, 200, { items: items.slice(0, 30) });
+      const payload = { items: items.slice(0, 30) };
+      searchCache.set(cacheKey, { payload, expires: Date.now() + SEARCH_CACHE_TTL });
+      if (searchCache.size > SEARCH_CACHE_MAX) {
+        const oldest = searchCache.keys().next().value;
+        searchCache.delete(oldest);
+      }
+      return sendJson(res, 200, payload, { 'cache-control': 'public, max-age=60, stale-while-revalidate=300' });
     }
 
     const resolveMatch = url.pathname.match(/^\/api\/resolve\/([A-Za-z0-9_-]{11})$/);
@@ -258,7 +267,7 @@ const server = createServer(async (req, res) => {
       const responseHeaders = {
         'content-type': upstream.headers.get('content-type') || resolved.mimeType,
         'accept-ranges': upstream.headers.get('accept-ranges') || 'bytes',
-        'cache-control': 'no-store',
+        'cache-control': 'private, max-age=0, no-transform',
         'access-control-allow-origin': '*',
         'x-torque-audio-format': resolved.mimeType,
         'x-torque-piped-instance': resolved.instance
@@ -278,7 +287,7 @@ const server = createServer(async (req, res) => {
       res.writeHead(200, {
         'content-type': 'text/html; charset=utf-8',
         'content-length': Buffer.byteLength(html),
-        'cache-control': 'no-store'
+        'cache-control': 'public, max-age=300'
       });
       res.end(html);
       return;
