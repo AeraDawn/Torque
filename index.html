@@ -141,11 +141,11 @@ const entityRows=(items)=>{
 const views={
   home:async()=>{
     const s=arg||'';
-    let h=`<h1>Discover</h1><input id="q" placeholder="Search songs, albums, artists…" value="${esc(s)}" style="width:100%">`;
-    h+='<div class="tabs">'+['song','album','artist'].map(type=>`<button data-do="searchtype" data-type="${type}" class="${searchType===type?'active':''}">${type[0].toUpperCase()+type.slice(1)}s</button>`).join('')+'</div>';
+    let h=`<h1>Discover</h1><input id="q" placeholder="Search songs, videos, albums, artists…" value="${esc(s)}" style="width:100%">`;
+    h+='<div class="tabs">'+['song','video','album','artist'].map(type=>`<button data-do="searchtype" data-type="${type}" class="${searchType===type?'active':''}">${type[0].toUpperCase()+type.slice(1)}s</button>`).join('')+'</div>';
     if(s){
       const items=await searchCatalog(s,searchType);
-      if(searchType==='song')h+='<h2>Songs</h2>'+rows(items.map(makeTrack));
+      if(searchType==='song'||searchType==='video')h+='<h2>'+(searchType==='video'?'YouTube videos':'Songs')+'</h2>'+rows(items.map(makeTrack));
       else h+='<h2>'+(searchType==='album'?'Albums':'Artists')+'</h2>'+entityRows(items);
     }else h+='<p class="muted">Find songs, explore albums, and open artist pages from YouTube Music.</p>';
     return h;
