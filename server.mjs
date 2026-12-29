@@ -18,6 +18,15 @@ const configuredInstances = (process.env.PIPED_API_URL || '')
 let instanceCache = [...new Set([...configuredInstances, ...DEFAULT_INSTANCES])];
 let instanceCacheUntil = 0;
 let instanceRefreshPromise = null;
+const startedAt = Date.now();
+const diagnosticLogs = [];
+function logEvent(level, message, details = {}) {
+  const entry = { time: new Date().toISOString(), level, message: String(message).slice(0, 500), details };
+  diagnosticLogs.push(entry);
+  if (diagnosticLogs.length > 250) diagnosticLogs.shift();
+  const method = level === 'error' ? 'error' : level === 'warn' ? 'warn' : 'log';
+  console[method]('[torque]', entry.message, details);
+}
 
 async function getInstances() {
   if (configuredInstances.length) return instanceCache;
@@ -48,12 +57,12 @@ async function getInstances() {
         .map(item => item.api_url.replace(/\/$/, ''));
       if (discovered.length) {
         instanceCache = [...new Set([...configuredInstances, ...discovered])];
-        console.log('[piped] Loaded ' + discovered.length + ' currently monitored instances.');
+        logEvent('info', 'Loaded monitored Piped instances.', { count: discovered.length });
       } else {
-        console.warn('[piped] Instance monitor returned no healthy instances; retaining fallback list.');
+        logEvent('warn', 'Instance monitor returned no healthy instances; retaining fallback list.');
       }
     } catch (error) {
-      console.warn('[piped] Could not refresh public instance list:', error?.message || error);
+      logEvent('warn', 'Could not refresh public instance list.', { error: error?.message || String(error) });
     }
     instanceCacheUntil = Date.now() + 30 * 60 * 1000;
     return instanceCache;
@@ -122,6 +131,7 @@ async function pipedRequest(path, options = {}) {
   try {
     return await Promise.any(attempts);
   } catch {
+    logEvent('error', 'All Piped API instances failed.', { path, failures });
     throw new Error('No reachable Piped API instance. ' + failures.join(' | '));
   }
 }
@@ -162,6 +172,13 @@ const server = createServer(async (req, res) => {
     const url = new URL(req.url, `http://${req.headers.host || HOST + ':' + PORT}`);
     if (req.method === 'GET' && url.pathname === '/api/health') {
       return sendJson(res, 200, { ok: true, provider: 'Piped', instances: await getInstances(), discovery: 'TeamPiped public instance directory' });
+    }
+    if (req.method === 'GET' && url.pathname === '/api/diagnostics') {
+      return sendJson(res, 200, {
+        ok: true, uptimeSeconds: Math.floor((Date.now() - startedAt) / 1000),
+        provider: 'Piped', instanceCount: (await getInstances()).length,
+        instances: await getInstances(), logs: diagnosticLogs.slice(-150)
+      });
     }
     const searchMatch = req.method === 'GET' && url.pathname === '/api/search';
     if (searchMatch) {
@@ -235,7 +252,7 @@ const server = createServer(async (req, res) => {
       });
       if (!upstream.ok && upstream.status !== 206) {
         const detail = 'Audio host returned HTTP ' + upstream.status + '.';
-        console.warn('[audio] ' + detail + ' instance=' + resolved.instance + ' mime=' + resolved.mimeType);
+        logEvent('error', detail, { instance: resolved.instance, mimeType: resolved.mimeType, videoId: audioMatch[1] });
         return sendJson(res, 502, { error: detail, stage: 'upstream-audio', status: upstream.status });
       }
       const responseHeaders = {
@@ -268,7 +285,7 @@ const server = createServer(async (req, res) => {
     }
     sendJson(res, 404, { error: 'Not found' });
   } catch (error) {
-    console.error('[server] Request failed:', error);
+    logEvent('error', 'Request failed.', { path: req.url?.split('?')[0], error: error?.message || String(error) });
     if (!res.headersSent) sendJson(res, 502, { error: error?.message || 'Piped request failed.' });
     else res.destroy();
   }
