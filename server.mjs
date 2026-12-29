@@ -6,6 +6,7 @@ const PORT = Number(process.env.PORT || 8787);
 const HOST = process.env.HOST || '0.0.0.0';
 const HTML_PATH = new URL('./index.html', import.meta.url);
 const DEFAULT_INSTANCES = [
+  'https://piapi.ggtyler.dev',
   'https://pipedapi.ducks.party',
   'https://api.piped.private.coffee',
   'https://pipedapi.kavin.rocks',
@@ -21,6 +22,9 @@ let instanceRefreshPromise = null;
 const startedAt = Date.now();
 const diagnosticLogs = [];
 const searchCache = new Map();
+const resolveCache = new Map();
+const RESOLVE_CACHE_TTL = 5 * 60 * 1000;
+const RESOLVE_CACHE_MAX = 100;
 const SEARCH_CACHE_TTL = 10 * 60 * 1000;
 const SEARCH_CACHE_MAX = 100;
 function logEvent(level, message, details = {}) {
@@ -142,6 +146,9 @@ async function pipedJson(path) {
   return { data, instance };
 }
 async function resolveAudio(videoId) {
+  const cached = resolveCache.get(videoId);
+  if (cached && cached.expires > Date.now()) return cached.value;
+  if (cached) resolveCache.delete(videoId);
   const { data, instance } = await pipedJson('/streams/' + encodeURIComponent(videoId));
   if (data?.error) throw new Error(data.message || data.error);
   const streams = Array.isArray(data.audioStreams) ? data.audioStreams : [];
@@ -154,7 +161,7 @@ async function resolveAudio(videoId) {
   });
   const stream = playable[0] || streams.find(s => s?.url && !s.videoOnly);
   if (!stream) throw new Error('Piped did not return a playable audio stream for this video.');
-  return {
+  const result = {
     mediaUrl: stream.url,
     mimeType: stream.mimeType || 'audio/mp4',
     bitrate: stream.bitrate || null,
@@ -163,6 +170,9 @@ async function resolveAudio(videoId) {
     thumbnail: data.thumbnailUrl || '',
     instance
   };
+  resolveCache.set(videoId, { value: result, expires: Date.now() + RESOLVE_CACHE_TTL });
+  if (resolveCache.size > RESOLVE_CACHE_MAX) resolveCache.delete(resolveCache.keys().next().value);
+  return result;
 }
 
 const server = createServer(async (req, res) => {
@@ -174,8 +184,8 @@ const server = createServer(async (req, res) => {
     if (req.method === 'GET' && url.pathname === '/api/diagnostics') {
       return sendJson(res, 200, {
         ok: true, uptimeSeconds: Math.floor((Date.now() - startedAt) / 1000),
-        provider: 'Piped', instanceCount: (await getInstances()).length,
-        instances: await getInstances(), logs: diagnosticLogs.slice(-150)
+        provider: 'Piped', instanceCount: instanceCache.length,
+        instances: instanceCache, logs: diagnosticLogs.slice(-150)
       });
     }
     const searchMatch = req.method === 'GET' && url.pathname === '/api/search';
