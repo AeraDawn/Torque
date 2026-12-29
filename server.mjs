@@ -2,17 +2,11 @@ import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { Readable } from 'node:stream';
 import { Innertube, UniversalCache, YTNodes } from 'youtubei.js';
-import { Platform } from 'youtubei.js/web';
 
 const PORT = Number(process.env.PORT || 8787);
 const HOST = process.env.HOST || '0.0.0.0';
 const HTML_PATH = new URL('./index.html', import.meta.url);
-// youtubei.js needs a JS interpreter to run the player response's URL
-// deciphering functions. This is the documented Node-compatible shim.
-Platform.shim.eval = async (data) => new Function(data.output)();
-
 const youtube = await Innertube.create({
-  cookie: process.env.YOUTUBE_COOKIE || undefined,
   cache: new UniversalCache(true, './.cache/youtubei.js')
 });
 
@@ -194,5 +188,4 @@ server.listen(PORT, HOST, () => {
   console.log(`Torque is running at http://${HOST}:${PORT}`);
   console.log('Browser library data is stored locally on each device.');
   console.log('Search uses YouTube Music; playback is served to the browser audio element.');
-  console.log(`YouTube session: ${process.env.YOUTUBE_COOKIE ? 'authenticated cookie configured' : 'anonymous'}.`);
 });
