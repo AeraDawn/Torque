@@ -1,388 +1,178 @@
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
-import { Readable } from 'node:stream';
 
 const PORT = Number(process.env.PORT || 8787);
-
-const BROWSER_UA = process.env.TORQUE_UPSTREAM_UA ||
-  'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36';
-const BROWSER_HEADERS = {
-  'user-agent': BROWSER_UA,
-  'accept-language': 'en-US,en;q=0.9',
-  'sec-ch-ua': '"Google Chrome";v="143", "Chromium";v="143", "Not A(Brand)";v="24"',
-  'sec-ch-ua-mobile': '?0',
-  'sec-ch-ua-platform': '"Linux"'
-};
-function browserLikeHeaders(extra = {}) {
-  return { ...BROWSER_HEADERS, ...extra };
-}
 const HOST = process.env.HOST || '0.0.0.0';
+const APP_VERSION = '1.1.14';
 const HTML_PATH = new URL('./index.html', import.meta.url);
-const DEFAULT_INSTANCES = [
-  'https://pipedapi.kavin.rocks',
-  'https://pipedapi-libre.kavin.rocks',
-  'https://pipedapi.nosebs.ru',
-  'https://pipedapi.leptons.xyz',
-  'https://piped-api.privacy.com.de',
-  'https://pipedapi.adminforge.de',
-  'https://api.piped.yt',
-  'https://pipedapi.drgns.space',
-  'https://piapi.ggtyler.dev',
-  'https://pipedapi.owo.si',
-  'https://pipedapi.ducks.party',
-  'https://piped-api.codespace.cz',
-  'https://pipedapi.reallyaweso.me',
-  'https://api.piped.private.coffee',
-  'https://pipedapi.darkness.services',
-  'https://pipedapi.orangenet.cc'
-];
-const INSTANCE_DIRECTORY = 'https://piped-instances.kavin.rocks/';
-const configuredInstances = (process.env.PIPED_API_URL || '')
-  .split(',').map(x => x.trim()).filter(Boolean).map(x => x.replace(/\/$/, ''));
-let instanceCache = [...new Set([...configuredInstances, ...DEFAULT_INSTANCES])];
-let instanceCacheUntil = 0;
-let instanceRefreshPromise = null;
+const MUSICBRAINZ_BASE = 'https://musicbrainz.org/ws/2/';
+const MUSICBRAINZ_USER_AGENT = `Torque/${APP_VERSION} (https://github.com/AeraDawn/Torque)`;
 const startedAt = Date.now();
 const diagnosticLogs = [];
-const searchCache = new Map();
-const resolveCache = new Map();
-const RESOLVE_CACHE_TTL = 5 * 60 * 1000;
-const RESOLVE_CACHE_MAX = 100;
-const SEARCH_CACHE_TTL = 10 * 60 * 1000;
-const SEARCH_CACHE_MAX = 100;
+const musicBrainzCache = new Map();
+const MUSICBRAINZ_CACHE_MAX = 400;
+const MUSICBRAINZ_SEARCH_TTL = 30 * 60 * 1000;
+const MUSICBRAINZ_ENTITY_TTL = 6 * 60 * 60 * 1000;
+let musicBrainzQueue = Promise.resolve();
+let musicBrainzNextAllowedAt = 0;
+let musicBrainzRequestCount = 0;
+let musicBrainzCacheHits = 0;
+
 function logEvent(level, message, details = {}) {
-  const entry = { time: new Date().toISOString(), level, message: String(message).slice(0, 500), details };
+  const entry = { time: new Date().toISOString(), level, message: String(message).slice(0, 500), appVersion: APP_VERSION, source: 'SERVER', details };
   diagnosticLogs.push(entry);
   if (diagnosticLogs.length > 250) diagnosticLogs.shift();
   const method = level === 'error' ? 'error' : level === 'warn' ? 'warn' : 'log';
   console[method]('[torque]', entry.message, details);
 }
-
-async function getInstances() {
-  if (configuredInstances.length) return instanceCache;
-  if (Date.now() < instanceCacheUntil) return instanceCache;
-  if (instanceRefreshPromise) return instanceRefreshPromise;
-  instanceRefreshPromise = (async () => {
-    let discovered = [];
-    try {
-      const response = await fetch(INSTANCE_DIRECTORY, {
-        headers: browserLikeHeaders({ accept: 'application/json, text/plain, */*' }),
-        signal: AbortSignal.timeout(5000)
-      });
-      if (!response.ok) throw new Error('instance directory HTTP ' + response.status);
-      const directory = await response.json();
-      discovered = (Array.isArray(directory) ? directory : [])
-        .filter(item => item && typeof item.api_url === 'string')
-        .filter(item => {
-          try {
-            const parsed = new URL(item.api_url);
-            return parsed.protocol === 'https:' &&
-              !parsed.username && !parsed.password &&
-              (Number(item.uptime_7d) >= 50 || Number(item.uptime_24h) >= 50);
-          } catch { return false; }
-        })
-        .sort((a, b) =>
-          (Number(b.uptime_7d) || 0) - (Number(a.uptime_7d) || 0) ||
-          Number(b.cdn) - Number(a.cdn)
-        )
-        .map(item => item.api_url.replace(/\/$/, ''));
-      if (discovered.length) {
-        instanceCache = [...new Set([...configuredInstances, ...discovered])];
-        logEvent('info', 'Loaded monitored Piped instances.', { count: discovered.length, source: 'instance monitor' });
-      }
-    } catch (directoryError) {
-      logEvent('warn', 'Live Piped instance directory unavailable; trying official published list.', {
-        error: directoryError?.message || String(directoryError)
-      });
-      try {
-        const response = await fetch('https://raw.githubusercontent.com/TeamPiped/documentation/main/content/docs/public-instances/index.md', {
-          headers: browserLikeHeaders({ accept: 'text/plain, */*' }),
-          signal: AbortSignal.timeout(5000)
-        });
-        if (!response.ok) throw new Error('official instance list HTTP ' + response.status);
-        const markdown = await response.text();
-        discovered = markdown.split(/\r?\n/)
-          .map(line => {
-            const columns = line.split('|').map(value => value.trim());
-            return columns.length >= 3 ? columns[2] : '';
-          })
-          .filter(value => /^https:\/\//i.test(value))
-          .map(value => {
-            try {
-              const parsed = new URL(value);
-              return parsed.protocol === 'https:' && !parsed.username && !parsed.password
-                ? parsed.origin : '';
-            } catch { return ''; }
-          })
-          .filter(Boolean);
-        if (discovered.length) {
-          instanceCache = [...new Set([...configuredInstances, ...discovered, ...DEFAULT_INSTANCES])];
-          logEvent('info', 'Loaded Piped instances from official documentation.', {
-            count: discovered.length, source: 'TeamPiped documentation'
-          });
-        } else {
-          throw new Error('official instance list contained no valid API URLs');
-        }
-      } catch (fallbackError) {
-        logEvent('warn', 'Official Piped instance list also unavailable; retaining expanded fallback list.', {
-          error: fallbackError?.message || String(fallbackError)
-        });
-        instanceCache = [...new Set([...configuredInstances, ...DEFAULT_INSTANCES])];
-      }
-    }
-    instanceCacheUntil = Date.now() + 30 * 60 * 1000;
-    return instanceCache;
-  })();
-  try { return await instanceRefreshPromise; }
-  finally { instanceRefreshPromise = null; }
-}
-
 function sendJson(res, status, body, extra = {}) {
   const payload = JSON.stringify(body);
   res.writeHead(status, {
-    'content-type': 'application/json; charset=utf-8',
-    'content-length': Buffer.byteLength(payload),
-    'cache-control': 'no-store',
-    ...extra
+    'content-type': 'application/json; charset=utf-8', 'content-length': Buffer.byteLength(payload),
+    'cache-control': 'no-store', 'x-content-type-options': 'nosniff', ...extra
   });
   res.end(payload);
 }
-function videoIdFromUrl(value) {
-  if (!value) return '';
-  try {
-    const url = new URL(value, 'https://www.youtube.com');
-    return url.searchParams.get('v') || url.pathname.split('/').filter(Boolean).at(-1) || '';
-  } catch { return ''; }
+const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
+function trimCache() {
+  if (musicBrainzCache.size <= MUSICBRAINZ_CACHE_MAX) return;
+  const excess = musicBrainzCache.size - MUSICBRAINZ_CACHE_MAX;
+  for (const key of [...musicBrainzCache.keys()].slice(0, excess)) musicBrainzCache.delete(key);
 }
-function normalizeSearchItem(item, kind) {
-  const id = videoIdFromUrl(item.url) || item.id || '';
-  const entityId = item.url || item.id || '';
-  if (kind === 'song' || kind === 'video') {
-    if (!/^[A-Za-z0-9_-]{11}$/.test(id)) return null;
-    return {
-      kind, id, title: item.title || 'Untitled',
-      artist: item.uploaderName || item.uploader || 'YouTube',
-      art: item.thumbnail || item.thumbnailUrl || '',
-      ms: Math.max(0, Number(item.duration) || 0) * 1000
-    };
-  }
-  return {
-    kind, id: entityId, title: item.name || item.title || 'Untitled',
-    artist: item.description || item.uploaderName || '',
-    art: item.thumbnail || item.thumbnailUrl || '',
-    year: item.videos ? String(item.videos) + ' videos' : ''
-  };
-}
-async function pipedRequest(path, options = {}) {
-  // Sequential failover avoids firing requests at every public instance for one search.
-  const candidates = (await getInstances()).slice(0, 8);
-  const failures = [];
-  for (const base of candidates) {
-    try {
-      const response = await fetch(base + path, {
-        ...options,
-        headers: browserLikeHeaders({
-          accept: 'application/json, text/plain, */*',
-          'sec-fetch-dest': 'empty',
-          'sec-fetch-mode': 'cors',
-          'sec-fetch-site': 'cross-site',
-          ...(options.headers || {})
-        }),
-        signal: AbortSignal.timeout(5000)
+async function musicBrainzFetch(url) {
+  const task = musicBrainzQueue.then(async () => {
+    const delay = Math.max(0, musicBrainzNextAllowedAt - Date.now());
+    if (delay) await wait(delay);
+    musicBrainzNextAllowedAt = Date.now() + 1100;
+    musicBrainzRequestCount++;
+    const started = Date.now();
+    const response = await fetch(url, {
+      headers: { 'Accept': 'application/json', 'User-Agent': MUSICBRAINZ_USER_AGENT },
+      signal: AbortSignal.timeout(15000)
+    });
+    if (!response.ok) {
+      const error = new Error('MusicBrainz returned HTTP ' + response.status);
+      error.status = response.status;
+      logEvent(response.status === 503 ? 'warn' : 'error', 'MusicBrainz request failed.', {
+        status: response.status, path: new URL(url).pathname, durationMs: Date.now() - started
       });
-      if (!response.ok) {
-        failures.push(base + ': HTTP ' + response.status);
-        continue;
-      }
-      return { response, instance: base };
-    } catch (error) {
-      failures.push(base + ': ' + (error?.message || 'network error'));
+      throw error;
     }
-  }
-  logEvent('error', 'All Piped API instances failed.', { path, failures });
-  throw new Error('No reachable Piped API instance. ' + failures.join(' | '));
-}
-async function pipedJson(path) {
-  const { response, instance } = await pipedRequest(path);
-  const data = await response.json();
-  if (data?.error || data?.message && !Array.isArray(data)) {
-    if (data.error) throw new Error(data.message || data.error);
-  }
-  return { data, instance };
-}
-async function resolveAudio(videoId) {
-  const cached = resolveCache.get(videoId);
-  if (cached && cached.expires > Date.now()) return cached.value;
-  if (cached) resolveCache.delete(videoId);
-  const { data, instance } = await pipedJson('/streams/' + encodeURIComponent(videoId));
-  if (data?.error) throw new Error(data.message || data.error);
-  const streams = Array.isArray(data.audioStreams) ? data.audioStreams : [];
-  const playable = streams.filter(s => s?.url && !s.videoOnly && /^audio\//i.test(s.mimeType || ''));
-  // Prefer M4A/AAC: it has the broadest native support across mobile browsers.
-  // Only fall back to other audio codecs when the instance has no MP4 audio.
-  playable.sort((a, b) => {
-    const rank = stream => /audio\/mp4/i.test(stream.mimeType || '') || /m4a/i.test(stream.format || '') || /mp4a/i.test(stream.codec || '') ? 1 : 0;
-    return rank(b) - rank(a) || (Number(b.bitrate) || 0) - (Number(a.bitrate) || 0);
+    const payload = await response.json();
+    logEvent('info', 'MusicBrainz request completed.', { path: new URL(url).pathname, durationMs: Date.now() - started, resultCount: Number(payload.count) || undefined });
+    return payload;
   });
-  const stream = playable[0] || streams.find(s => s?.url && !s.videoOnly);
-  if (!stream) throw new Error('Piped did not return a playable audio stream for this video.');
-  const result = {
-    mediaUrl: stream.url,
-    mimeType: stream.mimeType || 'audio/mp4',
-    bitrate: stream.bitrate || null,
-    title: data.title || '',
-    uploader: data.uploader || '',
-    thumbnail: data.thumbnailUrl || '',
-    instance
-  };
-  resolveCache.set(videoId, { value: result, expires: Date.now() + RESOLVE_CACHE_TTL });
-  if (resolveCache.size > RESOLVE_CACHE_MAX) resolveCache.delete(resolveCache.keys().next().value);
-  return result;
+  musicBrainzQueue = task.catch(() => {});
+  return task;
 }
-
+async function musicBrainzJson(path, params = {}, ttl = MUSICBRAINZ_ENTITY_TTL) {
+  const query = new URLSearchParams({ fmt: 'json', ...params });
+  const url = MUSICBRAINZ_BASE + path.replace(/^\/+/, '') + '?' + query;
+  const cached = musicBrainzCache.get(url);
+  if (cached && cached.expiresAt > Date.now()) { musicBrainzCacheHits++; return cached.value; }
+  const value = await musicBrainzFetch(url);
+  musicBrainzCache.set(url, { value, expiresAt: Date.now() + ttl });
+  trimCache();
+  return value;
+}
+function artistCredit(credit) {
+  if (!Array.isArray(credit)) return '';
+  return credit.map(part => typeof part === 'string' ? part : String(part?.name || part?.artist?.name || '') + String(part?.joinphrase || '')).join('').trim();
+}
+function coverArt(id) { return id ? 'https://coverartarchive.org/release-group/' + encodeURIComponent(id) + '/front-250' : ''; }
+function normalizeAlbum(group) {
+  if (!group?.id) return null;
+  return { id: group.id, kind: 'album', title: group.title || 'Untitled release', artist: artistCredit(group['artist-credit']), year: group['first-release-date'] || '', type: group['primary-type'] || '', art: coverArt(group.id), score: Number(group.score) || 0 };
+}
+function normalizeArtist(artist) {
+  if (!artist?.id) return null;
+  return { id: artist.id, kind: 'artist', title: artist.name || 'Unknown artist', artist: artist.disambiguation || artist.type || 'Artist', type: artist.type || '', area: artist['begin-area']?.name || artist.area?.name || '', country: artist.country || '', disambiguation: artist.disambiguation || '', score: Number(artist.score) || 0, art: '' };
+}
+function normalizeRecording(recording) {
+  if (!recording?.id) return null;
+  return { id: recording.id, title: recording.title || 'Untitled recording', artist: artistCredit(recording['artist-credit']), ms: Number(recording.length) || 0, score: Number(recording.score) || 0, art: '' };
+}
+function validMbid(value) { return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value || ''); }
+async function searchMusic(query) {
+  const params = { query, dismax: 'true', limit: '15' };
+  const [groupsResult, artistsResult, recordingsResult] = await Promise.allSettled([
+    musicBrainzJson('release-group/', params, MUSICBRAINZ_SEARCH_TTL),
+    musicBrainzJson('artist/', params, MUSICBRAINZ_SEARCH_TTL),
+    musicBrainzJson('recording/', params, MUSICBRAINZ_SEARCH_TTL)
+  ]);
+  const errors = [];
+  const groups = groupsResult.status === 'fulfilled' ? groupsResult.value['release-groups'] || [] : (errors.push('albums'), []);
+  const artists = artistsResult.status === 'fulfilled' ? artistsResult.value.artists || [] : (errors.push('artists'), []);
+  const recordings = recordingsResult.status === 'fulfilled' ? recordingsResult.value.recordings || [] : (errors.push('songs'), []);
+  if (errors.length) logEvent('warn', 'MusicBrainz search returned partial results.', { query, unavailable: errors });
+  return { albums: groups.map(normalizeAlbum).filter(Boolean), artists: artists.map(normalizeArtist).filter(Boolean), recordings: recordings.map(normalizeRecording).filter(Boolean), errors };
+}
+async function getAlbum(mbid) {
+  const group = await musicBrainzJson('release-group/' + mbid, { inc: 'releases' });
+  const releases = Array.isArray(group.releases) ? group.releases : [];
+  const release = releases.find(item => String(item.status || '').toLowerCase() === 'official') || releases[0];
+  if (!release?.id) return { id: group.id, title: group.title || 'Unknown album', artist: artistCredit(group['artist-credit']), year: group['first-release-date'] || '', art: coverArt(group.id), tracks: [] };
+  const releaseData = await musicBrainzJson('release/' + release.id, { inc: 'recordings+artist-credits' });
+  const tracks = (releaseData.media || []).flatMap(medium => (medium.tracks || []).map(track => {
+    const recording = track.recording || {};
+    return { id: recording.id || track.id || '', title: recording.title || track.title || 'Untitled track', artist: artistCredit(recording['artist-credit']) || artistCredit(track['artist-credit']) || artistCredit(group['artist-credit']), ms: Number(recording.length || track.length) || 0, art: coverArt(group.id) };
+  })).filter(track => track.id);
+  return { id: group.id, title: group.title || releaseData.title || 'Unknown album', artist: artistCredit(group['artist-credit']) || artistCredit(releaseData['artist-credit']), year: group['first-release-date'] || releaseData.date || '', art: coverArt(group.id), tracks };
+}
+async function getArtist(mbid) {
+  const artist = await musicBrainzJson('artist/' + mbid, { inc: 'release-groups+recordings' });
+  return {
+    id: artist.id, title: artist.name || 'Unknown artist', type: artist.type || '',
+    area: artist['begin-area']?.name || artist.area?.name || '', country: artist.country || '',
+    disambiguation: artist.disambiguation || '',
+    albums: (artist['release-groups'] || []).map(normalizeAlbum).filter(Boolean),
+    recordings: (artist.recordings || []).map(normalizeRecording).filter(Boolean)
+  };
+}
 const server = createServer(async (req, res) => {
   try {
-    const url = new URL(req.url, `http://${req.headers.host || HOST + ':' + PORT}`);
+    const url = new URL(req.url, 'http://' + (req.headers.host || HOST + ':' + PORT));
     if (req.method === 'GET' && url.pathname === '/api/health') {
-      return sendJson(res, 200, { ok: true, provider: 'Piped', instances: await getInstances(), discovery: 'TeamPiped public instance directory' });
+      return sendJson(res, 200, { ok: true, provider: 'MusicBrainz metadata + Invidious search/playback', uptimeSeconds: Math.floor((Date.now() - startedAt) / 1000) });
     }
     if (req.method === 'GET' && url.pathname === '/api/diagnostics') {
       return sendJson(res, 200, {
         ok: true, uptimeSeconds: Math.floor((Date.now() - startedAt) / 1000),
-        provider: 'Piped', instanceCount: instanceCache.length,
-        instances: instanceCache, logs: diagnosticLogs.slice(-150)
+        provider: 'MusicBrainz metadata + Invidious search/playback',
+        musicBrainz: { requests: musicBrainzRequestCount, cacheHits: musicBrainzCacheHits, cacheEntries: musicBrainzCache.size, nextRequestInMs: Math.max(0, musicBrainzNextAllowedAt - Date.now()) },
+        logs: diagnosticLogs.slice(-150)
       });
     }
-    const searchMatch = req.method === 'GET' && url.pathname === '/api/search';
-    if (searchMatch) {
+    if (req.method === 'GET' && url.pathname === '/api/music/search') {
       const query = (url.searchParams.get('q') || '').trim();
-      const type = url.searchParams.get('type') || 'song';
-      const filters = {
-        song: 'music_songs', video: 'videos',
-        album: 'music_albums', artist: 'music_artists'
-      };
-      if (!query) return sendJson(res, 200, { items: [] });
-      if (query.length > 200) return sendJson(res, 400, { error: 'Search query is too long.' });
-      if (!filters[type]) return sendJson(res, 400, { error: 'Unsupported search type.' });
-      const cacheKey = type + ':' + query.toLocaleLowerCase();
-      const cached = searchCache.get(cacheKey);
-      if (cached && cached.expires > Date.now()) {
-        return sendJson(res, 200, cached.payload, { 'cache-control': 'public, max-age=60, stale-while-revalidate=300' });
-      }
-      const path = '/search?' + new URLSearchParams({ q: query, filter: filters[type] });
-      const { data } = await pipedJson(path);
-      const items = (Array.isArray(data.items) ? data.items : [])
-        .map(item => normalizeSearchItem(item, type))
-        .filter(Boolean);
-      const payload = { items: items.slice(0, 30) };
-      searchCache.set(cacheKey, { payload, expires: Date.now() + SEARCH_CACHE_TTL });
-      if (searchCache.size > SEARCH_CACHE_MAX) {
-        const oldest = searchCache.keys().next().value;
-        searchCache.delete(oldest);
-      }
-      return sendJson(res, 200, payload, { 'cache-control': 'public, max-age=60, stale-while-revalidate=300' });
+      if (!query) return sendJson(res, 200, { albums: [], artists: [], recordings: [], errors: [] });
+      if (query.length > 160) return sendJson(res, 400, { error: 'Search query is too long.' });
+      return sendJson(res, 200, await searchMusic(query), { 'cache-control': 'public, max-age=30' });
     }
-
-    const resolveMatch = url.pathname.match(/^\/api\/resolve\/([A-Za-z0-9_-]{11})$/);
-    if (req.method === 'GET' && resolveMatch) {
-      const resolved = await resolveAudio(resolveMatch[1]);
-      return sendJson(res, 200, {
-        ok: true, mimeType: resolved.mimeType, bitrate: resolved.bitrate,
-        title: resolved.title, uploader: resolved.uploader, art: resolved.thumbnail
-      });
+    const albumMatch = url.pathname.match(/^\/api\/music\/album\/([0-9a-f-]{36})$/i);
+    if (req.method === 'GET' && albumMatch) {
+      if (!validMbid(albumMatch[1])) return sendJson(res, 400, { error: 'Invalid MusicBrainz album ID.' });
+      return sendJson(res, 200, await getAlbum(albumMatch[1]), { 'cache-control': 'public, max-age=300' });
     }
-
-    const diagnoseMatch = url.pathname.match(/^\/api\/diagnose\/([A-Za-z0-9_-]{11})$/);
-    if (req.method === 'GET' && diagnoseMatch) {
-      const resolved = await resolveAudio(diagnoseMatch[1]);
-      const probe = await fetch(resolved.mediaUrl, {
-        headers: {
-          'User-Agent': BROWSER_UA,
-          'Accept': 'audio/ogg,audio/*;q=0.9,video/*;q=0.8,*/*;q=0.7',
-          'Accept-Language': 'en-US,en;q=0.9',
-          'sec-ch-ua': BROWSER_HEADERS['sec-ch-ua'],
-          'sec-ch-ua-mobile': '?0',
-          'sec-ch-ua-platform': '"Linux"',
-          'Accept-Encoding': 'identity',
-          'Range': 'bytes=0-1',
-          'Referer': 'https://www.youtube.com/',
-          'Origin': 'https://www.youtube.com'
-        },
-        redirect: 'follow',
-        signal: AbortSignal.timeout(20000)
-      });
-      const result = {
-        ok: probe.ok || probe.status === 206,
-        stage: 'upstream-audio',
-        status: probe.status,
-        mimeType: probe.headers.get('content-type') || resolved.mimeType,
-        format: resolved.mimeType,
-        bitrate: resolved.bitrate,
-        instance: resolved.instance
-      };
-      await probe.body?.cancel().catch(() => {});
-      return sendJson(res, result.ok ? 200 : 502, result);
+    const artistMatch = url.pathname.match(/^\/api\/music\/artist\/([0-9a-f-]{36})$/i);
+    if (req.method === 'GET' && artistMatch) {
+      if (!validMbid(artistMatch[1])) return sendJson(res, 400, { error: 'Invalid MusicBrainz artist ID.' });
+      return sendJson(res, 200, await getArtist(artistMatch[1]), { 'cache-control': 'public, max-age=300' });
     }
-
-    const audioMatch = url.pathname.match(/^\/api\/audio\/([A-Za-z0-9_-]{11})$/);
-    if (req.method === 'GET' && audioMatch) {
-      const resolved = await resolveAudio(audioMatch[1]);
-      const headers = {
-        'User-Agent': BROWSER_UA,
-        'Accept': 'audio/ogg,audio/*;q=0.9,video/*;q=0.8,*/*;q=0.7',
-        'Accept-Language': 'en-US,en;q=0.9',
-        'sec-ch-ua': BROWSER_HEADERS['sec-ch-ua'],
-        'sec-ch-ua-mobile': '?0',
-        'sec-ch-ua-platform': '"Linux"',
-        'Accept-Encoding': 'identity',
-        'Referer': 'https://www.youtube.com/',
-        'Origin': 'https://www.youtube.com'
-      };
-      if (req.headers.range) headers.Range = req.headers.range;
-      const upstream = await fetch(resolved.mediaUrl, {
-        headers, redirect: 'follow', signal: AbortSignal.timeout(45000)
-      });
-      if (!upstream.ok && upstream.status !== 206) {
-        const detail = 'Audio host returned HTTP ' + upstream.status + '.';
-        logEvent('error', detail, { instance: resolved.instance, mimeType: resolved.mimeType, videoId: audioMatch[1] });
-        return sendJson(res, 502, { error: detail, stage: 'upstream-audio', status: upstream.status });
-      }
-      const responseHeaders = {
-        'content-type': upstream.headers.get('content-type') || resolved.mimeType,
-        'accept-ranges': upstream.headers.get('accept-ranges') || 'bytes',
-        'cache-control': 'private, max-age=0, no-transform',
-        'access-control-allow-origin': '*',
-        'x-torque-audio-format': resolved.mimeType,
-        'x-torque-piped-instance': resolved.instance
-      };
-      for (const name of ['content-length', 'content-range']) {
-        const value = upstream.headers.get(name);
-        if (value) responseHeaders[name] = value;
-      }
-      res.writeHead(upstream.status, responseHeaders);
-      if (!upstream.body) return res.end();
-      Readable.fromWeb(upstream.body).on('error', () => res.destroy()).pipe(res);
-      return;
-    }
-
     if (req.method === 'GET' && (url.pathname === '/' || url.pathname === '/index.html')) {
       const html = await readFile(HTML_PATH);
-      res.writeHead(200, {
-        'content-type': 'text/html; charset=utf-8',
-        'content-length': Buffer.byteLength(html),
-        'cache-control': 'public, max-age=300'
-      });
+      res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'content-length': Buffer.byteLength(html), 'cache-control': 'public, max-age=60', 'x-content-type-options': 'nosniff' });
       res.end(html);
       return;
     }
-    sendJson(res, 404, { error: 'Not found' });
+    return sendJson(res, 404, { error: 'Not found' });
   } catch (error) {
-    logEvent('error', 'Request failed.', { path: req.url?.split('?')[0], error: error?.message || String(error) });
-    if (!res.headersSent) sendJson(res, 502, { error: error?.message || 'Piped request failed.' });
+    logEvent('error', 'Request failed.', { path: req.url?.split('?')[0], status: error?.status || null, error: error?.message || String(error) });
+    if (!res.headersSent) sendJson(res, error?.status === 503 ? 503 : 502, { error: error?.message || 'Music metadata request failed.' });
     else res.destroy();
   }
 });
 server.listen(PORT, HOST, () => {
-  console.log(`Torque is running at http://${HOST}:${PORT}`);
-  console.log('Search and audio playback are provided through Piped.');
+  console.log(`Torque v${APP_VERSION} is running at http://${HOST}:${PORT}`);
+  console.log('Metadata: MusicBrainz. Video discovery and audio playback: Invidious.');
 });

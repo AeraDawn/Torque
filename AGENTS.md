@@ -98,7 +98,7 @@ This file is the persistent project brief for AI assistants and contributors. Re
 ## Current versioning convention
 
 - The version in this document, `package.json`, and the UI must agree.
-- Current version: **1.1.13**.
+- Current version: **1.1.14**.
 
 
 ## Piped instance discovery update (v1.1.3)
@@ -184,3 +184,14 @@ This file is the persistent project brief for AI assistants and contributors. Re
 ## Styling recovery (v1.1.13)
 
 - Close both the href and rel quotes in the Google Material Symbols Rounded stylesheet link before the closing angle bracket: `rel="stylesheet">`. A missing quote can cause the browser to misparse the inline style block and render Torque without its theme. Check head-link quoting when styling disappears.
+
+
+## Catalog/search architecture decision (v1.1.14)
+
+- Canonical music metadata must come from MusicBrainz, not Piped or YouTube snippets. Search results are split into release groups (albums), artists, and recordings (songs).
+- Invidious is the only video discovery and audio stream provider. Torque separately searches Invidious for each MusicBrainz recording, ranks candidates using title/artist/duration, and binds a playable video ID to canonical metadata. Never silently fall back to Piped.
+- Album and artist detail pages use MusicBrainz lookup endpoints and then map album tracks/artist recordings through Invidious.
+- MusicBrainz API calls must use a meaningful versioned User-Agent and a shared scheduler spacing upstream requests at least 1100ms apart. Cache search and entity results in memory.
+- The Home page shows local recently played tracks, favorites, and library items when no query is active. Track history is stored in localStorage and bounded to 12 items.
+- The Queue button belongs in the fixed bottom player, not top navigation.
+- Keep searches user-triggered, limit Invidious lookups to concurrency 2, and do not add polling or unnecessary Render workload.

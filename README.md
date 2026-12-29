@@ -1,6 +1,6 @@
 # Torque
 
-**Current version: 1.1.13** (shown in Settings → About Torque).
+**Current version: 1.1.14** (shown in Settings → About Torque).
 
 Torque is a browser-based YouTube Music discovery interface with song, album, and artist search; artist and album pages; a custom HTML audio player; library, favorites, playlists, queue, and Auto DJ.
 
@@ -102,3 +102,14 @@ Invidious is now the first browser-side provider for ordinary song/video search 
 ## Styling recovery (v1.1.13)
 
 - Fixed the malformed Google Material Symbols Rounded stylesheet link. Its missing closing quote caused the browser to misparse the following inline style block, rendering the app without its theme and icon font.
+
+
+## MusicBrainz + Invidious search architecture (v1.1.14)
+
+- MusicBrainz is the canonical metadata/catalog source for artist, release-group (album), and recording/song search.
+- Torque's server proxies MusicBrainz requests with a meaningful User-Agent, shared one-request-per-second scheduling, and bounded in-memory caching. Search queries release groups, artists, and recordings.
+- Torque independently searches Invidious for each MusicBrainz recording and ranks candidates by title, artist, and duration. Only confident matches become playable song rows.
+- Album and artist detail views use MusicBrainz lookup data; album tracks and artist recordings are independently matched through Invidious.
+- Piped has been removed from active frontend search, stream resolution, and server routes. Invidious is the only video/stream provider.
+- Queue is accessed from the fixed bottom player. The Home view shows recent plays saved locally on this device, plus favorites and library shortcuts.
+- MusicBrainz lookups are cached in memory and scheduled at least 1.1 seconds apart to honor the public one-request-per-second limit. Lookups remain user-initiated; no background polling is added.
