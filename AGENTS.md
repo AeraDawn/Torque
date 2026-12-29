@@ -114,7 +114,7 @@ This file is the persistent project brief for AI assistants and contributors. Re
 ## Current versioning convention
 
 - The version in this document, `package.json`, `server.mjs`, `README.md`, and the UI must agree.
-- Current version: **1.1.35**.
+- Current version: **1.1.36**.
 
 
 ## Piped instance discovery update (v1.1.3)
@@ -342,9 +342,17 @@ This file is the persistent project brief for AI assistants and contributors. Re
 - Current version: **1.1.34**.
 
 
-## Button alignment (v1.1.35)
+## Button alignment (v1.1.36)
 
 - All buttons use a consistent inline-flex layout with centered alignment for their icon and label, consistent spacing, and centered text.
 - Icon-only controls must center their icon in the hit area. Button-like cards such as `.entity-card` are an intentional layout exception: stack their artwork and text vertically, with labels centered; keep the separate save action centered within its own control.
 - When adding new button variants or responsive overrides, preserve the global alignment contract unless a clearly documented component-specific layout is required.
-- Current version: **1.1.35**.
+- Current version: **1.1.36**.
+
+
+## Library navigation and entity actions (1.1.36)
+
+- Library album cards must always open the album detail page; artist cards must always open the artist detail page. Determine the destination from the containing collection/group, not a possibly stale or missing item.kind field.
+- The current artist name in the fixed player is an accessible, keyboard-operable link-style button. It opens the matching artist detail page; use a locally saved artist match first, otherwise perform one user-triggered Apple catalog search and navigate to the best artist match. Do not add polling or background requests.
+- Keep the album detail page's Add album to library / In your library action aligned at the far right of its header, matching the artist detail page. Preserve a clean, evenly spaced header and allow the action to wrap naturally on narrow screens.
+- Current version: **1.1.36**.
