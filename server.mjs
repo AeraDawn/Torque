@@ -191,6 +191,34 @@ const server = createServer(async (req, res) => {
       });
     }
 
+    const diagnoseMatch = url.pathname.match(/^\/api\/diagnose\/([A-Za-z0-9_-]{11})$/);
+    if (req.method === 'GET' && diagnoseMatch) {
+      const resolved = await resolveAudio(diagnoseMatch[1]);
+      const probe = await fetch(resolved.mediaUrl, {
+        headers: {
+          'User-Agent': req.headers['user-agent'] || 'Mozilla/5.0 Torque/1.0',
+          'Accept': '*/*',
+          'Accept-Encoding': 'identity',
+          'Range': 'bytes=0-1',
+          'Referer': 'https://www.youtube.com/',
+          'Origin': 'https://www.youtube.com'
+        },
+        redirect: 'follow',
+        signal: AbortSignal.timeout(20000)
+      });
+      const result = {
+        ok: probe.ok || probe.status === 206,
+        stage: 'upstream-audio',
+        status: probe.status,
+        mimeType: probe.headers.get('content-type') || resolved.mimeType,
+        format: resolved.mimeType,
+        bitrate: resolved.bitrate,
+        instance: resolved.instance
+      };
+      await probe.body?.cancel().catch(() => {});
+      return sendJson(res, result.ok ? 200 : 502, result);
+    }
+
     const audioMatch = url.pathname.match(/^\/api\/audio\/([A-Za-z0-9_-]{11})$/);
     if (req.method === 'GET' && audioMatch) {
       const resolved = await resolveAudio(audioMatch[1]);
