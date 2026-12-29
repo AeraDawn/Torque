@@ -287,7 +287,7 @@ function toggleAutoNext(){prefs.autoNext=!prefs.autoNext;save();syncPlayerContro
 function toggleMute(){audio.muted=!audio.muted;syncPlayerControls();save();}
 const encode=encodeURIComponent;
 const videoIdPattern=/^[A-Za-z0-9_-]{11}$/;
-const APP_VERSION = '1.1.37';
+const APP_VERSION = '1.1.38';
 const STORAGE_KEY='torque';
 const LEGACY_STORAGE_KEY='crate';
 const blank=()=>({lib:[],favs:[],albums:[],artists:[],lists:{},recent:[],history:[]});
@@ -415,7 +415,7 @@ function restore(){
     }
     if(!Array.isArray(db.albums))db.albums=[];
     if(!Array.isArray(db.artists))db.artists=[];
-    const misplacedAlbums=db.artists.filter(item=>item&&(item.kind==='album'||/^\\d{4}$/.test(String(item.year||''))));
+    const misplacedAlbums=db.artists.filter(item=>item&&(item.kind==='album'||/^\d{4}$/.test(String(item.year||''))));
     if(misplacedAlbums.length){
       const misplacedIds=new Set(misplacedAlbums.map(item=>String(item.id)));
       db.artists=db.artists.filter(item=>!misplacedIds.has(String(item.id))||!misplacedAlbums.includes(item));
