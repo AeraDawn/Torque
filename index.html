@@ -166,6 +166,10 @@ audio.addEventListener('error',()=>{
   }
   $('#pp').textContent='▶';
 });
+function thumbnailUrl(value){
+  const list=Array.isArray(value)?value:Array.isArray(value?.contents)?value.contents:Array.isArray(value?.thumbnails)?value.thumbnails:[];
+  return list.at(-1)?.url||list[0]?.url||value?.url||'';
+}
 function makeTrack(item){
   const id=item.id||'';
   return {id,t:item.title||'Untitled',a:(item.artist||item.author||'YouTube Music').replace(/ - Topic$/,''),art:item.art||'',g:'',ms:Number(item.ms)||0};
