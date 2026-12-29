@@ -259,22 +259,12 @@ async function start(t){
     await playback;
     updateProgress();
   }catch(e){
-    let message=e?.message||'Unable to start audio. Try another result.';
-    if(e?.name!=='NotAllowedError'){
-      try{
-        const diagnostic=await apiJson('/api/diagnose/'+encodeURIComponent(t.id));
-        if(!diagnostic.ok){
-          message='Audio source failed (HTTP '+diagnostic.status+'). Try another track.';
-        }else if(diagnostic.mimeType&&!audio.canPlayType(diagnostic.mimeType)){
-          message='Your browser cannot play '+diagnostic.mimeType+'.';
-        }else{
-          message='The audio source is reachable, but the browser could not start playback ('+(e?.name||'media error')+'). Try another track.';
-        }
-      }catch(resolveError){
-        message=resolveError?.message||message;
-      }
-    }
-    addLog('error','Playback failed.',{track:t?.t,videoId:t?.id,error:e?.message||String(e),name:e?.name||'Error',diagnostic:message});
+    const message=e?.name==='NotSupportedError'
+      ?'Audio source was rejected by the browser. The server may have returned an API error instead of audio. Open Logs for the server-side cause.'
+      :e?.name==='NotAllowedError'
+        ?'Playback was blocked by the browser. Tap Play again.'
+        :'Playback request failed. Open Logs for details.';
+    addLog('error','Playback failed.',{track:t?.t,videoId:t?.id,error:e?.message||String(e),name:e?.name||'Error'});
     $('#now').textContent=message;
     $('#pp').textContent='▶';
   }finally{busy=false}
