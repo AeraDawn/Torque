@@ -1,12 +1,12 @@
 # Torque
 
-**Current version: 1.1.33** (shown in Settings → About Torque).
+**Current version: 1.1.34** (shown in Settings → About Torque).
 
 Torque is a browser-based music discovery and audio player with song, album, and artist search; artist and album pages; a library for individual tracks, albums, and artists; a custom HTML audio player; library, favorites, playlists, queue, and Auto DJ.
 
 ## Discovery and playback
 
-- Apple's public iTunes Search API supplies artist, album, and track catalog results, metadata, artwork, and Apple Music destination links. Torque caches catalog responses in memory to reduce repeat requests.
+- Apple's public iTunes Search API supplies artist, album, and track catalog results, metadata, album artwork, and Apple Music destination links. Artist profile images are looked up separately through Wikipedia's page-image API, cached in memory, and gracefully fall back to a placeholder. Torque caches catalog responses in memory to reduce repeat requests.
 - Invidious is used separately to find playable YouTube audio for catalog tracks and resolve audio-only streams. Torque keeps its own HTML audio player and never embeds a visible YouTube video.
 - Artist and album detail pages use Apple catalog lookups and expose the corresponding Apple Music destination links. A track's Apple metadata is matched against Invidious video results using title, artist, and duration; uncertain matches are discarded.
 - Apple's catalog is not exhaustive and may omit releases or have different regional availability. If Apple song search is unavailable, Torque can show direct Invidious video-search results as a clearly identified fallback.

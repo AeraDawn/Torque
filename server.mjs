@@ -2,7 +2,7 @@ import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 const PORT = Number(process.env.PORT || 8787);
 const HOST = process.env.HOST || '0.0.0.0';
-const APP_VERSION = '1.1.33';
+const APP_VERSION = '1.1.34';
 const HTML_PATH = new URL('./index.html', import.meta.url);
 const APPLE_SEARCH_BASE = 'https://itunes.apple.com/';
 const startedAt = Date.now();
@@ -62,6 +62,32 @@ function normalizeArtist(item) {
   if (!item?.artistId) return null;
   return { id: String(item.artistId), kind: 'artist', title: item.artistName || 'Unknown artist', artist: item.primaryGenreName || 'Artist', type: item.primaryGenreName || '', area: '', country: '', disambiguation: '', art: '', storeUrl: item.artistLinkUrl || '' };
 }
+
+const artistImageCache = new Map();
+const ARTIST_IMAGE_TTL = 6 * 60 * 60 * 1000;
+async function getArtistArtwork(name) {
+  const key = String(name || '').trim().toLowerCase();
+  if (!key) return '';
+  const cached = artistImageCache.get(key);
+  if (cached && cached.expiresAt > Date.now()) return cached.value || (cached.promise ? cached.promise : '');
+  const promise = (async () => {
+    try {
+      const params = new URLSearchParams({ action: 'query', generator: 'search', gsrsearch: name, gsrnamespace: '0', gsrlimit: '1', prop: 'pageimages', piprop: 'thumbnail', pithumbsize: '600', format: 'json' });
+      const response = await fetch('https://en.wikipedia.org/w/api.php?' + params, { headers: { 'user-agent': 'Torque/1.1.34 (artist artwork lookup)' }, signal: AbortSignal.timeout(4500) });
+      if (!response.ok) throw new Error('Wikipedia image lookup HTTP ' + response.status);
+      const payload = await response.json();
+      const page = Object.values(payload.query?.pages || {})[0];
+      return page?.thumbnail?.source || '';
+    } catch (error) {
+      logEvent('warn', 'Artist artwork lookup failed; using the built-in placeholder.', { artist: name, error: error.message || String(error) });
+      return '';
+    }
+  })();
+  artistImageCache.set(key, { promise, expiresAt: Date.now() + ARTIST_IMAGE_TTL });
+  const value = await promise;
+  artistImageCache.set(key, { value, expiresAt: Date.now() + ARTIST_IMAGE_TTL });
+  return value;
+}
 function normalizeTrack(item) {
   if (!item?.trackId || !item?.trackName) return null;
   return { id: String(item.trackId), title: item.trackName, artist: item.artistName || 'Unknown artist', ms: Number(item.trackTimeMillis) || 0, art: artwork(item), album: item.collectionName || '', albumId: item.collectionId ? String(item.collectionId) : '', artistId: item.artistId ? String(item.artistId) : '', storeUrl: item.trackViewUrl || '' };
@@ -98,7 +124,9 @@ async function getArtist(id) {
     const item = payload.results.find(result => String(result.collectionId || '') === track.albumId);
     return item ? normalizeAlbum(item) : (track.albumId ? { id: track.albumId, kind: 'album', title: track.album, artist: track.artist, art: track.art, year: '', storeUrl: '' } : null);
   })).slice(0, 30);
-  return { id, title: artist.artistName || artist.name || 'Unknown artist', type: artist.primaryGenreName || '', area: '', country: '', disambiguation: '', storeUrl: artist.artistLinkUrl || '', albums, recordings };
+  const title = artist.artistName || artist.name || 'Unknown artist';
+  const art = await getArtistArtwork(title);
+  return { id, title, type: artist.primaryGenreName || '', area: '', country: '', disambiguation: '', art, storeUrl: artist.artistLinkUrl || '', albums, recordings };
 }
 const server = createServer(async (req, res) => {
   try {

@@ -114,7 +114,7 @@ This file is the persistent project brief for AI assistants and contributors. Re
 ## Current versioning convention
 
 - The version in this document, `package.json`, `server.mjs`, `README.md`, and the UI must agree.
-- Current version: **1.1.33**.
+- Current version: **1.1.34**.
 
 
 ## Piped instance discovery update (v1.1.3)
@@ -332,3 +332,11 @@ This file is the persistent project brief for AI assistants and contributors. Re
 
 - On the artist detail page, place the Add artist to library / In your library action at the far right of the artist header row, separate from the artist title and metadata. Keep it responsive and accessible on narrow screens.
 - Current version: **1.1.33**.
+
+
+## Artwork reliability (v1.1.34)
+
+- Album art is a single front-cover image. The fallback album icon must remain hidden while a cover loads and appear only when the image is missing or fails; `.entity-placeholder[hidden]` must use `display:none` so component display rules cannot override the hidden attribute.
+- Apple catalog artist entries do not include profile photos. Artist detail pages may use a separate Wikipedia page-image lookup with a bounded in-memory cache and a graceful person-icon fallback. Keep lookups time-bounded and log failures without breaking the page.
+- When saving an artist from its detail page, persist the resolved artwork URL with the artist metadata.
+- Current version: **1.1.34**.
