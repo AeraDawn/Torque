@@ -60,6 +60,7 @@ function restore(){
       queue=Array.isArray(saved.queue)?saved.queue:[];
       qi=Number.isInteger(saved.qi)?saved.qi:-1;
       dj=!!saved.dj;
+      skipSponsors=saved.skipSponsors!==false;
       if(saved.fade && $('#fade'))$('#fade').value=String(saved.fade);
     }else{
       // Import the earlier Crate local-library format, if one exists.
@@ -69,7 +70,7 @@ function restore(){
 }
 const save=()=>{
   try{
-    localStorage.setItem(STORAGE_KEY,JSON.stringify({version:2,db,queue,qi,dj,fade:$('#fade')?.value||'8'}));
+    localStorage.setItem(STORAGE_KEY,JSON.stringify({version:2,db,queue,qi,dj,skipSponsors,fade:$('#fade')?.value||'8'}));
     const status=$('#saveStatus');if(status)status.textContent='Saved on this device';
   }catch(error){
     console.warn('Could not save Torque data:',error);
@@ -77,6 +78,7 @@ const save=()=>{
   }
 };
 let ytPlayer=null,ytReady=false,playerReadyResolve;
+let skipSponsors=true,sponsorVideoId=null,sponsorSegments=[],skippedSponsorSegments=new Set(),sponsorFetchToken=0;
 const playerReady=new Promise(resolve=>{playerReadyResolve=resolve});
 window.onYouTubeIframeAPIReady=()=>{
   ytPlayer=new YT.Player('youtubePlayer',{
@@ -120,7 +122,7 @@ const views={
   favs:async()=>`<h1>Favorites</h1>${rows(db.favs)}`,
   queue:async()=>`<h1>Queue</h1>${rows(queue.slice(Math.max(0,qi+1)))}`,
   lists:async()=>`<h1>Playlists</h1><button data-do="newlist" class="go">New playlist</button>`+Object.keys(db.lists).map((k,j)=>`<h2>${esc(k)} <button data-do="playlist" data-i="${j}">Play</button> <button data-do="dellist" data-i="${j}">Delete</button></h2>${rows(db.lists[k],`<button data-do="drop" data-i="#" data-l="${j}" aria-label="Remove">✕</button>`)}`).join(''),
-  settings:async()=>`<h1>Settings</h1><h2>Playback</h2><p class="muted">Torque uses YouTube's supported embedded player. YouTube controls ad delivery; Torque cannot skip, suppress, or bypass ads.</p><label class="row"><span class="grow"><strong>Auto DJ</strong><br><small>Find related tracks when the queue runs out.</small></span><input id="settingsDj" type="checkbox" ${dj?'checked':''}></label><p class="muted">Playback is provided by YouTube's player, so ads may appear. There is no ad-skip switch.</p><h2>Storage</h2><p class="muted">Your library, favorites, playlists, and queue are stored locally in this browser.</p>`
+  settings:async()=>`<h1>Settings</h1><h2>Playback</h2><label class="row"><span class="grow"><strong>Skip creator sponsorships</strong><br><small>Use community-submitted SponsorBlock timestamps to skip in-video sponsor and self-promotion segments.</small></span><input id="settingsSponsors" type="checkbox" ${skipSponsors?'checked':''}></label><p class="muted">Uses the public SponsorBlock API. This does not block YouTube-served pre-roll or mid-roll ads.</p><label class="row"><span class="grow"><strong>Auto DJ</strong><br><small>Find related tracks when the queue runs out.</small></span><input id="settingsDj" type="checkbox" ${dj?'checked':''}></label><h2>Storage</h2><p class="muted">Your library, favorites, playlists, and queue are stored locally in this browser.</p>`
 };
 async function go(v='home',x){view=v;arg=x;const me=++seq;$('#main').innerHTML='<p class="muted">Loading…</p>';try{shown=[];const h=await views[v]();if(me===seq)$('#main').innerHTML=h}catch(e){if(me===seq)$('#main').textContent=e.message}}
 
@@ -136,12 +138,30 @@ function updateProgress(){
   const d=ytPlayer.getDuration()||0,c=ytPlayer.getCurrentTime()||0;
   $('#elapsed').textContent=time(c);$('#duration').textContent=time(d);$('#seek').value=d?Math.round(c/d*1000):0;
 }
+async function loadSponsorSegments(t){
+  const token=++sponsorFetchToken;
+  sponsorVideoId=t.id;sponsorSegments=[];skippedSponsorSegments.clear();
+  if(!skipSponsors||!globalThis.crypto?.subtle)return;
+  try{
+    const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t.id));
+    const hash=Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,'0')).join('');
+    const categories=['sponsor','selfpromo'];
+    const url='https://sponsor.ajay.app/api/skipSegments/'+hash.slice(0,4)+'?categories='+encodeURIComponent(JSON.stringify(categories));
+    const response=await fetch(url,{headers:{'Accept':'application/json'}});
+    if(!response.ok){if(response.status!==404)console.warn('SponsorBlock lookup failed:',response.status);return}
+    const records=await response.json();
+    if(token!==sponsorFetchToken||!skipSponsors||sponsorVideoId!==t.id)return;
+    const match=Array.isArray(records)?records.find(item=>item.videoID===t.id):null;
+    sponsorSegments=(match?.segments||[]).filter(item=>Array.isArray(item.segment)&&item.segment.length===2&&Number.isFinite(item.segment[0])&&Number.isFinite(item.segment[1])&&item.segment[1]>item.segment[0]).sort((a,b)=>a.segment[0]-b.segment[0]);
+  }catch(error){console.warn('SponsorBlock unavailable:',error)}
+}
 async function start(t){
   if(busy||!t||!videoIdPattern.test(t.id))return;
   busy=true;
   try{
     await playerReady;
     activeTrack=t;
+    loadSponsorSegments(t);
     $('#now').textContent=t.t;$('#artist').textContent=t.a;$('#playerArt').src=t.art||'';$('#pp').textContent='Ⅱ';
     ytPlayer.loadVideoById(t.id);
     updateProgress();
@@ -162,6 +182,11 @@ async function step(dir){
 setInterval(()=>{
   if(!ytReady||!ytPlayer)return;
   updateProgress();
+  if(skipSponsors&&activeTrack&&sponsorVideoId===activeTrack.id&&ytPlayer.getPlayerState()===YT.PlayerState.PLAYING){
+    const current=ytPlayer.getCurrentTime()||0;
+    const hit=sponsorSegments.find(segment=>{const id=segment.UUID||segment.uuid||segment.segment.join(':');return current>=segment.segment[0]-0.15&&current<segment.segment[1]&&!skippedSponsorSegments.has(id)});
+    if(hit){const id=hit.UUID||hit.uuid||hit.segment.join(':');skippedSponsorSegments.add(id);ytPlayer.seekTo(hit.segment[1]+0.05,true);return;}
+  }
   if(!dj||busy||ytPlayer.getPlayerState()!==YT.PlayerState.PLAYING)return;
   const left=(ytPlayer.getDuration()||0)-(ytPlayer.getCurrentTime()||0);
   if(left>0&&left<+$('#fade').value)step(1);
@@ -197,7 +222,14 @@ $('#next').onclick=()=>step(1);$('#prev').onclick=()=>step(-1);
 $('#pp').onclick=()=>{if(!activeTrack||!ytReady)return;const state=ytPlayer.getPlayerState();if(state===YT.PlayerState.PLAYING)ytPlayer.pauseVideo();else ytPlayer.playVideo()};
 $('#dj').onclick=e=>{dj=!dj;e.target.textContent='Auto DJ '+(dj?'on':'off');e.target.classList.toggle('on',dj);save()};
 $('#fade').onchange=save;
-document.addEventListener('change',e=>{if(e.target.id==='settingsDj'){$('#dj').click();}});
+document.addEventListener('change',e=>{
+  if(e.target.id==='settingsDj')$('#dj').click();
+  if(e.target.id==='settingsSponsors'){
+    skipSponsors=e.target.checked;save();
+    if(!skipSponsors){sponsorFetchToken++;sponsorSegments=[];sponsorVideoId=null;skippedSponsorSegments.clear();}
+    else if(activeTrack)loadSponsorSegments(activeTrack);
+  }
+});
 $('#seek').onchange=e=>{if(ytReady){const d=ytPlayer.getDuration()||0;if(d)ytPlayer.seekTo((+e.target.value/1000)*d,true)}};
 restore();
 $('#dj').textContent='Auto DJ '+(dj?'on':'off');$('#dj').classList.toggle('on',dj);
