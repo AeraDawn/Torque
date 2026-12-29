@@ -239,7 +239,7 @@ const server = createServer(async (req, res) => {
       const html = await readFile(HTML_PATH);
       res.writeHead(200, {
         'content-type': 'text/html; charset=utf-8',
-        'content-length': html.length,
+        'content-length': Buffer.byteLength(html),
         'cache-control': 'no-store'
       });
       res.end(html);
