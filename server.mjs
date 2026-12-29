@@ -6,14 +6,49 @@ const PORT = Number(process.env.PORT || 8787);
 const HOST = process.env.HOST || '0.0.0.0';
 const HTML_PATH = new URL('./index.html', import.meta.url);
 const DEFAULT_INSTANCES = [
+  'https://pipedapi.ducks.party',
+  'https://api.piped.private.coffee',
   'https://pipedapi.kavin.rocks',
   'https://pipedapi.leptons.xyz',
   'https://pipedapi.nosebs.ru'
 ];
-const instances = (process.env.PIPED_API_URL
-  ? process.env.PIPED_API_URL.split(',').map(x => x.trim())
-  : DEFAULT_INSTANCES).filter(Boolean).map(x => x.replace(/\/$/, ''));
-let instanceCursor = 0;
+const INSTANCE_DIRECTORY = 'https://raw.githubusercontent.com/TeamPiped/documentation/main/content/docs/public-instances/index.md';
+const configuredInstances = (process.env.PIPED_API_URL || '')
+  .split(',').map(x => x.trim()).filter(Boolean).map(x => x.replace(/\/$/, ''));
+let instanceCache = [...new Set([...configuredInstances, ...DEFAULT_INSTANCES])];
+let instanceCacheUntil = 0;
+let instanceRefreshPromise = null;
+
+async function getInstances() {
+  if (configuredInstances.length) return instanceCache;
+  if (Date.now() < instanceCacheUntil) return instanceCache;
+  if (instanceRefreshPromise) return instanceRefreshPromise;
+  instanceRefreshPromise = (async () => {
+    try {
+      const response = await fetch(INSTANCE_DIRECTORY, {
+        headers: { accept: 'text/plain', 'user-agent': 'Torque/1.0' },
+        signal: AbortSignal.timeout(6000)
+      });
+      if (!response.ok) throw new Error('instance directory HTTP ' + response.status);
+      const markdown = await response.text();
+      const discovered = [...markdown.matchAll(/^\s*[^|]+\|\s*(https:\/\/[^|\s]+)\s*\|/gm)]
+        .map(match => match[1].replace(/\/$/, ''))
+        .filter(value => {
+          try {
+            const parsed = new URL(value);
+            return parsed.protocol === 'https:' && !parsed.username && !parsed.password;
+          } catch { return false; }
+        });
+      if (discovered.length) instanceCache = [...new Set([...configuredInstances, ...discovered, ...DEFAULT_INSTANCES])];
+    } catch (error) {
+      console.warn('[piped] Could not refresh public instance list:', error?.message || error);
+    }
+    instanceCacheUntil = Date.now() + 30 * 60 * 1000;
+    return instanceCache;
+  })();
+  try { return await instanceRefreshPromise; }
+  finally { instanceRefreshPromise = null; }
+}
 
 function sendJson(res, status, body, extra = {}) {
   const payload = JSON.stringify(body);
@@ -52,28 +87,31 @@ function normalizeSearchItem(item, kind) {
   };
 }
 async function pipedRequest(path, options = {}) {
+  const candidates = await getInstances();
   const failures = [];
-  const start = instanceCursor % instances.length;
-  for (let offset = 0; offset < instances.length; offset++) {
-    const index = (start + offset) % instances.length;
-    const base = instances[index];
+  const attempts = candidates.map(async base => {
     try {
       const response = await fetch(base + path, {
         ...options,
-        headers: { 'accept': 'application/json', ...(options.headers || {}) },
-        signal: AbortSignal.timeout(18000)
+        headers: { accept: 'application/json', ...(options.headers || {}) },
+        signal: AbortSignal.timeout(7000)
       });
       if (!response.ok) {
         failures.push(base + ': HTTP ' + response.status);
-        continue;
+        throw new Error(base + ': HTTP ' + response.status);
       }
-      instanceCursor = index;
       return { response, instance: base };
     } catch (error) {
-      failures.push(base + ': ' + (error?.message || 'network error'));
+      const message = error?.message || 'network error';
+      if (!failures.some(item => item.startsWith(base + ':'))) failures.push(base + ': ' + message);
+      throw error;
     }
+  });
+  try {
+    return await Promise.any(attempts);
+  } catch {
+    throw new Error('No reachable Piped API instance. ' + failures.join(' | '));
   }
-  throw new Error('All configured Piped instances failed. ' + failures.join(' | '));
 }
 async function pipedJson(path) {
   const { response, instance } = await pipedRequest(path);
@@ -106,7 +144,7 @@ const server = createServer(async (req, res) => {
   try {
     const url = new URL(req.url, `http://${req.headers.host || HOST + ':' + PORT}`);
     if (req.method === 'GET' && url.pathname === '/api/health') {
-      return sendJson(res, 200, { ok: true, provider: 'Piped', instances });
+      return sendJson(res, 200, { ok: true, provider: 'Piped', instances: await getInstances(), discovery: 'TeamPiped public instance directory' });
     }
     const searchMatch = req.method === 'GET' && url.pathname === '/api/search';
     if (searchMatch) {
