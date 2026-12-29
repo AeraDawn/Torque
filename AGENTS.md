@@ -96,4 +96,14 @@ This file is the persistent project brief for AI assistants and contributors. Re
 ## Current versioning convention
 
 - The version in this document, `package.json`, and the UI must agree.
-- Current version: **1.1.1**.
+- Current version: **1.1.2**.
+
+
+## Piped instance discovery update (v1.1.2)
+
+- Prefer the live monitored instance directory when reachable.
+- If that directory is unavailable, parse API URLs from the official TeamPiped public-instances Markdown page.
+- Retain a curated HTTPS fallback list if both discovery sources fail.
+- Attempt up to eight candidates sequentially for a request; do not fan out probes or add background polling.
+- Cache discovered instances for 30 minutes.
+- Discovery and API failures must remain visible in Logs. Public-list membership is not proof that an instance can resolve a stream; actual request success remains the validation.

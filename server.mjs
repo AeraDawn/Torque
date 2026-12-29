@@ -53,14 +53,15 @@ async function getInstances() {
   if (Date.now() < instanceCacheUntil) return instanceCache;
   if (instanceRefreshPromise) return instanceRefreshPromise;
   instanceRefreshPromise = (async () => {
+    let discovered = [];
     try {
       const response = await fetch(INSTANCE_DIRECTORY, {
         headers: browserLikeHeaders({ accept: 'application/json, text/plain, */*' }),
-        signal: AbortSignal.timeout(6000)
+        signal: AbortSignal.timeout(5000)
       });
       if (!response.ok) throw new Error('instance directory HTTP ' + response.status);
       const directory = await response.json();
-      const discovered = (Array.isArray(directory) ? directory : [])
+      discovered = (Array.isArray(directory) ? directory : [])
         .filter(item => item && typeof item.api_url === 'string')
         .filter(item => {
           try {
@@ -77,12 +78,47 @@ async function getInstances() {
         .map(item => item.api_url.replace(/\/$/, ''));
       if (discovered.length) {
         instanceCache = [...new Set([...configuredInstances, ...discovered])];
-        logEvent('info', 'Loaded monitored Piped instances.', { count: discovered.length });
-      } else {
-        logEvent('warn', 'Instance monitor returned no healthy instances; retaining fallback list.');
+        logEvent('info', 'Loaded monitored Piped instances.', { count: discovered.length, source: 'instance monitor' });
       }
-    } catch (error) {
-      logEvent('warn', 'Could not refresh public instance list.', { error: error?.message || String(error) });
+    } catch (directoryError) {
+      logEvent('warn', 'Live Piped instance directory unavailable; trying official published list.', {
+        error: directoryError?.message || String(directoryError)
+      });
+      try {
+        const response = await fetch('https://raw.githubusercontent.com/TeamPiped/documentation/main/content/docs/public-instances/index.md', {
+          headers: browserLikeHeaders({ accept: 'text/plain, */*' }),
+          signal: AbortSignal.timeout(5000)
+        });
+        if (!response.ok) throw new Error('official instance list HTTP ' + response.status);
+        const markdown = await response.text();
+        discovered = markdown.split(/\r?\n/)
+          .map(line => {
+            const columns = line.split('|').map(value => value.trim());
+            return columns.length >= 3 ? columns[2] : '';
+          })
+          .filter(value => /^https:\/\//i.test(value))
+          .map(value => {
+            try {
+              const parsed = new URL(value);
+              return parsed.protocol === 'https:' && !parsed.username && !parsed.password
+                ? parsed.origin : '';
+            } catch { return ''; }
+          })
+          .filter(Boolean);
+        if (discovered.length) {
+          instanceCache = [...new Set([...configuredInstances, ...discovered, ...DEFAULT_INSTANCES])];
+          logEvent('info', 'Loaded Piped instances from official documentation.', {
+            count: discovered.length, source: 'TeamPiped documentation'
+          });
+        } else {
+          throw new Error('official instance list contained no valid API URLs');
+        }
+      } catch (fallbackError) {
+        logEvent('warn', 'Official Piped instance list also unavailable; retaining expanded fallback list.', {
+          error: fallbackError?.message || String(fallbackError)
+        });
+        instanceCache = [...new Set([...configuredInstances, ...DEFAULT_INSTANCES])];
+      }
     }
     instanceCacheUntil = Date.now() + 30 * 60 * 1000;
     return instanceCache;
@@ -129,7 +165,7 @@ function normalizeSearchItem(item, kind) {
 }
 async function pipedRequest(path, options = {}) {
   // Sequential failover avoids firing requests at every public instance for one search.
-  const candidates = (await getInstances()).slice(0, 5);
+  const candidates = (await getInstances()).slice(0, 8);
   const failures = [];
   for (const base of candidates) {
     try {
