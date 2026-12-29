@@ -1,6 +1,6 @@
 # Torque
 
-**Current version: 1.1.9** (shown in Settings → About Torque).
+**Current version: 1.1.10** (shown in Settings → About Torque).
 
 Torque is a browser-based YouTube Music discovery interface with song, album, and artist search; artist and album pages; a custom HTML audio player; library, favorites, playlists, queue, and Auto DJ.
 
@@ -71,3 +71,10 @@ Invidious is now the first browser-side provider for ordinary song/video search 
 ## Icon navigation (v1.1.9)
 
 - Replaced the top navigation text labels with compact icons. Each control retains an accessible name and hover/focus tooltip, including Clear data.
+
+
+## Unified search (v1.1.10)
+
+- Search is a single experience with no separate Videos, Albums, or Artists category tabs or default-category setting.
+- One query loads matching albums first, artists second, and songs third. Album and artist cards continue to open their existing detail pages.
+- Catalog groups load independently, so an unavailable album or artist endpoint does not hide the other results. Lookups remain browser-direct and user-triggered.

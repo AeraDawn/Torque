@@ -26,7 +26,9 @@ This file is the persistent project brief for AI assistants and contributors. Re
 - Keep logs bounded in memory; do not introduce persistent high-volume logging without a clear need.
 
 ### Search and playback
-- Search songs and ordinary YouTube videos, as well as albums and artists where supported.
+- Use one unified search field with no separate Videos, Albums, or Artists category selector.
+- For each query, show matching albums first, matching artists second, and matching songs third. Keep album and artist cards opening their existing detail pages.
+- Do not reintroduce category tabs or a default search-category setting.
 - Search results may include videos, but do not display video playback.
 - Do not embed or show a YouTube video player. The user wants Torque's own player/control panel and album-art display.
 - Torque's own controls should operate playback: play/pause, previous/next, progress/seek, volume, queue, and related existing controls.
@@ -87,7 +89,7 @@ This file is the persistent project brief for AI assistants and contributors. Re
 - Include a Settings area with useful customization.
 - Include a Logs button/page to make troubleshooting faster.
 - Minimize Render usage and unnecessary API calls.
-- Search both music and ordinary YouTube videos, but play audio only and never show a video.
+- Use one unified search experience; show matching albums and artists before song results. Do not restore separate search-category options. Keep playback audio-only with Torque's own controls.
 - Use Torque's own controls and album-art presentation.
 - Provide a toggle for creator-sponsorship segment skipping.
 - Show the app version in Settings and tell the owner the new version number after every push.
@@ -96,7 +98,7 @@ This file is the persistent project brief for AI assistants and contributors. Re
 ## Current versioning convention
 
 - The version in this document, `package.json`, and the UI must agree.
-- Current version: **1.1.9**.
+- Current version: **1.1.10**.
 
 
 ## Piped instance discovery update (v1.1.3)
@@ -149,3 +151,11 @@ This file is the persistent project brief for AI assistants and contributors. Re
 ## Icon navigation update (v1.1.9)
 
 - The top navigation uses compact icons instead of visible text labels. Keep each control's `aria-label` and `title` so icon-only controls remain accessible and discoverable. Preserve mobile sizing and keyboard focus styling.
+
+
+## Unified search update (v1.1.10)
+
+- Removed the Videos, Albums, and Artists search-mode tabs and the matching default-category setting.
+- A single query requests albums, artists, and songs, displaying them in that order.
+- Search groups are displayed independently so a failed album or artist request does not prevent other results from appearing.
+- Keep lookups user-triggered and browser-direct; do not add polling or extra Render search requests.
