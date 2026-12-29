@@ -49,7 +49,7 @@ const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const encode=encodeURIComponent;
 const videoIdPattern=/^[A-Za-z0-9_-]{11}$/;
-const APP_VERSION='1.1.3';
+const APP_VERSION='1.1.4';
 const STORAGE_KEY='torque';
 const LEGACY_STORAGE_KEY='crate';
 const blank=()=>({lib:[],favs:[],lists:{}});
@@ -214,9 +214,59 @@ async function apiJson(path){
   if(!response.ok)throw Error(data.error||'Piped request failed.');
   return data;
 }
+const PIPED_BROWSER_INSTANCES = [
+  'https://pipedapi.kavin.rocks','https://pipedapi-libre.kavin.rocks',
+  'https://pipedapi.nosebs.ru','https://pipedapi.leptons.xyz',
+  'https://piped-api.privacy.com.de','https://pipedapi.adminforge.de',
+  'https://api.piped.yt','https://pipedapi.drgns.space',
+  'https://piapi.ggtyler.dev','https://pipedapi.owo.si',
+  'https://pipedapi.ducks.party','https://piped-api.codespace.cz',
+  'https://pipedapi.reallyaweso.me','https://api.piped.private.coffee',
+  'https://pipedapi.darkness.services','https://pipedapi.orangenet.cc'
+];
+let preferredBrowserPiped='';
+const browserPipedFailures=[];
+async function pipedBrowserJson(path){
+  const ordered=[preferredBrowserPiped,...PIPED_BROWSER_INSTANCES].filter((value,index,array)=>value&&array.indexOf(value)===index).slice(0,8);
+  const failures=[];
+  for(const base of ordered){
+    try{
+      const response=await fetch(base+path,{
+        method:'GET',mode:'cors',credentials:'omit',cache:'no-store',
+        headers:{'Accept':'application/json'},
+        signal:AbortSignal.timeout(7000)
+      });
+      if(!response.ok){failures.push(base+' HTTP '+response.status);continue;}
+      const data=await response.json();
+      if(!data||typeof data!=='object'||data.error)throw Error(data?.message||data?.error||'Invalid Piped response');
+      preferredBrowserPiped=base;
+      return {data,instance:base};
+    }catch(error){
+      failures.push(base+' '+(error?.name==='TypeError'?'CORS/network failure':error?.message||'request failed'));
+    }
+  }
+  browserPipedFailures.splice(0,browserPipedFailures.length,...failures);
+  addLog('error','Browser could not reach a Piped API instance.',{path,failures});
+  throw Error('No Piped API instance could be reached directly from this browser. Check Logs; CORS or instance availability may be blocking requests.');
+}
+function browserSearchItem(item,type){
+  const raw=item.url||item.id||'';
+  const id=type==='song'||type==='video'
+    ?(new URL(raw,'https://www.youtube.com').searchParams.get('v')||raw.split('/').filter(Boolean).at(-1)||'')
+    :raw;
+  const art=thumbnailUrl(item.thumbnail||item.thumbnailUrl||item.thumbnailUrlList||'');
+  if(type==='song'||type==='video'){
+    if(!videoIdPattern.test(id))return null;
+    return {kind:type,id,title:item.title||'Untitled',artist:item.uploaderName||item.uploader||'YouTube',art,ms:Math.max(0,Number(item.duration)||0)*1000};
+  }
+  return {kind:type,id,title:item.name||item.title||'Untitled',artist:item.description||item.uploaderName||'',art,year:item.videos?String(item.videos)+' videos':''};
+}
 async function searchCatalog(query,type='song'){
-  const data=await apiJson('/api/search?q='+encode(query)+'&type='+encode(type));
-  return data.items||[];
+  const filters={song:'music_songs',video:'videos',album:'music_albums',artist:'music_artists'};
+  const filter=filters[type];
+  if(!filter)throw Error('Unsupported search type.');
+  const {data}=await pipedBrowserJson('/search?'+new URLSearchParams({q:query,filter}));
+  return (Array.isArray(data.items)?data.items:[]).map(item=>browserSearchItem(item,type)).filter(Boolean);
 }
 async function searchYouTube(query){return (await searchCatalog(query,'song')).map(makeTrack).filter(t=>videoIdPattern.test(t.id));}
 
@@ -252,16 +302,28 @@ async function start(t){
     $('#playerArt').src=t.art||'';
     $('#pp').textContent='Ⅱ';
 
-    // Invoke play immediately in the click's user-activation window.
+    // Resolve stream metadata from the user's browser, then let the browser
+    // fetch the audio URL directly. Render is not in the playback data path.
     audio.pause();
-    audio.src='/api/audio/'+encodeURIComponent(t.id);
+    audio.removeAttribute('src');
     audio.load();
-    const playback=audio.play();
-    await playback;
+    const {data:streamData,instance}=await pipedBrowserJson('/streams/'+encodeURIComponent(t.id));
+    const streams=Array.isArray(streamData.audioStreams)?streamData.audioStreams:[];
+    const playable=streams.filter(stream=>stream?.url&&!stream.videoOnly&&/^audio\\//i.test(stream.mimeType||'')&&/^https:\\/\\//i.test(stream.url));
+    playable.sort((left,right)=>{
+      const rank=stream=>/audio\\/mp4/i.test(stream.mimeType||'')||/m4a/i.test(stream.format||'')||/mp4a/i.test(stream.codec||'')?1:0;
+      return rank(right)-rank(left)||(Number(right.bitrate)||0)-(Number(left.bitrate)||0);
+    });
+    const stream=playable[0];
+    if(!stream)throw Error('Piped returned no HTTPS audio-only stream.');
+    addLog('info','Resolved audio directly in browser.',{instance,mimeType:stream.mimeType||'',bitrate:stream.bitrate||null});
+    audio.src=stream.url;
+    audio.load();
+    await audio.play();
     updateProgress();
   }catch(e){
     const message=e?.name==='NotSupportedError'
-      ?'Audio source was rejected by the browser. The server may have returned an API error instead of audio. Open Logs for the server-side cause.'
+      ?'Audio source was rejected by the browser. The browser could not load the direct audio stream. The instance or audio host may be unavailable or blocked. Open Logs for details.'
       :e?.name==='NotAllowedError'
         ?'Playback was blocked by the browser. Tap Play again.'
         :'Playback request failed. Open Logs for details.';

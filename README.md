@@ -1,6 +1,6 @@
 # Torque
 
-**Current version: 1.1.3** (shown in Settings → About Torque).
+**Current version: 1.1.4** (shown in Settings → About Torque).
 
 Torque is a browser-based YouTube Music discovery interface with song, album, and artist search; artist and album pages; a custom HTML audio player; library, favorites, playlists, queue, and Auto DJ.
 
@@ -50,3 +50,8 @@ Then open `http://localhost:8787`.
 
 - [Render Blueprints](https://render.com/docs/infrastructure-as-code)
 - [Render Blueprint specification](https://render.com/docs/blueprint-spec)
+
+
+### Browser-direct playback
+
+Search and stream resolution run from the user's browser against public Piped API instances. The browser then loads the selected HTTPS audio stream directly. This avoids routing playback through the Render server; public-instance CORS and stream-host availability still apply.

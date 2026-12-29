@@ -96,7 +96,7 @@ This file is the persistent project brief for AI assistants and contributors. Re
 ## Current versioning convention
 
 - The version in this document, `package.json`, and the UI must agree.
-- Current version: **1.1.3**.
+- Current version: **1.1.4**.
 
 
 ## Piped instance discovery update (v1.1.3)
@@ -109,3 +109,13 @@ This file is the persistent project brief for AI assistants and contributors. Re
 - Discovery and API failures must remain visible in Logs. Public-list membership is not proof that an instance can resolve a stream; actual request success remains the validation.
 
 - Expanded the emergency fallback candidate list to 16 official published Piped API hostnames; actual availability is still verified by the requested API call.
+
+
+## Browser-direct playback update (v1.1.4)
+
+- Search for songs/videos/albums/artists now requests Piped search endpoints directly from the user's browser, using CORS and omitting credentials.
+- Playback resolves `/streams/:videoId` directly from the browser, selects an HTTPS audio-only stream, and assigns that URL to Torque's own HTML audio element.
+- Audio bytes are fetched directly by the browser from the returned audio host. Render no longer proxies audio or resolves streams for the main search/playback path.
+- The browser tries up to eight public API candidates sequentially and remembers the last successful API instance for the current page session.
+- Browser-side failures log whether an API returned an HTTP status or a CORS/network error. API availability and CORS are not guaranteed; instance health from Render does not prove browser reachability.
+- No cookies, login, browser fingerprint spoofing, background polling, or additional dependencies.
