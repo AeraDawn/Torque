@@ -98,7 +98,7 @@ This file is the persistent project brief for AI assistants and contributors. Re
 ## Current versioning convention
 
 - The version in this document, `package.json`, and the UI must agree.
-- Current version: **1.1.14**.
+- Current version: **1.1.15**.
 
 
 ## Piped instance discovery update (v1.1.3)
@@ -195,3 +195,9 @@ This file is the persistent project brief for AI assistants and contributors. Re
 - The Home page shows local recently played tracks, favorites, and library items when no query is active. Track history is stored in localStorage and bounded to 12 items.
 - The Queue button belongs in the fixed bottom player, not top navigation.
 - Keep searches user-triggered, limit Invidious lookups to concurrency 2, and do not add polling or unnecessary Render workload.
+
+
+## MusicBrainz diagnostics follow-up (v1.1.15)
+
+- Keep Logs and copied reports aligned with the active architecture: MusicBrainz metadata requests/cache stats and Invidious browser search/playback. Do not show Piped instance counts or Piped as an active provider.
+- For release lookup, request the supported `recordings` include; artist-credit information should be read from included recording/track metadata where present or fall back to the release-group artist credit.

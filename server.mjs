@@ -112,7 +112,7 @@ async function getAlbum(mbid) {
   const releases = Array.isArray(group.releases) ? group.releases : [];
   const release = releases.find(item => String(item.status || '').toLowerCase() === 'official') || releases[0];
   if (!release?.id) return { id: group.id, title: group.title || 'Unknown album', artist: artistCredit(group['artist-credit']), year: group['first-release-date'] || '', art: coverArt(group.id), tracks: [] };
-  const releaseData = await musicBrainzJson('release/' + release.id, { inc: 'recordings+artist-credits' });
+  const releaseData = await musicBrainzJson('release/' + release.id, { inc: 'recordings' });
   const tracks = (releaseData.media || []).flatMap(medium => (medium.tracks || []).map(track => {
     const recording = track.recording || {};
     return { id: recording.id || track.id || '', title: recording.title || track.title || 'Untitled track', artist: artistCredit(recording['artist-credit']) || artistCredit(track['artist-credit']) || artistCredit(group['artist-credit']), ms: Number(recording.length || track.length) || 0, art: coverArt(group.id) };
