@@ -122,16 +122,16 @@ const server = createServer(async (req, res) => {
       for (const section of artist.sections || []) {
         for (const node of Array.from(section.contents || [])) {
           if (node.type === 'MusicResponsiveListItem' && node.id) tracks.push({
-            kind: 'song', id: node.id, title: node.title?.toString() || 'Untitled',
-            artist: node.artists?.map(person => person.name).filter(Boolean).join(', ') || artist.name || 'Artist',
+            kind: 'song', id: node.id, title: itemTitle(node),
+            artist: node.artists?.map(person => person.name).filter(Boolean).join(', ') || itemSubtitle(node) || artist.name || 'Artist',
             art: node.thumbnails?.at?.(-1)?.url || node.thumbnails?.[0]?.url || '',
             ms: (node.duration?.seconds || 0) * 1000
           });
           if (node.type === 'MusicTwoRowItem') {
             const id = node.endpoint?.payload?.browseId || node.id;
             if (id && /album/i.test(node.item_type || '')) albums.push({
-              kind: 'album', id, title: node.title?.toString() || 'Untitled',
-              artist: artist.name || '', art: node.thumbnail?.at?.(-1)?.url || node.thumbnail?.[0]?.url || ''
+              kind: 'album', id, title: itemTitle(node),
+              artist: artist.name || itemSubtitle(node), art: node.thumbnail?.at?.(-1)?.url || node.thumbnail?.[0]?.url || ''
             });
           }
         }
@@ -140,7 +140,7 @@ const server = createServer(async (req, res) => {
       return sendJson(res, 200, {
         title: artist.name || header?.title?.toString?.() || 'Artist',
         description: artist.description?.toString?.() || '',
-        art: header?.thumbnail?.at?.(-1)?.url || header?.thumbnail?.[0]?.url || artist.thumbnail?.at?.(-1)?.url || '',
+        art: header?.thumbnail?.at?.(-1)?.url || header?.thumbnail?.[0]?.url || artist.thumbnail?.at?.(-1)?.url || artist.thumbnail?.[0]?.url || '',
         tracks: tracks.slice(0, 30), albums: albums.slice(0, 30)
       });
     }
