@@ -114,7 +114,7 @@ This file is the persistent project brief for AI assistants and contributors. Re
 ## Current versioning convention
 
 - The version in this document, `package.json`, `server.mjs`, `README.md`, and the UI must agree.
-- Current version: **1.1.38**.
+- Current version: **1.1.39**.
 
 
 ## Piped instance discovery update (v1.1.3)
@@ -372,3 +372,12 @@ This file is the persistent project brief for AI assistants and contributors. Re
 
 - The restore-time four-digit album-year test must use the JavaScript regular-expression digit class `/^\\d{4}$/` in source. Keep the escaping correct so existing misfiled album records with a year are actually moved into `db.albums` and persisted.
 - Current version: **1.1.38**.
+
+
+## Playback, queue and matching rules (1.1.39)
+
+- The latest play request wins; a slower earlier stream lookup must never replace it. Play retries a failed resolution.
+- "Add to queue" appends to the end; "Play next" inserts after the current track. Playing from the Queue view keeps the queue intact.
+- Repeat queue advances and wraps. Shuffle plays each queued track once before stopping (or restarting under Repeat queue). Auto DJ never cuts off a track on Repeat track.
+- Video matching requires a title match; artist and duration alone are not enough. Matching must work for non-Latin titles.
+- Current version: **1.1.39**.

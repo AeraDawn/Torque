@@ -2,7 +2,7 @@ import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 const PORT = Number(process.env.PORT || 8787);
 const HOST = process.env.HOST || '0.0.0.0';
-const APP_VERSION = '1.1.38';
+const APP_VERSION = '1.1.39';
 const HTML_PATH = new URL('./index.html', import.meta.url);
 const APPLE_SEARCH_BASE = 'https://itunes.apple.com/';
 const startedAt = Date.now();
@@ -65,6 +65,18 @@ function normalizeArtist(item) {
 
 const artistImageCache = new Map();
 const ARTIST_IMAGE_TTL = 6 * 60 * 60 * 1000;
+// Only accept a page whose title is the artist's name, preferring music-qualified pages,
+// so an unrelated top search hit is never shown as the artist's photo.
+function pickArtistPage(pages, key) {
+  const plain = text => String(text).toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/^the\s+/, '').trim();
+  const rank = page => {
+    const [, base, qualifier] = String(page.title).match(/^(.*?)(?:\s*\(([^)]*)\))?$/);
+    if (plain(base) !== plain(key)) return 0;
+    if (!qualifier) return 1;
+    return /band|singer|musician|rapper|group|duo|dj|producer|composer/i.test(qualifier) ? 2 : 0;
+  };
+  return pages.filter(page => rank(page) && page.thumbnail).sort((a, b) => rank(b) - rank(a) || a.index - b.index)[0];
+}
 async function getArtistArtwork(name) {
   const key = String(name || '').trim().toLowerCase();
   if (!key) return '';
@@ -72,21 +84,24 @@ async function getArtistArtwork(name) {
   if (cached && cached.expiresAt > Date.now()) return cached.value || (cached.promise ? cached.promise : '');
   const promise = (async () => {
     try {
-      const params = new URLSearchParams({ action: 'query', generator: 'search', gsrsearch: name, gsrnamespace: '0', gsrlimit: '1', prop: 'pageimages', piprop: 'thumbnail', pithumbsize: '600', format: 'json' });
-      const response = await fetch('https://en.wikipedia.org/w/api.php?' + params, { headers: { 'user-agent': 'Torque/1.1.34 (artist artwork lookup)' }, signal: AbortSignal.timeout(4500) });
+      const params = new URLSearchParams({ action: 'query', generator: 'search', gsrsearch: name, gsrnamespace: '0', gsrlimit: '10', prop: 'pageimages', piprop: 'thumbnail', pithumbsize: '600', format: 'json' });
+      const response = await fetch('https://en.wikipedia.org/w/api.php?' + params, { headers: { 'user-agent': 'Torque/' + APP_VERSION + ' (artist artwork lookup)' }, signal: AbortSignal.timeout(4500) });
       if (!response.ok) throw new Error('Wikipedia image lookup HTTP ' + response.status);
       const payload = await response.json();
-      const page = Object.values(payload.query?.pages || {})[0];
+      const page = pickArtistPage(Object.values(payload.query?.pages || {}), key);
       return page?.thumbnail?.source || '';
     } catch (error) {
       logEvent('warn', 'Artist artwork lookup failed; using the built-in placeholder.', { artist: name, error: error.message || String(error) });
-      return '';
+      artistImageCache.delete(key);
+      return null;
     }
   })();
   artistImageCache.set(key, { promise, expiresAt: Date.now() + ARTIST_IMAGE_TTL });
+  while (artistImageCache.size > APPLE_CACHE_MAX) artistImageCache.delete(artistImageCache.keys().next().value);
   const value = await promise;
-  artistImageCache.set(key, { value, expiresAt: Date.now() + ARTIST_IMAGE_TTL });
-  return value;
+  // Failures (null) are not cached, so a later visit can retry.
+  if (value !== null) artistImageCache.set(key, { value, expiresAt: Date.now() + ARTIST_IMAGE_TTL });
+  return value || '';
 }
 function normalizeTrack(item) {
   if (!item?.trackId || !item?.trackName) return null;
@@ -109,16 +124,18 @@ async function searchApple(query) {
   if (result.errors.length) logEvent('warn', 'Apple catalog search returned partial results.', { query, unavailable: result.errors });
   return result;
 }
-function validAppleId(value) { return /^\d{1,20}$/.test(value || ''); }
+function notFound(message) { const error = new Error(message); error.status = 404; return error; }
 async function getAlbum(id) {
   const payload = await appleJson('lookup', { id, entity: 'song', country: 'US', limit: '200' });
   const album = payload.results.find(item => item.wrapperType === 'collection') || payload.results[0] || {};
+  if (!payload.results.length) throw notFound('Album not found in the Apple catalog.');
   const tracks = payload.results.filter(item => item.wrapperType === 'track').map(normalizeTrack).filter(Boolean);
   return { id, title: album.collectionName || album.trackName || 'Unknown album', artist: album.artistName || tracks[0]?.artist || 'Unknown artist', year: String(album.releaseDate || '').slice(0, 4), art: artwork(album), storeUrl: album.collectionViewUrl || '', tracks };
 }
 async function getArtist(id) {
   const payload = await appleJson('lookup', { id, entity: 'song', country: 'US', limit: '50' });
   const artist = payload.results.find(item => item.wrapperType === 'artist') || payload.results[0] || {};
+  if (!payload.results.length) throw notFound('Artist not found in the Apple catalog.');
   const recordings = uniqueById(payload.results.filter(item => item.wrapperType === 'track').map(normalizeTrack)).slice(0, 30);
   const albums = uniqueById(recordings.map(track => {
     const item = payload.results.find(result => String(result.collectionId || '') === track.albumId);
@@ -137,7 +154,9 @@ const server = createServer(async (req, res) => {
       const query = (url.searchParams.get('q') || '').trim();
       if (!query) return sendJson(res, 200, { albums: [], artists: [], recordings: [], errors: [] });
       if (query.length > 160) return sendJson(res, 400, { error: 'Search query is too long.' });
-      return sendJson(res, 200, await searchApple(query), { 'cache-control': 'public, max-age=60' });
+      const result = await searchApple(query);
+      // Do not let the browser hold on to an outage or a partial result.
+      return sendJson(res, 200, result, result.errors.length ? {} : { 'cache-control': 'public, max-age=60' });
     }
     const albumMatch = url.pathname.match(/^\/api\/music\/album\/(\d{1,20})$/);
     if (req.method === 'GET' && albumMatch) return sendJson(res, 200, await getAlbum(albumMatch[1]), { 'cache-control': 'public, max-age=300' });
@@ -151,7 +170,7 @@ const server = createServer(async (req, res) => {
     return sendJson(res, 404, { error: 'Not found' });
   } catch (error) {
     logEvent('error', 'Request failed.', { path: req.url?.split('?')[0], status: error?.status || null, error: error?.message || String(error) });
-    if (!res.headersSent) sendJson(res, error?.status === 429 || error?.status === 503 ? error.status : 502, { error: error?.message || 'Apple catalog request failed.' });
+    if (!res.headersSent) sendJson(res, [404, 429, 503].includes(error?.status) ? error.status : 502, { error: error?.message || 'Apple catalog request failed.' });
     else res.destroy();
   }
 });
