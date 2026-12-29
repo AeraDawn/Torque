@@ -243,9 +243,13 @@ async function start(t){
     let message=e?.message||'Unable to start audio. Try another result.';
     if(e?.name!=='NotAllowedError'){
       try{
-        const diagnostic=await apiJson('/api/resolve/'+encodeURIComponent(t.id));
-        if(diagnostic.mimeType&&!audio.canPlayType(diagnostic.mimeType)){
-          message='This browser cannot decode the returned audio format ('+diagnostic.mimeType+').';
+        const diagnostic=await apiJson('/api/diagnose/'+encodeURIComponent(t.id));
+        if(!diagnostic.ok){
+          message='Audio source failed (HTTP '+diagnostic.status+'). Try another track.';
+        }else if(diagnostic.mimeType&&!audio.canPlayType(diagnostic.mimeType)){
+          message='Your browser cannot play '+diagnostic.mimeType+'.';
+        }else{
+          message='The audio source is reachable, but the browser could not start playback ('+(e?.name||'media error')+'). Try another track.';
         }
       }catch(resolveError){
         message=resolveError?.message||message;
