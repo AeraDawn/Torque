@@ -98,7 +98,7 @@ This file is the persistent project brief for AI assistants and contributors. Re
 ## Current versioning convention
 
 - The version in this document, `package.json`, and the UI must agree.
-- Current version: **1.1.18**.
+- Current version: **1.1.19**.
 
 
 ## Piped instance discovery update (v1.1.3)
@@ -229,3 +229,8 @@ This file is the persistent project brief for AI assistants and contributors. Re
 - Use a real licensed human-created loopable animation for Frutiger Aero, loaded only while that theme is active and motion is allowed. Keep the static CC0 wallpaper visible beneath it and provide attribution for both creators.
 - MusicBrainz requests remain serialized at least 1.1 seconds apart. A 503/429 may be retried once with a bounded delay; never add polling or unbounded retries. Return temporary upstream statuses clearly and provide a user-triggered retry path for artist/album views.
 - Keep a stable scrollbar gutter across all app views; align nav and main widths and ensure Settings fields do not cause horizontal layout movement.
+
+
+## Home wordmark (1.1.19)
+
+- Keep the TORQUE wordmark in the top navigation clickable and keyboard accessible. It must route to the Home/Search view via the normal navigation handler and retain responsive styling.

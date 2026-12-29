@@ -1,6 +1,6 @@
 # Torque
 
-**Current version: 1.1.18** (shown in Settings → About Torque).
+**Current version: 1.1.19** (shown in Settings → About Torque).
 
 Torque is a browser-based YouTube Music discovery interface with song, album, and artist search; artist and album pages; a custom HTML audio player; library, favorites, playlists, queue, and Auto DJ.
 
@@ -146,3 +146,8 @@ Invidious is now the first browser-side provider for ordinary song/video search 
 - The visual treatment now leans into Windows Vista Aero: Segoe UI typography, luminous blue/green glass panels, glossy gradient controls, beveled surfaces and soft highlights.
 - Settings and other views retain a stable scrollbar gutter and shared content width, preventing the horizontal shift when switching between views with different heights. Settings controls align consistently across desktop and mobile.
 - MusicBrainz 503/429 responses receive at most one polite retry while preserving the serial request scheduler. If the service remains unavailable, the server returns the temporary status and the artist/album page offers an explicit retry action. No polling or background retries are added.
+
+
+## Clickable home wordmark (1.1.19)
+
+- The TORQUE wordmark in the top navigation is now a semantic, keyboard-accessible button that opens the Home/Search view. It uses the same navigation handler as the Search icon and retains the existing responsive wordmark styling.
