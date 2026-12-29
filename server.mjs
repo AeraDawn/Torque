@@ -12,7 +12,7 @@ const DEFAULT_INSTANCES = [
   'https://pipedapi.leptons.xyz',
   'https://pipedapi.nosebs.ru'
 ];
-const INSTANCE_DIRECTORY = 'https://raw.githubusercontent.com/TeamPiped/documentation/main/content/docs/public-instances/index.md';
+const INSTANCE_DIRECTORY = 'https://piped-instances.kavin.rocks/';
 const configuredInstances = (process.env.PIPED_API_URL || '')
   .split(',').map(x => x.trim()).filter(Boolean).map(x => x.replace(/\/$/, ''));
 let instanceCache = [...new Set([...configuredInstances, ...DEFAULT_INSTANCES])];
@@ -30,16 +30,28 @@ async function getInstances() {
         signal: AbortSignal.timeout(6000)
       });
       if (!response.ok) throw new Error('instance directory HTTP ' + response.status);
-      const markdown = await response.text();
-      const discovered = [...markdown.matchAll(/^\s*[^|]+\|\s*(https:\/\/[^|\s]+)\s*\|/gm)]
-        .map(match => match[1].replace(/\/$/, ''))
-        .filter(value => {
+      const directory = await response.json();
+      const discovered = (Array.isArray(directory) ? directory : [])
+        .filter(item => item && typeof item.api_url === 'string')
+        .filter(item => {
           try {
-            const parsed = new URL(value);
-            return parsed.protocol === 'https:' && !parsed.username && !parsed.password;
+            const parsed = new URL(item.api_url);
+            return parsed.protocol === 'https:' &&
+              !parsed.username && !parsed.password &&
+              (Number(item.uptime_7d) >= 50 || Number(item.uptime_24h) >= 50);
           } catch { return false; }
-        });
-      if (discovered.length) instanceCache = [...new Set([...configuredInstances, ...discovered, ...DEFAULT_INSTANCES])];
+        })
+        .sort((a, b) =>
+          (Number(b.uptime_7d) || 0) - (Number(a.uptime_7d) || 0) ||
+          Number(b.cdn) - Number(a.cdn)
+        )
+        .map(item => item.api_url.replace(/\/$/, ''));
+      if (discovered.length) {
+        instanceCache = [...new Set([...configuredInstances, ...discovered])];
+        console.log('[piped] Loaded ' + discovered.length + ' currently monitored instances.');
+      } else {
+        console.warn('[piped] Instance monitor returned no healthy instances; retaining fallback list.');
+      }
     } catch (error) {
       console.warn('[piped] Could not refresh public instance list:', error?.message || error);
     }
