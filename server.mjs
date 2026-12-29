@@ -141,7 +141,20 @@ const server = createServer(async (req, res) => {
       const type = url.searchParams.get('type') || 'song';
       if (!query) return sendJson(res, 200, { items: [] });
       if (query.length > 200) return sendJson(res, 400, { error: 'Search query is too long.' });
-      if (!['song', 'album', 'artist'].includes(type)) return sendJson(res, 400, { error: 'Unsupported search type.' });
+      if (!['song', 'album', 'artist', 'video'].includes(type)) return sendJson(res, 400, { error: 'Unsupported search type.' });
+      if (type === 'video') {
+        const result = await youtube.search(query, { type: 'video' });
+        const shelf = result.videos?.contents || result.contents_memo?.getType(YTNodes.Video) || [];
+        const items = Array.from(shelf).map(video => ({
+          kind: 'video',
+          id: video.id || video.video_id || '',
+          title: textOf(video.title) || itemTitle(video),
+          artist: textOf(video.author?.name) || textOf(video.owner?.name) || itemSubtitle(video) || 'YouTube',
+          art: thumbnailUrl(video.thumbnails) || thumbnailUrl(video.thumbnail),
+          ms: (video.duration?.seconds || video.duration?.total_seconds || 0) * 1000
+        })).filter(item => /^[A-Za-z0-9_-]{11}$/.test(item.id));
+        return sendJson(res, 200, { items: items.slice(0, 30) });
+      }
       const result = await youtube.music.search(query, { type });
       const list = shelf => shelf?.contents ? Array.from(shelf.contents) : [];
       const thumb = node => thumbnailUrl(node?.thumbnails) || thumbnailUrl(node?.thumbnail);
