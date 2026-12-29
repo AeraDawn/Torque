@@ -308,15 +308,15 @@ document.onclick=async e=>{
 document.onkeydown=e=>{if(e.target.id==='q'&&e.key==='Enter')go('home',e.target.value.trim())};
 $('#clearData').onclick=()=>{if(prefs.confirmClear&&!confirm('Clear this browser’s Torque library, favorites, playlists, and settings?'))return;localStorage.removeItem(STORAGE_KEY);localStorage.removeItem(LEGACY_STORAGE_KEY);db=blank();queue=[];qi=-1;dj=false;audio.pause();audio.removeAttribute('src');audio.load();activeTrack=null;$('#dj').textContent='Auto DJ off';$('#dj').classList.remove('on');$('#now').textContent='Pick a YouTube track to start';$('#artist').textContent='YouTube player';$('#playerArt').removeAttribute('src');save();go('home')};
 $('#next').onclick=()=>step(1);$('#prev').onclick=()=>step(-1);
-$('#volume').oninput=e=>{audio.volume=Math.max(0,Math.min(1,Number(e.target.value)||0))};
+$('#volume').oninput=e=>{audio.volume=Math.max(0,Math.min(1,Number(e.target.value)||0));save()};
 $('#pp').onclick=()=>{if(!activeTrack)return;if(audio.paused)audio.play().catch(e=>$('#now').textContent=e.message);else audio.pause()};
 $('#dj').onclick=e=>{dj=!dj;e.target.textContent='Auto DJ '+(dj?'on':'off');e.target.classList.toggle('on',dj);save()};
 $('#fade').onchange=save;
+document.addEventListener('click',e=>{if(e.target.closest('#resetPrefs')){prefs=defaultPrefs();applyPrefs();save();go('settings')}});
 document.addEventListener('change',e=>{
   if(e.target.id==='settingsDj')$('#dj').click();
   const map={prefTheme:'theme',prefAccent:'accent',prefDensity:'density',prefMotion:'motion',prefAutoNext:'autoNext',prefRepeat:'repeatTrack',prefShuffle:'shuffle',prefDuration:'showDuration',prefSearchType:'searchType',prefLimit:'resultLimit',prefConfirm:'confirmClear'};
   if(map[e.target.id]){const key=map[e.target.id];prefs[key]=e.target.type==='checkbox'?e.target.checked:(key==='resultLimit'?Number(e.target.value):e.target.value);applyPrefs();save();}
-  if(e.target.id==='resetPrefs'){prefs=defaultPrefs();applyPrefs();save();go('settings');return;}
   if(e.target.id==='settingsSponsors'){
     skipSponsors=e.target.checked;save();
     if(!skipSponsors){sponsorFetchToken++;sponsorSegments=[];sponsorVideoId=null;skippedSponsorSegments.clear();}
