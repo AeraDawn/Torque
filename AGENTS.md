@@ -98,7 +98,7 @@ This file is the persistent project brief for AI assistants and contributors. Re
 ## Current versioning convention
 
 - The version in this document, `package.json`, and the UI must agree.
-- Current version: **1.1.12**.
+- Current version: **1.1.13**.
 
 
 ## Piped instance discovery update (v1.1.3)
@@ -179,3 +179,8 @@ This file is the persistent project brief for AI assistants and contributors. Re
 - The frontend's artist and album detail views still request `/api/artist/:id` and `/api/album/:id`, but those routes are not currently implemented in `server.mjs`. Fix those detail views before removing the Node host or moving to static hosting.
 - The Material Symbols Rounded font is the single icon system for navigation, player controls, action buttons, and diagnostic disclosure indicators. Do not add hand-drawn or Unicode icon alternatives.
 - Preserve the mobile space below the content for the fixed player. All queue mutations must update the queue counter.
+
+
+## Styling recovery (v1.1.13)
+
+- Close both the href and rel quotes in the Google Material Symbols Rounded stylesheet link before the closing angle bracket: `rel="stylesheet">`. A missing quote can cause the browser to misparse the inline style block and render Torque without its theme. Check head-link quoting when styling disappears.

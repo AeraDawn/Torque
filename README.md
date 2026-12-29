@@ -1,6 +1,6 @@
 # Torque
 
-**Current version: 1.1.12** (shown in Settings → About Torque).
+**Current version: 1.1.13** (shown in Settings → About Torque).
 
 Torque is a browser-based YouTube Music discovery interface with song, album, and artist search; artist and album pages; a custom HTML audio player; library, favorites, playlists, queue, and Auto DJ.
 
@@ -97,3 +97,8 @@ Invidious is now the first browser-side provider for ordinary song/video search 
 - Mobile bottom spacing is explicitly reserved for the expanded player so page content is not hidden behind it.
 - Render currently serves the web app and the Logs diagnostics endpoint. The active search and audio playback paths run directly in the visitor's browser against public providers; the older server-side Piped search/resolve/audio proxy endpoints are not on the normal playback path.
 - A future static-hosting migration must first replace the server-backed diagnostics view and repair the artist/album detail-page requests. The current server does not register `/api/artist/:id` or `/api/album/:id`, although the frontend still requests those paths.
+
+
+## Styling recovery (v1.1.13)
+
+- Fixed the malformed Google Material Symbols Rounded stylesheet link. Its missing closing quote caused the browser to misparse the following inline style block, rendering the app without its theme and icon font.
