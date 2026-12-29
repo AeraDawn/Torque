@@ -98,7 +98,7 @@ This file is the persistent project brief for AI assistants and contributors. Re
 ## Current versioning convention
 
 - The version in this document, `package.json`, and the UI must agree.
-- Current version: **1.1.11**.
+- Current version: **1.1.12**.
 
 
 ## Piped instance discovery update (v1.1.3)
@@ -169,3 +169,13 @@ This file is the persistent project brief for AI assistants and contributors. Re
 - Individual search/list rows should offer an explicit add-to-queue action. Queue counts and control state should remain synchronized.
 - The page's radial background must be explicitly non-repeating to avoid tiling.
 - Preserve low resource use: all new player controls are client-side and must not introduce polling or redundant Render calls.
+
+
+## Render dependency audit (v1.1.12)
+
+- Render currently serves `index.html` and the Node HTTP server routes. The Logs view calls `/api/diagnostics`; `/api/health` is available as a server health endpoint.
+- Main search and audio streaming are browser-direct through Invidious/Piped. The legacy server-side `/api/search`, `/api/resolve/:id`, `/api/diagnose/:id`, and `/api/audio/:id` routes are not used by the current normal search/playback path.
+- The browser library, favorites, playlists, and preferences are stored in localStorage; there is no user database.
+- The frontend's artist and album detail views still request `/api/artist/:id` and `/api/album/:id`, but those routes are not currently implemented in `server.mjs`. Fix those detail views before removing the Node host or moving to static hosting.
+- The Material Symbols Rounded font is the single icon system for navigation, player controls, action buttons, and diagnostic disclosure indicators. Do not add hand-drawn or Unicode icon alternatives.
+- Preserve the mobile space below the content for the fixed player. All queue mutations must update the queue counter.
