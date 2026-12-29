@@ -1,6 +1,6 @@
 # Torque
 
-**Current version: 1.1.6** (shown in Settings → About Torque).
+**Current version: 1.1.7** (shown in Settings → About Torque).
 
 Torque is a browser-based YouTube Music discovery interface with song, album, and artist search; artist and album pages; a custom HTML audio player; library, favorites, playlists, queue, and Auto DJ.
 

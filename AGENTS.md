@@ -96,7 +96,7 @@ This file is the persistent project brief for AI assistants and contributors. Re
 ## Current versioning convention
 
 - The version in this document, `package.json`, and the UI must agree.
-- Current version: **1.1.6**.
+- Current version: **1.1.7**.
 
 
 ## Piped instance discovery update (v1.1.3)
@@ -131,3 +131,5 @@ This file is the persistent project brief for AI assistants and contributors. Re
 - The four Invidious candidates are drawn from the current official Invidious documentation. Public availability, CORS configuration, video resolution, and stream proxying can still vary by instance.
 - Album/artist catalog search remains Piped-only; Invidious fallback covers ordinary song/video search.
 - All provider requests are user-triggered; no polling or parallel instance scans were added.
+
+- v1.1.7: corrected MIME-type checks in the Invidious/Piped browser audio-format selection and re-ran the frontend JavaScript syntax check.
