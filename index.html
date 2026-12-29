@@ -16,7 +16,7 @@ main{max-width:920px;margin:auto;padding:16px}h1{font-size:2rem;font-weight:800;
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:14px}.row{display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid var(--line)}.row img{width:48px;height:48px;object-fit:cover;border-radius:5px;background:var(--line)}
 .grow{flex:1;min-width:0}.grow div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}small,.muted{color:var(--mute)}a{color:var(--hi);cursor:pointer}
 footer{position:fixed;bottom:0;left:0;right:0;background:var(--card);border-top:2px solid var(--hi);padding:9px 12px;z-index:3;box-shadow:0 -5px 24px #0002}
-.player-line{display:flex;align-items:center;gap:10px;max-width:1050px;margin:auto}.player-art{width:44px;height:44px;object-fit:cover;border-radius:5px;background:var(--line);flex:none}.player-info{min-width:0;flex:1}.player-info strong,.player-info small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.transport{display:flex;align-items:center;gap:7px}.transport button{min-width:40px}.player-bottom{display:flex;align-items:center;gap:10px;max-width:1050px;margin:5px auto 0}.player-bottom input{flex:1;min-width:80px;padding:0;accent-color:var(--hi)}
+.player-line{display:flex;align-items:center;gap:10px;max-width:1050px;margin:auto}.player-art{width:44px;height:44px;object-fit:cover;border-radius:5px;background:var(--line);flex:none}.player-info{min-width:0;flex:1}.player-info strong,.player-info small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.transport{display:flex;align-items:center;gap:7px}.transport button{min-width:40px}.transport #volume{width:82px;min-width:55px;padding:0;accent-color:var(--hi)}.player-bottom{display:flex;align-items:center;gap:10px;max-width:1050px;margin:5px auto 0}.player-bottom input{flex:1;min-width:80px;padding:0;accent-color:var(--hi)}
 .tabs{display:flex;gap:7px;margin:14px 0;flex-wrap:wrap}.tabs button.active{background:var(--hi);color:#fff;border-color:var(--hi)}.entity-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(145px,1fr));gap:12px;margin-top:12px}.entity-card{border:1px solid var(--line);background:var(--card);border-radius:12px;padding:10px;text-align:left;min-width:0}.entity-card img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px;background:var(--line)}.entity-card strong,.entity-card small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:5px}.entity-card small{color:var(--mute)}#player{padding:9px 12px}#player .player-line{max-width:1050px}#player .player-bottom{max-width:1050px}@media(max-width:620px){}.brand{font-weight:800;letter-spacing:.16em;font-size:1.05rem;align-self:center;margin-right:10px;color:var(--hi)}#saveStatus{margin-left:auto;align-self:center;font-size:.85rem}
 @media(max-width:700px){
   body{padding-bottom:166px}
@@ -44,7 +44,7 @@ footer{position:fixed;bottom:0;left:0;right:0;background:var(--card);border-top:
   .player-info strong{font-size:.9rem}
   .player-info small{font-size:.76rem}
   .transport{gap:4px}
-  .transport button{min-width:34px;padding:7px 8px}
+  .transport button{min-width:34px;padding:7px 8px}.transport #volume{width:54px;min-width:44px}
   .player-bottom{display:grid;grid-template-columns:auto minmax(35px,1fr) auto;gap:5px 8px;margin:7px auto 0;font-size:.78rem}
   .player-bottom input{width:100%;min-width:0;grid-column:2}
   .player-bottom #elapsed{grid-column:1;grid-row:1}
@@ -77,7 +77,7 @@ footer{position:fixed;bottom:0;left:0;right:0;background:var(--card);border-top:
     <audio id="audioPlayer" preload="metadata"></audio><div class="player-line">
       <img id="playerArt" class="player-art" alt="">
       <div class="player-info"><strong id="now">Pick a track to start</strong><small id="artist">Piped</small></div>
-      <div class="transport"><button id="prev" aria-label="Previous">|◀</button><button id="pp" class="go" aria-label="Play or pause">▶</button><button id="next" aria-label="Next">▶|</button></div>
+      <div class="transport"><button id="prev" aria-label="Previous">|◀</button><button id="pp" class="go" aria-label="Play or pause">▶</button><button id="next" aria-label="Next">▶|</button><input id="volume" type="range" min="0" max="1" step="0.01" value="1" aria-label="Volume" title="Volume"></div>
     </div>
     <div class="player-bottom"><small id="elapsed">0:00</small><input id="seek" type="range" min="0" max="1000" value="0" aria-label="Seek"><small id="duration">0:00</small><label class="muted">Advance <select id="fade"><option>3</option><option selected>8</option><option>12</option></select>s</label><button id="dj">Auto DJ off</button></div>
   </footer>
@@ -343,7 +343,7 @@ document.onclick=async e=>{
 
 document.onkeydown=e=>{if(e.target.id==='q'&&e.key==='Enter')go('home',e.target.value.trim())};
 $('#clearData').onclick=()=>{if(!confirm('Clear this browser’s Torque library, favorites, playlists, and queue?'))return;localStorage.removeItem(STORAGE_KEY);localStorage.removeItem(LEGACY_STORAGE_KEY);db=blank();queue=[];qi=-1;dj=false;audio.pause();audio.removeAttribute('src');audio.load();activeTrack=null;$('#dj').textContent='Auto DJ off';$('#dj').classList.remove('on');$('#now').textContent='Pick a YouTube track to start';$('#artist').textContent='YouTube player';$('#playerArt').removeAttribute('src');save();go('home')};
-$('#next').onclick=()=>step(1);$('#prev').onclick=()=>step(-1);
+$('#next').onclick=()=>step(1);$('#prev').onclick=()=>step(-1);\n$('#volume').oninput=e=>{audio.volume=Math.max(0,Math.min(1,Number(e.target.value)||0))};
 $('#pp').onclick=()=>{if(!activeTrack)return;if(audio.paused)audio.play().catch(e=>$('#now').textContent=e.message);else audio.pause()};
 $('#dj').onclick=e=>{dj=!dj;e.target.textContent='Auto DJ '+(dj?'on':'off');e.target.classList.toggle('on',dj);save()};
 $('#fade').onchange=save;
