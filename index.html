@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Torque — YouTube Audio</title>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#eef0f8;--card:#fff;--ink:#1d1b3a;--mute:#66648a;--line:#d6d8ea;--hi:#4b36d6;--pop:#e8486b}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#15132b;--card:#201d3d;--ink:#f0eefc;--mute:#a4a1c8;--line:#35315c;--hi:#a795ff;--pop:#ff7590}}
+*{box-sizing:border-box}body{margin:0;font:15px/1.4 'Bricolage Grotesque',system-ui,sans-serif;background:var(--bg);color:var(--ink);padding-bottom:132px}
+button,input,select{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:7px 10px}
+button{cursor:pointer}button:hover{border-color:var(--hi)}button.on{color:var(--pop)}.go{background:var(--hi);color:white;border-color:var(--hi)}
+nav{position:sticky;top:0;z-index:2;background:var(--bg);display:flex;gap:6px;flex-wrap:wrap;padding:12px 16px;border-bottom:1px solid var(--line)}
+main{max-width:920px;margin:auto;padding:16px}h1{font-size:2rem;font-weight:800;margin:6px 0}h2{font-size:1.15rem;margin:22px 0 8px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:14px}.row{display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid var(--line)}.row img{width:48px;height:48px;object-fit:cover;border-radius:5px;background:var(--line)}
+.grow{flex:1;min-width:0}.grow div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}small,.muted{color:var(--mute)}a{color:var(--hi);cursor:pointer}
+footer{position:fixed;bottom:0;left:0;right:0;background:var(--card);border-top:2px solid var(--hi);padding:9px 12px;z-index:3;box-shadow:0 -5px 24px #0002}
+.player-line{display:flex;align-items:center;gap:10px;max-width:1050px;margin:auto}.player-art{width:44px;height:44px;object-fit:cover;border-radius:5px;background:var(--line);flex:none}.player-info{min-width:0;flex:1}.player-info strong,.player-info small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.transport{display:flex;align-items:center;gap:7px}.transport button{min-width:40px}.player-bottom{display:flex;align-items:center;gap:10px;max-width:1050px;margin:5px auto 0}.player-bottom input{flex:1;min-width:80px;padding:0;accent-color:var(--hi)}
+.brand{font-weight:800;letter-spacing:.16em;font-size:1.05rem;align-self:center;margin-right:10px;color:var(--hi)}#saveStatus{margin-left:auto;align-self:center;font-size:.85rem}
+@media(max-width:620px){body{padding-bottom:158px}.player-line{flex-wrap:wrap}.player-info{min-width:calc(100% - 70px)}.transport{margin-left:auto}.player-bottom{margin-top:8px}nav{padding:9px}}
+</style>
+</head>
+<body>
+<div id="app">
+  <nav>
+    <strong class="brand">TORQUE</strong><button data-v="home">Search</button><button data-v="library">Library</button><button data-v="favs">Favorites</button><button data-v="lists">Playlists</button><button data-v="queue">Queue</button>
+    <span id="saveStatus">Saved on this device</span><button id="clearData" title="Clear this browser's Torque data">Clear data</button>
+  </nav>
+  <main id="main"></main>
+  <footer id="player">
+    <div class="player-line">
+      <img id="playerArt" class="player-art" alt="">
+      <div class="player-info"><strong id="now">Pick a YouTube track to start</strong><small id="artist">Audio-only playback</small></div>
+      <div class="transport"><button id="prev" aria-label="Previous">|◀</button><button id="pp" class="go" aria-label="Play or pause">▶</button><button id="next" aria-label="Next">▶|</button></div>
+    </div>
+    <div class="player-bottom"><small id="elapsed">0:00</small><input id="seek" type="range" min="0" max="1000" value="0" aria-label="Seek"><small id="duration">0:00</small><label class="muted">Fade <select id="fade"><option>3</option><option selected>8</option><option>12</option></select>s</label><button id="dj">Auto DJ off</button></div>
+  </footer>
+</div>
+<audio id="audioA" preload="none"></audio><audio id="audioB" preload="none"></audio>
+<script>
+'use strict';
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const encode=encodeURIComponent;
+const videoIdPattern=/^[A-Za-z0-9_-]{11}$/;
+const STORAGE_KEY='torque';
+const LEGACY_STORAGE_KEY='crate';
+const blank=()=>({lib:[],favs:[],lists:{}});
+let db=blank();
+let shown=[],view='home',arg,seq=0;
+let queue=[],qi=-1,dj=false,busy=false,fading=null,live=0,activeTrack=null;
+function restore(){
+  try{
+    let raw=localStorage.getItem(STORAGE_KEY);
+    if(raw===null){raw=localStorage.getItem(LEGACY_STORAGE_KEY);if(raw!==null)localStorage.setItem(STORAGE_KEY,raw)}
+    const saved=JSON.parse(raw||'{}');
+    if(saved.version===2 && saved.db){
+      db=Object.assign(blank(),saved.db);
+      queue=Array.isArray(saved.queue)?saved.queue:[];
+      qi=Number.isInteger(saved.qi)?saved.qi:-1;
+      dj=!!saved.dj;
+      if(saved.fade && $('#fade'))$('#fade').value=String(saved.fade);
+    }else{
+      // Import the earlier Crate local-library format, if one exists.
+      db=Object.assign(blank(),saved);
+    }
+  }catch(error){console.warn('Could not restore Torque data:',error)}
+}
+const save=()=>{
+  try{
+    localStorage.setItem(STORAGE_KEY,JSON.stringify({version:2,db,queue,qi,dj,fade:$('#fade')?.value||'8'}));
+    const status=$('#saveStatus');if(status)status.textContent='Saved on this device';
+  }catch(error){
+    console.warn('Could not save Torque data:',error);
+    const status=$('#saveStatus');if(status)status.textContent='Storage full — remove items';
+  }
+};
+const P=[$('#audioA'),$('#audioB')];
+P.forEach((a,d)=>{a.volume=d===0?1:0;a.addEventListener('ended',()=>{if(d===live&&!fading)step(1)});a.addEventListener('timeupdate',()=>{if(d===live)updateProgress()});a.addEventListener('loadedmetadata',()=>{if(d===live)updateProgress()});a.addEventListener('error',()=>{if(d===live&&activeTrack)$('#now').textContent='Unable to stream this track. Try Next.'})});
+
+function makeTrack(item){
+  const id=item.snippet?.resourceId?.videoId||item.id?.videoId||(typeof item.id==='string'?item.id:'');
+  const sn=item.snippet||{};
+  return {id,t:sn.title||item.title||'Untitled',a:(sn.videoOwnerChannelTitle||sn.channelTitle||item.author||'YouTube').replace(/ - Topic$/,''),art:sn.thumbnails?.high?.url||sn.thumbnails?.medium?.url||sn.thumbnails?.default?.url||item.art||'',g:'',ms:Number(item.ms)||0};
+}
+const time=seconds=>{seconds=Math.max(0,Math.floor(Number(seconds)||0));return Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0')};
+function rows(list,extra=''){
+  return (list||[]).filter(t=>t&&videoIdPattern.test(t.id)).map(t=>{
+    const i=shown.push(t)-1,f=db.favs.some(x=>x.id===t.id),l=db.lib.some(x=>x.id===t.id);
+    return `<div class="row"><img src="${esc(t.art)}" alt="" loading="lazy"><div class="grow"><div>${esc(t.t)}</div><small>${esc(t.a)}${t.ms?' · '+time(t.ms/1000):''}</small></div><button data-do="play" data-i="${i}" aria-label="Play">▶</button><button data-do="fav" data-i="${i}" class="${f?'on':''}" aria-label="Favorite">♥</button><button data-do="lib" data-i="${i}" aria-label="Save to library">${l?'✓':'+'}</button><button data-do="more" data-i="${i}" aria-label="More actions">⋯</button>${extra.replace('#',i)}</div>`;
+  }).join('')||'<p class="muted">Nothing here yet. Search YouTube, then add music to your library or playlists.</p>';
+}
+
+const views={
+  home:async()=>{
+    const s=arg||'';let h=`<h1>Search YouTube</h1><input id="q" placeholder="Song, artist, live performance, podcast…" value="${esc(s)}" style="width:100%">`;
+    if(s){const tracks=await searchYouTube(s);h+='<h2>Results</h2>'+rows(tracks)}
+    else h+='<p class="muted">Search YouTube for music. Your library, favorites, playlists, and queue are saved in this browser. No account required.</p>';
+    return h;
+  },
+  library:async()=>`<h1>Library</h1>${rows([...db.lib].sort((a,b)=>a.t.localeCompare(b.t)))}`,
+  favs:async()=>`<h1>Favorites</h1>${rows(db.favs)}`,
+  queue:async()=>`<h1>Queue</h1>${rows(queue.slice(Math.max(0,qi+1)))}`,
+  lists:async()=>`<h1>Playlists</h1><button data-do="newlist" class="go">New playlist</button>`+Object.keys(db.lists).map((k,j)=>`<h2>${esc(k)} <button data-do="playlist" data-i="${j}">Play</button> <button data-do="dellist" data-i="${j}">Delete</button></h2>${rows(db.lists[k],`<button data-do="drop" data-i="#" data-l="${j}" aria-label="Remove">✕</button>`)}`).join('')
+};
+async function go(v='home',x){view=v;arg=x;const me=++seq;$('#main').innerHTML='<p class="muted">Loading…</p>';try{shown=[];const h=await views[v]();if(me===seq)$('#main').innerHTML=h}catch(e){if(me===seq)$('#main').textContent=e.message}}
+
+async function searchYouTube(query){
+  const res=await fetch('/api/search?q='+encode(query));
+  const data=await res.json().catch(()=>({}));
+  if(!res.ok)throw Error(data.error||`YouTube search failed (${res.status}).`);
+  return (data.items||[]).map(makeTrack).filter(t=>videoIdPattern.test(t.id));
+}
+
+function stopFade(){clearInterval(fading);fading=null}
+function mix(progress){const a=Math.max(0,Math.min(100,progress))/100;P[0].volume=Math.cos(a*Math.PI/2);P[1].volume=Math.sin(a*Math.PI/2)}
+function updateProgress(){
+  const a=P[live],d=Number.isFinite(a.duration)?a.duration:0,c=Number.isFinite(a.currentTime)?a.currentTime:0;
+  $('#elapsed').textContent=time(c);$('#duration').textContent=time(d);$('#seek').value=d?Math.round(c/d*1000):0;
+}
+async function start(t,blend=false){
+  if(busy||!t||!videoIdPattern.test(t.id))return;
+  busy=true;
+  try{
+    stopFade();const old=live,d=blend?1-live:live,a=P[d];
+    a.pause();a.src='/api/audio/'+encode(t.id);a.load();live=d;activeTrack=t;
+    $('#now').textContent=t.t;$('#artist').textContent=t.a;$('#playerArt').src=t.art||'';$('#pp').textContent='Ⅱ';updateProgress();
+    await a.play();
+    if(!blend){P[1-d].pause();P[1-d].removeAttribute('src');P[1-d].load();mix(d*100);}
+    else{
+      mix(old*100);let k=0;const steps=Math.max(10,+$('#fade').value*10);
+      fading=setInterval(()=>{k++;mix(old*100+(d-old)*100*k/steps);if(k>=steps){stopFade();P[old].pause();P[old].removeAttribute('src');P[old].load()}},100);
+    }
+  }catch(e){$('#now').textContent=e.message||'Unable to start this audio stream.';$('#pp').textContent='▶'}
+  finally{busy=false}
+}
+function play(list,i){queue=[...list];qi=i;save();start(queue[i]);}
+async function relatedTracks(t){
+  const term=[t.a,t.t,'similar music'].filter(Boolean).join(' ');
+  const results=await searchYouTube(term);
+  const have=new Set(queue.map(x=>x.id));
+  return results.filter(x=>!have.has(x.id)).slice(0,8);
+}
+async function step(dir){
+  if(dir>0&&qi>=queue.length-1&&dj&&queue[qi]){try{queue.push(...await relatedTracks(queue[qi]))}catch(e){console.warn('Auto DJ lookup failed:',e)}}
+  const i=qi+dir;if(i<0||!queue[i])return;qi=i;save();await start(queue[i],dj);
+}
+setInterval(()=>{const a=P[live];if(!dj||fading||busy||a.paused||!Number.isFinite(a.duration))return;const left=a.duration-a.currentTime;if(left>0&&left<+$('#fade').value)step(1)},500);
+
+const toggle=(key,t)=>{const i=db[key].findIndex(x=>x.id===t.id);i<0?db[key].push(t):db[key].splice(i,1);save()};
+async function more(t){
+  const c=prompt(`${t.t}\n1 Add to playlist\n2 Play next\n3 Add to end of queue`);
+  if(c==='1'){const k=prompt('Playlist name ('+(Object.keys(db.lists).join(', ')||'new')+')');if(k){if(!Object.hasOwn(db.lists,k))db.lists[k]=[];if(!db.lists[k].some(x=>x.id===t.id))db.lists[k].push(t);save()}}
+  if(c==='2'){queue.splice(qi+1,0,t);save()}
+  if(c==='3'){queue.push(t);save()}
+}
+
+document.onclick=async e=>{
+  const el=e.target.closest('[data-v],[data-do]');if(!el)return;
+  const {v,x,i,l}=el.dataset,a=el.dataset.do;
+  if(v){return go(v,x)}
+  const t=shown[i],name=j=>Object.keys(db.lists)[+j];
+  if(a==='play'){return play(shown,+i)}
+  if(a==='more')return more(t);
+  if(a==='playlist')return db.lists[name(i)]?.length&&play(db.lists[name(i)],0);
+  if(a==='fav')toggle('favs',t);
+  if(a==='lib')toggle('lib',t);
+  if(a==='newlist'){const k=prompt('Playlist name');if(k&&!Object.hasOwn(db.lists,k))db.lists[k]=[]}
+  if(a==='dellist'){if(!confirm('Delete this playlist?'))return;delete db.lists[name(i)]}
+  if(a==='drop'){const list=db.lists[name(l)];if(list)list.splice(list.findIndex(x=>x.id===t.id),1)}
+  save();const y=scrollY;await go(view,arg);scrollTo(0,y);
+};
+
+document.onkeydown=e=>{if(e.target.id==='q'&&e.key==='Enter')go('home',e.target.value.trim())};
+$('#clearData').onclick=()=>{if(!confirm('Clear this browser’s Torque library, favorites, playlists, and queue?'))return;localStorage.removeItem(STORAGE_KEY);localStorage.removeItem(LEGACY_STORAGE_KEY);db=blank();queue=[];qi=-1;dj=false;stopFade();P.forEach(a=>{a.pause();a.removeAttribute('src');a.load()});activeTrack=null;$('#dj').textContent='Auto DJ off';$('#dj').classList.remove('on');$('#now').textContent='Pick a YouTube track to start';$('#artist').textContent='Audio-only playback';$('#playerArt').removeAttribute('src');save();go('home')};
+$('#next').onclick=()=>step(1);$('#prev').onclick=()=>step(-1);
+$('#pp').onclick=()=>{const a=P[live];if(!activeTrack)return;if(a.paused)a.play().catch(e=>$('#now').textContent=e.message);else a.pause()};
+P.forEach(a=>a.addEventListener('play',()=>{if(a===P[live])$('#pp').textContent='Ⅱ'}));
+P.forEach(a=>a.addEventListener('pause',()=>{if(a===P[live])$('#pp').textContent='▶'}));
+$('#dj').onclick=e=>{dj=!dj;e.target.textContent='Auto DJ '+(dj?'on':'off');e.target.classList.toggle('on',dj);save()};
+$('#fade').onchange=save;
+$('#seek').onchange=e=>{const a=P[live];if(Number.isFinite(a.duration))a.currentTime=(+e.target.value/1000)*a.duration};
+restore();
+$('#dj').textContent='Auto DJ '+(dj?'on':'off');$('#dj').classList.toggle('on',dj);
+go('home');
+</script>
+</body>
+</html>
