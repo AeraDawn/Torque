@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Torque — YouTube Audio</title>
+<title>Torque — Piped Audio</title>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light;--bg:#eef0f8;--card:#fff;--ink:#1d1b3a;--mute:#66648a;--line:#d6d8ea;--hi:#4b36d6;--pop:#e8486b}
@@ -76,7 +76,7 @@ footer{position:fixed;bottom:0;left:0;right:0;background:var(--card);border-top:
   <footer id="player">
     <audio id="audioPlayer" preload="metadata"></audio><div class="player-line">
       <img id="playerArt" class="player-art" alt="">
-      <div class="player-info"><strong id="now">Pick a YouTube track to start</strong><small id="artist">YouTube Music</small></div>
+      <div class="player-info"><strong id="now">Pick a track to start</strong><small id="artist">Piped</small></div>
       <div class="transport"><button id="prev" aria-label="Previous">|◀</button><button id="pp" class="go" aria-label="Play or pause">▶</button><button id="next" aria-label="Next">▶|</button></div>
     </div>
     <div class="player-bottom"><small id="elapsed">0:00</small><input id="seek" type="range" min="0" max="1000" value="0" aria-label="Seek"><small id="duration">0:00</small><label class="muted">Advance <select id="fade"><option>3</option><option selected>8</option><option>12</option></select>s</label><button id="dj">Auto DJ off</button></div>
@@ -179,7 +179,7 @@ function rows(list,extra=''){
   return (list||[]).filter(t=>t&&videoIdPattern.test(t.id)).map(t=>{
     const i=shown.push(t)-1,f=db.favs.some(x=>x.id===t.id),l=db.lib.some(x=>x.id===t.id);
     return `<div class="row"><img src="${esc(t.art)}" alt="" loading="lazy"><div class="grow"><div>${esc(t.t)}</div><small>${esc(t.a)}${t.ms?' · '+time(t.ms/1000):''}</small></div><button data-do="play" data-i="${i}" aria-label="Play">▶</button><button data-do="fav" data-i="${i}" class="${f?'on':''}" aria-label="Favorite">♥</button><button data-do="lib" data-i="${i}" aria-label="Save to library">${l?'✓':'+'}</button><button data-do="more" data-i="${i}" aria-label="More actions">⋯</button>${extra.replace('#',i)}</div>`;
-  }).join('')||'<p class="muted">Nothing here yet. Search YouTube, then add music to your library or playlists.</p>';
+  }).join('')||'<p class="muted">Nothing here yet. Search Piped, then add music to your library or playlists.</p>';
 }
 
 let searchType='song';
@@ -198,7 +198,7 @@ const views={
       const items=await searchCatalog(s,searchType);
       if(searchType==='song'||searchType==='video')h+='<h2>'+(searchType==='video'?'YouTube videos':'Songs')+'</h2>'+rows(items.map(makeTrack));
       else h+='<h2>'+(searchType==='album'?'Albums':'Artists')+'</h2>'+entityRows(items);
-    }else h+='<p class="muted">Find songs, explore albums, and open artist pages from YouTube Music.</p>';
+    }else h+='<p class="muted">Find songs and videos through Piped. Add results to your library or queue.</p>';
     return h;
   },
   artist:async()=>{
@@ -220,14 +220,14 @@ const views={
   favs:async()=>`<h1>Favorites</h1>${rows(db.favs)}`,
   queue:async()=>`<h1>Queue</h1>${rows(queue.slice(Math.max(0,qi+1)))}`,
   lists:async()=>`<h1>Playlists</h1><button data-do="newlist" class="go">New playlist</button>`+Object.keys(db.lists).map((k,j)=>`<h2>${esc(k)} <button data-do="playlist" data-i="${j}">Play</button> <button data-do="dellist" data-i="${j}">Delete</button></h2>${rows(db.lists[k],`<button data-do="drop" data-i="#" data-l="${j}" aria-label="Remove">✕</button>`)}`).join(''),
-  settings:async()=>`<h1>Settings</h1><h2>Playback</h2><label class="row"><span class="grow"><strong>Skip creator sponsorships</strong><br><small>Community-submitted creator sponsorship and self-promotion timestamps.</small></span><input id="settingsSponsors" type="checkbox" ${skipSponsors?'checked':''}></label><p class="muted">This does not block YouTube-served ads.</p><label class="row"><span class="grow"><strong>Auto DJ</strong><br><small>Find related tracks when the queue runs out.</small></span><input id="settingsDj" type="checkbox" ${dj?'checked':''}></label><h2>Player</h2><p class="muted">Torque uses its own browser audio element and custom transport controls. Playback streams are requested through the Torque server.</p><h2>Storage</h2><p class="muted">Your library, favorites, playlists, and queue are stored locally in this browser.</p>`
+  settings:async()=>`<h1>Settings</h1><h2>Playback</h2><label class="row"><span class="grow"><strong>Skip creator sponsorships</strong><br><small>Community-submitted creator sponsorship and self-promotion timestamps.</small></span><input id="settingsSponsors" type="checkbox" ${skipSponsors?'checked':''}></label><p class="muted">This does not block YouTube-served ads.</p><label class="row"><span class="grow"><strong>Auto DJ</strong><br><small>Find related tracks when the queue runs out.</small></span><input id="settingsDj" type="checkbox" ${dj?'checked':''}></label><h2>Player</h2><p class="muted">Torque uses its own control panel and browser audio element. Piped supplies metadata and audio-only streams; no video player is displayed.</p><h2>Storage</h2><p class="muted">Your library, favorites, playlists, and queue are stored locally in this browser.</p>`
 };
 async function go(v='home',x){view=v;arg=x;const me=++seq;$('#main').innerHTML='<p class="muted">Loading…</p>';try{shown=[];const h=await views[v]();if(me===seq)$('#main').innerHTML=h}catch(e){if(me===seq)$('#main').textContent=e.message}}
 
 async function apiJson(path){
   const response=await fetch(path);
   const data=await response.json().catch(()=>({}));
-  if(!response.ok)throw Error(data.error||'YouTube Music request failed.');
+  if(!response.ok)throw Error(data.error||'Piped request failed.');
   return data;
 }
 async function searchCatalog(query,type='song'){
