@@ -50,10 +50,15 @@ const blank=()=>({lib:[],favs:[],lists:{}});
 let db=blank();
 let shown=[],view='home',arg,seq=0;
 let queue=[],qi=-1,dj=false,busy=false,fading=null,live=0,activeTrack=null;
+let legacyMigrationPending=false;
+let legacyBackupRaw=null;
 function restore(){
   try{
     let raw=localStorage.getItem(STORAGE_KEY);
-    if(raw===null){raw=localStorage.getItem(LEGACY_STORAGE_KEY);if(raw!==null)localStorage.setItem(STORAGE_KEY,raw)}
+    if(raw===null){
+      raw=localStorage.getItem(LEGACY_STORAGE_KEY);
+      if(raw!==null){legacyMigrationPending=true;legacyBackupRaw=raw}
+    }
     const saved=JSON.parse(raw||'{}');
     if(saved.version===2 && saved.db){
       db=Object.assign(blank(),saved.db);
@@ -63,18 +68,43 @@ function restore(){
       skipSponsors=saved.skipSponsors!==false;
       if(saved.fade && $('#fade'))$('#fade').value=String(saved.fade);
     }else{
-      // Import the earlier Crate local-library format, if one exists.
+      // Import the earlier Crate local-library format in memory. Do not copy
+      // the old key verbatim: that temporarily doubles storage consumption.
       db=Object.assign(blank(),saved);
     }
-  }catch(error){console.warn('Could not restore Torque data:',error)}
+  }catch(error){
+    console.warn('Could not restore Torque data:',error);
+    legacyMigrationPending=false;
+    legacyBackupRaw=null;
+  }
 }
 const save=()=>{
+  const payload=JSON.stringify({version:2,db,queue,qi,dj,skipSponsors,fade:$('#fade')?.value||'8'});
   try{
-    localStorage.setItem(STORAGE_KEY,JSON.stringify({version:2,db,queue,qi,dj,skipSponsors,fade:$('#fade')?.value||'8'}));
+    if(legacyMigrationPending){
+      // Free the old copy only after it has been loaded successfully in memory.
+      // If writing the new format fails, restore the legacy copy as a fallback.
+      localStorage.removeItem(LEGACY_STORAGE_KEY);
+      try{
+        localStorage.setItem(STORAGE_KEY,payload);
+        legacyMigrationPending=false;
+        legacyBackupRaw=null;
+      }catch(writeError){
+        try{if(legacyBackupRaw!==null)localStorage.setItem(LEGACY_STORAGE_KEY,legacyBackupRaw)}catch(restoreError){
+          console.error('Could not restore legacy Torque data after migration failure:',restoreError);
+        }
+        throw writeError;
+      }
+    }else{
+      localStorage.setItem(STORAGE_KEY,payload);
+    }
     const status=$('#saveStatus');if(status)status.textContent='Saved on this device';
+    return true;
   }catch(error){
     console.warn('Could not save Torque data:',error);
-    const status=$('#saveStatus');if(status)status.textContent='Storage full — remove items';
+    const status=$('#saveStatus');
+    if(status)status.textContent='Save failed — browser storage quota reached';
+    return false;
   }
 };
 const audio=$('#audioPlayer');
@@ -255,6 +285,7 @@ document.addEventListener('change',e=>{
 });
 $('#seek').onchange=e=>{const d=audio.duration||0;if(d)audio.currentTime=(+e.target.value/1000)*d};
 restore();
+if(legacyMigrationPending)save();
 $('#dj').textContent='Auto DJ '+(dj?'on':'off');$('#dj').classList.toggle('on',dj);
 go('home');
 </script>
