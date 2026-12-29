@@ -101,11 +101,15 @@ const server = createServer(async (req, res) => {
       const result = await youtube.music.search(query, { type });
       const list = shelf => shelf?.contents ? Array.from(shelf.contents) : [];
       const thumb = node => node?.thumbnails?.at?.(-1)?.url || node?.thumbnails?.[0]?.url || node?.thumbnail?.at?.(-1)?.url || node?.thumbnail?.[0]?.url || '';
+      const songNodes = result.songs?.contents ? Array.from(result.songs.contents) : [];
       const items = type === 'song'
-        ? (result.contents_memo?.getType(YTNodes.MusicResponsiveListItem) || []).map(song => ({
-            kind: 'song', id: song.id, title: song.title?.toString() || 'Untitled',
-            artist: song.artists?.map(item => item.name).filter(Boolean).join(', ') || 'YouTube Music',
-            art: thumb(song), ms: (song.duration?.seconds || 0) * 1000
+        ? songNodes.map(song => ({
+            kind: 'song',
+            id: song.id || song.navigation_endpoint?.payload?.videoId || '',
+            title: itemTitle(song),
+            artist: song.artists?.map(person => person.name).filter(Boolean).join(', ') || itemSubtitle(song) || 'YouTube Music',
+            art: thumb(song),
+            ms: (song.duration?.seconds || song.duration?.total_seconds || 0) * 1000
           })).filter(item => item.id)
         : list(type === 'album' ? result.albums : result.artists).map(item => ({
             kind: type,
