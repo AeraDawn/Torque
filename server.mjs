@@ -3,7 +3,7 @@ import { readFile } from 'node:fs/promises';
 
 const PORT = Number(process.env.PORT || 8787);
 const HOST = process.env.HOST || '0.0.0.0';
-const APP_VERSION = '1.1.20';
+const APP_VERSION = '1.1.21';
 const HTML_PATH = new URL('./index.html', import.meta.url);
 const MUSICBRAINZ_BASE = 'https://musicbrainz.org/ws/2/';
 const MUSICBRAINZ_USER_AGENT = `Torque/${APP_VERSION} (https://github.com/AeraDawn/Torque)`;
@@ -39,54 +39,53 @@ function trimCache() {
   const excess = musicBrainzCache.size - MUSICBRAINZ_CACHE_MAX;
   for (const key of [...musicBrainzCache.keys()].slice(0, excess)) musicBrainzCache.delete(key);
 }
+function retryAfterMilliseconds(response) {
+  const header = response.headers.get('retry-after');
+  if (!header) return 0;
+  const seconds = Number(header);
+  if (Number.isFinite(seconds) && header.trim() !== '') return Math.max(0, seconds * 1000);
+  const date = Date.parse(header);
+  return Number.isFinite(date) ? Math.max(0, date - Date.now()) : 0;
+}
 async function musicBrainzFetch(url) {
   const task = musicBrainzQueue.then(async () => {
-    const started = Date.now();
-    const path = new URL(url).pathname;
-    for (let attempt = 0; attempt < 2; attempt++) {
+    const started = Date.now(), path = new URL(url).pathname, maxAttempts = 4;
+    for (let attempt = 0; attempt < maxAttempts; attempt++) {
       const delay = Math.max(0, musicBrainzNextAllowedAt - Date.now());
       if (delay) await wait(delay);
       musicBrainzNextAllowedAt = Date.now() + 1100;
       musicBrainzRequestCount++;
-      const response = await fetch(url, {
-        headers: { 'Accept': 'application/json', 'User-Agent': MUSICBRAINZ_USER_AGENT },
-        signal: AbortSignal.timeout(15000)
-      });
+      let response;
+      try {
+        response = await fetch(url, { headers: { 'Accept': 'application/json', 'User-Agent': MUSICBRAINZ_USER_AGENT }, signal: AbortSignal.timeout(15000) });
+      } catch (cause) {
+        if (attempt < maxAttempts - 1) {
+          const retryInMs = Math.min(10000, 1500 * (2 ** attempt));
+          logEvent('warn', 'MusicBrainz network request failed; retrying with backoff.', { path, attempt: attempt + 1, maxAttempts, retryInMs, error: cause?.message || String(cause) });
+          await wait(retryInMs); continue;
+        }
+        const error = new Error('MusicBrainz network request failed: ' + (cause?.message || String(cause)));
+        error.cause = cause;
+        logEvent('warn', 'MusicBrainz network request exhausted retries.', { path, durationMs: Date.now() - started, attempts: attempt + 1, error: cause?.message || String(cause) });
+        throw error;
+      }
       if (response.ok) {
         const payload = await response.json();
-        logEvent('info', 'MusicBrainz request completed.', {
-          path, durationMs: Date.now() - started, attempts: attempt + 1,
-          resultCount: Number(payload.count) || undefined
-        });
+        logEvent('info', 'MusicBrainz request completed.', { path, durationMs: Date.now() - started, attempts: attempt + 1, resultCount: Number(payload.count) || undefined });
         return payload;
       }
       const status = response.status;
-      if ((status === 503 || status === 429) && attempt === 0) {
-        const header = response.headers.get('retry-after');
-        let retryAfterMs = 0;
-        if (header) {
-          const seconds = Number(header);
-          retryAfterMs = Number.isFinite(seconds) && header.trim() !== ''
-            ? Math.max(0, seconds * 1000)
-            : Math.max(0, Date.parse(header) - Date.now());
-        }
-        const retryInMs = Math.max(2200, retryAfterMs);
-        if (retryInMs <= 15000) {
-          logEvent('warn', 'MusicBrainz is temporarily unavailable; retrying once.', {
-            status, path, retryInMs, attempt: attempt + 1
-          });
-          await wait(retryInMs);
-          continue;
-        }
+      if ((status === 503 || status === 429) && attempt < maxAttempts - 1) {
+        const retryAfterMs = retryAfterMilliseconds(response), fallbackBackoffMs = Math.min(10000, 2000 * (2 ** attempt));
+        const retryInMs = Math.min(30000, Math.max(1100, retryAfterMs, fallbackBackoffMs));
+        logEvent('warn', 'MusicBrainz is temporarily rate-limited or busy; retrying.', { status, path, attempt: attempt + 1, maxAttempts, retryAfter: response.headers.get('retry-after') || null, rateLimitZone: response.headers.get('x-ratelimit-zone') || null, retryInMs });
+        await wait(retryInMs); continue;
       }
-      const error = new Error('MusicBrainz returned HTTP ' + status);
-      error.status = status;
-      logEvent(status === 503 || status === 429 ? 'warn' : 'error', 'MusicBrainz request failed.', {
-        status, path, durationMs: Date.now() - started, attempts: attempt + 1
-      });
+      const error = new Error('MusicBrainz returned HTTP ' + status); error.status = status;
+      logEvent(status === 503 || status === 429 ? 'warn' : 'error', 'MusicBrainz request failed.', { status, path, durationMs: Date.now() - started, attempts: attempt + 1, rateLimitZone: response.headers.get('x-ratelimit-zone') || null, retryAfter: response.headers.get('retry-after') || null });
       throw error;
     }
-    throw new Error('MusicBrainz request failed after a temporary outage.');
+    throw new Error('MusicBrainz request failed after temporary retries.');
   });
   musicBrainzQueue = task.catch(() => {});
   return task;
@@ -96,10 +95,18 @@ async function musicBrainzJson(path, params = {}, ttl = MUSICBRAINZ_ENTITY_TTL) 
   const url = MUSICBRAINZ_BASE + path.replace(/^\/+/, '') + '?' + query;
   const cached = musicBrainzCache.get(url);
   if (cached && cached.expiresAt > Date.now()) { musicBrainzCacheHits++; return cached.value; }
-  const value = await musicBrainzFetch(url);
-  musicBrainzCache.set(url, { value, expiresAt: Date.now() + ttl });
-  trimCache();
-  return value;
+  try {
+    const value = await musicBrainzFetch(url);
+    musicBrainzCache.set(url, { value, expiresAt: Date.now() + ttl });
+    trimCache(); return value;
+  } catch (error) {
+    if (cached?.value) {
+      musicBrainzCacheHits++;
+      logEvent('warn', 'MusicBrainz is unavailable; serving an expired cached response.', { path: new URL(url).pathname, status: error.status || null, cachedAgeMs: Math.max(0, Date.now() - (cached.expiresAt - ttl)) });
+      return cached.value;
+    }
+    throw error;
+  }
 }
 function artistCredit(credit) {
   if (!Array.isArray(credit)) return '';

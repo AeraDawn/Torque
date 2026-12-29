@@ -98,7 +98,7 @@ This file is the persistent project brief for AI assistants and contributors. Re
 ## Current versioning convention
 
 - The version in this document, `package.json`, and the UI must agree.
-- Current version: **1.1.20**.
+- Current version: **1.1.21**.
 
 
 ## Piped instance discovery update (v1.1.3)
@@ -231,14 +231,23 @@ This file is the persistent project brief for AI assistants and contributors. Re
 - Keep a stable scrollbar gutter across all app views; align nav and main widths and ensure Settings fields do not cause horizontal layout movement.
 
 
-## Home wordmark (1.1.20)
+## Home wordmark (1.1.21)
 
 - Keep the TORQUE wordmark in the top navigation clickable and keyboard accessible. It must route to the Home/Search view via the normal navigation handler and retain responsive styling.
 
 
-## Frutiger Aero playback and wordmark polish (1.1.20)
+## Frutiger Aero playback and wordmark polish (1.1.21)
 
 - The Frutiger Aero navigation wordmark must have its own Vista-inspired glass treatment; explicitly override generic Frutiger button styling.
 - Load the human-created VFX FOOTAGE water-surface clip only while Frutiger Aero and motion are enabled. Keep it muted, looping, inline, autoplay-enabled; log playing, buffering, media errors, and autoplay rejection. Keep the static CC0 wallpaper as fallback.
 - Keep the video visibly blended over the wallpaper without obscuring controls. Respect the in-app motion toggle and prefers-reduced-motion.
-- Current version: **1.1.20**.
+- Current version: **1.1.21**.
+
+
+## MusicBrainz 503 resilience (1.1.21)
+
+- Keep MusicBrainz requests serialized with at least 1.1 seconds between upstream requests.
+- For HTTP 503/429, honor Retry-After (seconds or HTTP date) and retry up to four total attempts with bounded exponential backoff. Log retry attempt, rate-limit zone, Retry-After, and wait.
+- Retry transient network failures with bounded backoff; do not create parallel retry loops.
+- If an expired successful cache entry exists and an upstream request fails, serve stale data with an explicit warning. Never fabricate metadata.
+- Current version: **1.1.21**.
