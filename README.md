@@ -32,7 +32,8 @@ Then open `http://localhost:8787`.
 
 - The server-side resolver uses `youtubei.js` and the YouTube InnerTube interface. This is an unofficial integration; changes by YouTube can interrupt search or playback.
 - Audio availability depends on the video, region, age restrictions, and YouTube's current delivery behavior. This is not a guarantee that every YouTube item can be played.
-- Creator-recorded sponsor segments that are part of the source audio remain part of the track.
+- SponsorBlock integration can automatically skip community-submitted creator sponsorship and self-promotion segments. It uses SponsorBlock's public K-anonymous API and can be enabled or disabled in Settings. Only the first four characters of a SHA-256 video-ID hash are sent to the API; the client matches the returned candidates locally.
+- SponsorBlock does not block YouTube-served pre-roll or mid-roll ads. It skips only timestamped segments inside the video itself.
 - The service exposes a public search and audio-streaming endpoint. Monitor usage and service limits before sharing it widely.
 - This project is not affiliated with or endorsed by YouTube or Google.
 
