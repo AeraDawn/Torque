@@ -1,8 +1,8 @@
 # Torque
 
-**Current version: 1.1.30** (shown in Settings → About Torque).
+**Current version: 1.1.31** (shown in Settings → About Torque).
 
-Torque is a browser-based music discovery and audio player with song, album, and artist search; artist and album pages; a custom HTML audio player; library, favorites, playlists, queue, and Auto DJ.
+Torque is a browser-based music discovery and audio player with song, album, and artist search; artist and album pages; a library for individual tracks, albums, and artists; a custom HTML audio player; library, favorites, playlists, queue, and Auto DJ.
 
 ## Discovery and playback
 
@@ -22,7 +22,7 @@ Torque is a browser-based music discovery and audio player with song, album, and
 
 ## Browser storage
 
-Library items, favorites, playlists, queue, Auto DJ, and playback settings are stored in the visitor's browser using `localStorage`. They remain on that browser profile and are not synced between devices. Existing data saved under the previous `crate` storage key is migrated to `torque` on first launch.
+Track, album, and artist library items, favorites, playlists, queue, Auto DJ, and playback settings are stored in the visitor's browser using `localStorage`. They remain on that browser profile and are not synced between devices. Existing data saved under the previous `crate` storage key is migrated to `torque` on first launch.
 
 ## Deploy to Render
 

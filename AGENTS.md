@@ -114,7 +114,7 @@ This file is the persistent project brief for AI assistants and contributors. Re
 ## Current versioning convention
 
 - The version in this document, `package.json`, `server.mjs`, `README.md`, and the UI must agree.
-- Current version: **1.1.30**.
+- Current version: **1.1.31**.
 
 
 ## Piped instance discovery update (v1.1.3)
@@ -298,14 +298,24 @@ This file is the persistent project brief for AI assistants and contributors. Re
 - Keep the player Add to library button immediately beside the favorite button in the player track area.
 - It toggles the current track in `db.lib` using the existing `toggle('lib', activeTrack)` helper, persists via the existing save path, and updates icon, pressed state, accessible label, and tooltip in `syncPlayerControls()`.
 - Disable the control when there is no active track. Log add/remove actions.
-- Current version: **1.1.30**.
+- Current version: **1.1.31**.
 
 
-## Apple catalog migration (1.1.30)
+## Apple catalog migration (1.1.31)
 
 - Replace MusicBrainz entirely with the Apple Search API for catalog search and artist/album lookups.
 - Apple Search API supplies metadata/artwork and Apple Music store destination links; Invidious remains responsible only for playable video discovery and audio stream resolution.
 - Keep all Apple API calls user-triggered. Search three entity types (album, musicArtist, song) in parallel, preserve partial results, and cache successful responses for 30 minutes; entity lookups cache for six hours.
 - Coalesce duplicate in-flight requests, bound the cache, and expose Apple request/cache statistics in Logs. Do not retain MusicBrainz scheduler, retry, or cooldown logic.
 - Match Apple tracks to Invidious results by title, artist, and duration with concurrency capped at two; do not use Apple preview clips as playback sources.
-- Current version: **1.1.30**.
+- Current version: **1.1.31**.
+
+
+## Library entity support (1.1.31)
+
+- Support individual album and artist library entries alongside saved tracks. Store them in `db.albums` and `db.artists`; include empty arrays in the default DB shape so older local data restores safely.
+- Album and artist detail pages must provide an add/remove library action with clear saved state.
+- Search result entity cards and the Library page must also expose add/remove actions. Library must show separate Tracks, Albums, and Artists sections.
+- Persist all entity changes using the existing localStorage save path. Keep IDs as strings and deduplicate by provider ID. Log add/remove actions.
+- Keep artist and album saved objects lightweight: provider ID, kind, title, artist/genre, artwork URL, and year where available. Never save resolved playback streams as catalog metadata.
+- Current version: **1.1.31**.
