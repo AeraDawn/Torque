@@ -114,7 +114,7 @@ This file is the persistent project brief for AI assistants and contributors. Re
 ## Current versioning convention
 
 - The version in this document, `package.json`, `server.mjs`, `README.md`, and the UI must agree.
-- Current version: **1.1.39**.
+- Current version: **1.1.40**.
 
 
 ## Piped instance discovery update (v1.1.3)
@@ -381,3 +381,11 @@ This file is the persistent project brief for AI assistants and contributors. Re
 - Repeat queue advances and wraps. Shuffle plays each queued track once before stopping (or restarting under Repeat queue). Auto DJ never cuts off a track on Repeat track.
 - Video matching requires a title match; artist and duration alone are not enough. Matching must work for non-Latin titles.
 - Current version: **1.1.39**.
+
+
+## Phone layout and search (1.1.40)
+
+- At 700px and below: brand, Settings, Logs and Clear data on top; Search, Library, Favorites, History and Playlists as bottom tabs; one-line player that expands for all other controls.
+- Search shows artists and albums as soon as Apple responds (horizontal rows on phones), then adds songs as they are matched. Never block the page on video matching.
+- Tapping a song row plays it. Other actions are in the track action sheet.
+- Current version: **1.1.40**.

@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Torque</title>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;800&display=swap" rel="stylesheet">
 <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,400,0,0&display=block" rel="stylesheet">
@@ -214,6 +214,43 @@ button.go,.tabs button.active,.log-filters button.active{background-image:linear
 :root[data-theme="frutiger"][data-variant="amoled"] .player-transport #pp{background-image:linear-gradient(145deg,#e8fbff,#61c8ed 55%,#168fc6)!important;background-color:#000!important;color:#063858!important}
 :root[data-variant="amoled"] .player-transport #pp{background-image:linear-gradient(135deg,var(--hi),var(--pop))!important;background-color:#000!important;color:#080808!important}
 
+/* Search, rows and track actions (1.1.40) */
+#searchForm{display:flex;gap:8px}#searchForm #q{flex:1;min-width:0}#searchForm .go{width:52px;flex:none}
+.row{cursor:pointer}#expand{display:none}
+:root button.player-artist-link{background:transparent!important;box-shadow:none}
+#sheet{width:min(420px,100%);border:1px solid var(--line);border-radius:18px;padding:14px;background:var(--bg);color:var(--ink)}#sheet::backdrop{background:#0009}#sheet strong,#sheet small{display:block}#sheet button{width:100%;justify-content:flex-start;margin-top:8px;min-height:46px}
+/* Phone layout (1.1.40): top bar, bottom tabs, one-line player */
+@media(max-width:700px){
+body{padding-bottom:calc(150px + env(safe-area-inset-bottom))}
+:root nav{flex-wrap:nowrap;overflow:visible;gap:6px;padding:8px 12px;backdrop-filter:none!important;background:var(--surface)}
+:root nav .brand{position:static;margin-right:auto;background:transparent}
+:root nav button.nav-icon{width:40px;height:40px;font-size:20px}
+:root nav [data-v].nav-icon:not([data-v=settings]):not([data-v=logs]){position:fixed;bottom:0;width:20%;height:calc(56px + env(safe-area-inset-bottom));padding-bottom:env(safe-area-inset-bottom);border:0;border-radius:0;background:var(--bg)!important;box-shadow:none;color:var(--mute);z-index:9}
+nav [data-v=home].nav-icon{left:0}nav [data-v=library]{left:20%}nav [data-v=favs]{left:40%}nav [data-v=history]{left:60%}nav [data-v=lists]{left:80%}
+:root nav [data-v].nav-icon[aria-current]{color:var(--hi)!important;border-top:3px solid var(--hi)}
+.home-heading .eyebrow,.home-heading h1{display:none}
+main{padding:12px}h2{margin:20px 0 8px}
+.entity-grid{display:flex;overflow-x:auto;gap:10px;scroll-snap-type:x proximity;padding-bottom:4px}
+.entity-card-wrap{flex:0 0 120px;scroll-snap-align:start}.entity-card{height:auto}
+.row [data-do=play],.row:has([data-do=more]) [data-do=enqueue],.row [data-do=lib]{display:none}
+.row .row-actions button{min-width:40px;min-height:40px}
+:root footer#player{bottom:calc(56px + env(safe-area-inset-bottom));padding:10px 10px 8px;min-height:0}
+.player-shell{grid-template-columns:minmax(0,1fr) auto;gap:8px}
+.player-track{grid-area:1/1}.player-art{width:44px;height:44px}
+.player-center{grid-area:1/2;width:auto}
+.player-transport{gap:6px}.player-transport button,#expand{min-width:40px;width:40px;height:40px}#expand{display:inline-flex}
+.player-progress{position:absolute;top:0;left:0;right:0;display:block;line-height:0}.player-progress small,.player-tools,#playerFav,#playerLib,#shuffle,#prev,#repeat{display:none}
+#player #seek{display:block;height:3px;border-radius:0;pointer-events:none}
+#player.expanded .player-track{grid-area:1/1/2/3;max-width:none}
+#player.expanded .player-center{grid-area:2/1/3/3;width:100%}
+#player.expanded .player-transport{justify-content:space-between}
+#player.expanded :is(#playerFav,#playerLib,#shuffle,#prev,#repeat){display:inline-flex}
+#player.expanded .player-progress{position:static;display:grid;line-height:normal}
+#player.expanded .player-progress small{display:block}
+#player.expanded #seek{height:6px;pointer-events:auto}
+#player.expanded .player-tools{display:flex;grid-area:3/1/4/3;justify-content:space-around;max-width:none}
+#player.expanded .player-volume input{display:none}
+}
 </style>
 </head>
 <body>
@@ -238,6 +275,7 @@ button.go,.tabs button.active,.log-filters button.active{background-image:linear
         <button id="pp" class="player-main-control" type="button" aria-label="Play" title="Play"><span class="material-symbols-rounded" aria-hidden="true">play_arrow</span></button>
         <button id="next" type="button" aria-label="Next track" title="Next track"><span class="material-symbols-rounded" aria-hidden="true">skip_next</span></button>
         <button id="repeat" class="transport-secondary" type="button" aria-label="Repeat off" title="Repeat off" aria-pressed="false"><span id="repeatIcon" class="material-symbols-rounded" aria-hidden="true">repeat</span></button>
+        <button id="expand" class="player-icon-button" type="button" aria-label="More player controls" title="More player controls" aria-expanded="false"><span class="material-symbols-rounded" aria-hidden="true">expand_less</span></button>
       </div>
       <div class="player-progress"><small id="elapsed">0:00</small><input id="seek" type="range" min="0" max="1000" value="0" aria-label="Seek through track" title="Seek" style="--played:0%"><small id="duration">0:00</small></div>
     </div>
@@ -256,6 +294,7 @@ button.go,.tabs button.active,.log-filters button.active{background-image:linear
     </div>
   </div>
 </footer>
+<dialog id="sheet" aria-label="Track actions"></dialog>
 </div>
 
 <script>
@@ -287,7 +326,7 @@ function toggleAutoNext(){prefs.autoNext=!prefs.autoNext;save();syncPlayerContro
 function toggleMute(){audio.muted=!audio.muted;syncPlayerControls();save();}
 const encode=encodeURIComponent;
 const videoIdPattern=/^[A-Za-z0-9_-]{11}$/;
-const APP_VERSION = '1.1.39';
+const APP_VERSION = '1.1.40';
 const STORAGE_KEY='torque';
 const LEGACY_STORAGE_KEY='crate';
 const blank=()=>({lib:[],favs:[],albums:[],artists:[],lists:{},recent:[],history:[]});
@@ -515,6 +554,8 @@ const entityRows=(items,group='default')=>{
     return '<article class="entity-card-wrap"><button class="entity-card" data-do="entity" data-entity-group="'+group+'" data-i="'+i+'">'+media+'<strong>'+esc(item.title)+'</strong><small>'+esc(item.artist||item.year||item.type||kind)+'</small></button><div class="entity-card-footer"><button class="entity-save" data-do="saveentity" data-kind="'+kind+'" data-id="'+esc(item.id)+'" data-title="'+esc(item.title)+'" data-artist="'+esc(item.artist||'')+'" data-art="'+esc(item.art||'')+'" data-year="'+esc(item.year||'')+'" aria-label="'+(saved?'Remove from':'Add to')+' library" title="'+(saved?'Remove from':'Add to')+' library"><span class="material-symbols-rounded" aria-hidden="true">'+(saved?'library_add_check':'library_add')+'</span></button></div></article>';
   }).join('')+'</div>';
 };
+const searchBox=s=>'<input id="q" type="search" enterkeyhint="search" autocomplete="off" aria-label="Search" placeholder="Songs, albums, artists" value="'+esc(s)+'"><button class="go" type="submit" aria-label="Search"><span class="material-symbols-rounded" aria-hidden="true">search</span></button>';
+let afterRender=null;
 const views={
   history:async()=>{
     const entries=Array.isArray(db.history)?db.history:[];
@@ -523,26 +564,35 @@ const views={
   home:async()=>{
     const me=seq;
     const s=(arg||'').trim();
-    let h='<section class="home-heading"><p class="eyebrow">YOUR MUSIC</p><h1>'+(s?'Search results':'Home')+'</h1><input id="q" placeholder="Search songs, albums, and artists…" value="'+esc(s)+'" style="width:100%"></section>';
+    let h='<section class="home-heading"><p class="eyebrow">YOUR MUSIC</p><h1>'+(s?'Search results':'Home')+'</h1><form id="searchForm" role="search">'+searchBox(s)+'</form></section>';
     if(s){
-      h+='<p class="muted">Finding music in the Apple catalog, then matching tracks to playable Invidious audio…</p>';
       const result=await apiJson('/api/music/search?'+new URLSearchParams({q:s}));
+      if(me!==seq)return '';
       const albums=result.albums||[],artists=result.artists||[],recordings=result.recordings||[];
-      const tracks=await mapMusicRecordsToTracks(recordings,Math.min(prefs.resultLimit,12));
-      if(me!==seq)return '';
-      let fallbackTracks=[];
-      if(!recordings.length&&result.errors?.includes('songs')){
-        try{fallbackTracks=await searchInvidiousTracks(s,Math.min(prefs.resultLimit,12));addLog('info','Apple catalog song search unavailable; showing direct Invidious video results as a fallback.',{query:s,resultCount:fallbackTracks.length,unavailable:result.errors})}
-        catch(error){addLog('warn','Direct Invidious fallback search failed while Apple catalog was unavailable.',{query:s,error:error?.message||String(error)})}
-      }
-      if(me!==seq)return '';
+      const limit=Math.min(prefs.resultLimit,12),songsFailed=result.errors?.includes('songs');
       if(artists.length)h+='<h2>Artists</h2>'+entityRows(artists.slice(0,prefs.resultLimit),'searchArtists');
       if(albums.length)h+='<h2>Albums</h2>'+entityRows(albums.slice(0,prefs.resultLimit),'searchAlbums');
-      if(tracks.length)h+='<h2>Songs</h2>'+rows(tracks);
-      else if(fallbackTracks.length)h+='<h2>Songs <small class="muted">· direct video results</small></h2>'+rows(fallbackTracks);
-      if(!albums.length&&!artists.length&&!tracks.length&&!fallbackTracks.length)h+='<p class="muted">No matching music or playable videos were found.</p>';
-      if(result.errors?.length)h+='<p class="muted">The Apple catalog could not load: '+esc(result.errors.join(', '))+'. '+(result.errors.includes('songs')?'Direct video results are being used for songs where available.':'Check Logs for details.')+'</p>';
-      if(recordings.length&&!tracks.length)h+='<p class="muted">Apple found tracks, but Invidious did not return confident playable matches for them.</p>';
+      if(result.errors?.length)h+='<p class="muted">The Apple catalog could not load: '+esc(result.errors.join(', '))+'.</p>';
+      if(recordings.length||songsFailed){
+        h+='<h2>Songs</h2><div id="songs"></div><p id="songStatus" class="muted" role="status">Finding playable songs…</p>';
+        // Show artists and albums at once, then add songs as they are matched.
+        afterRender=async()=>{
+          const seen=new Set();
+          const add=tracks=>{const fresh=tracks.filter(t=>!seen.has(t.id)&&seen.add(t.id));if(fresh.length)$('#songs').insertAdjacentHTML('beforeend',rows(fresh))};
+          if(recordings.length){
+            for(let k=0;k<Math.min(limit,recordings.length);k+=2){
+              const tracks=await mapMusicRecordsToTracks(recordings.slice(k,Math.min(k+2,limit)),2);
+              if(me!==seq)return;
+              add(tracks);
+            }
+          }else{
+            try{const tracks=await searchInvidiousTracks(s,limit);if(me!==seq)return;add(tracks)}
+            catch(error){addLog('warn','Direct Invidious fallback search failed.',{query:s,error:error?.message||String(error)})}
+          }
+          if(me!==seq)return;
+          $('#songStatus').textContent=seen.size?'':'No playable songs found. Check Logs, or try again.';
+        };
+      }else if(!albums.length&&!artists.length)h+='<p class="muted">No matches. Try a different spelling.</p>';
     }else{
       const recent=Array.isArray(db.recent)?db.recent:[];
       if(recent.length)h+='<div class="section-heading"><h2>Recently played</h2><span class="muted">On this device</span></div>'+rows(recent.slice(0,12));
@@ -608,7 +658,9 @@ const views={
   },
   settings:async()=>`<h1>Settings</h1><section class="settings-section"><h2>About Torque</h2><div class="setting"><span class="setting-copy"><strong>Version</strong><small>Build currently deployed from the main branch.</small></span><strong>v${APP_VERSION}</strong></div></section><section class="settings-section"><h2>Appearance</h2><label class="setting"><span class="setting-copy"><strong>Theme</strong><small>Choose the visual style.</small></span><select id="prefTheme"><option value="classic">Classic</option><option value="midnight">Midnight</option><option value="ocean">Ocean</option><option value="sunset">Sunset</option><option value="forest">Forest</option><option value="frutiger">Frutiger Aero</option></select></label><label class="setting"><span class="setting-copy"><strong>Appearance</strong><small>Each theme supports all three variants.</small></span><select id="prefVariant"><option value="light">Light</option><option value="dark">Dark</option><option value="amoled">AMOLED</option></select></label><label class="setting" id="accentSetting"><span class="setting-copy"><strong>Accent color</strong><small>Custom accent for themes that support it.</small></span><select id="prefAccent"><option value="violet">Violet</option><option value="blue">Blue</option><option value="pink">Pink</option><option value="green">Green</option><option value="orange">Orange</option></select></label><label class="setting"><span class="setting-copy"><strong>List density</strong><small>Comfortable or compact rows.</small></span><select id="prefDensity"><option value="comfortable">Comfortable</option><option value="compact">Compact</option></select></label><label class="setting"><span class="setting-copy"><strong>Motion effects</strong><small>Allow animated themes and interface transitions.</small></span><input id="prefMotion" type="checkbox"></label></section><section class="settings-section"><h2>Playback</h2><label class="setting"><span class="setting-copy"><strong>Skip creator sponsorships</strong><small>Community-submitted sponsor segments; not YouTube-served ads.</small></span><input id="settingsSponsors" type="checkbox" ${skipSponsors?'checked':''}></label><label class="setting"><span class="setting-copy"><strong>Automatically play next</strong><small>Continue through the queue.</small></span><input id="prefAutoNext" type="checkbox"></label><label class="setting"><span class="setting-copy"><strong>Repeat mode</strong><small>Off, repeat the queue, or repeat the current track.</small></span><select id="prefRepeatMode"><option value="off">Off</option><option value="all">Repeat queue</option><option value="one">Repeat track</option></select></label><label class="setting"><span class="setting-copy"><strong>Shuffle queue</strong><small>Choose a random next track.</small></span><input id="prefShuffle" type="checkbox"></label><label class="setting"><span class="setting-copy"><strong>Show track durations</strong><small>Show duration in result and library rows.</small></span><input id="prefDuration" type="checkbox"></label></section><section class="settings-section"><h2>Search</h2><label class="setting"><span class="setting-copy"><strong>Visible results</strong><small>Maximum results shown in each section.</small></span><select id="prefLimit"><option value="10">10</option><option value="20">20</option><option value="30">30</option></select></label></section><section class="settings-section"><h2>Storage</h2><label class="setting"><span class="setting-copy"><strong>Confirm before clearing</strong><small>Ask before clearing your local library.</small></span><input id="prefConfirm" type="checkbox"></label><p class="setting-note">Your library, favorites, playlists, listening history and preferences stay in this browser. Listening history keeps up to 500 playback sessions. No account required.</p><button id="resetPrefs"><span class="material-symbols-rounded" aria-hidden="true">restart_alt</span> Reset settings</button></section><section class="settings-section" id="licenses"><h2>Licenses</h2><p class="setting-note">Third-party software, fonts, metadata and media used by Torque.</p><div class="setting"><span class="setting-copy"><strong>Frutiger Aero animated water</strong><small>“Water Surface 1 — Free Footage” by VFX FOOTAGE · Creative Commons Attribution 3.0 Unported (CC BY 3.0).</small></span><a href="https://commons.wikimedia.org/wiki/File:Water_Surface_1_--FREE_FOOTAGE--.webm" target="_blank" rel="noopener">Source &amp; license</a></div><div class="setting"><span class="setting-copy"><strong>Bricolage Grotesque</strong><small>Google Fonts · SIL Open Font License 1.1.</small></span><a href="https://fonts.google.com/specimen/Bricolage+Grotesque" target="_blank" rel="noopener">Font details</a></div><div class="setting"><span class="setting-copy"><strong>Material Symbols Rounded</strong><small>Google Fonts · Apache License 2.0.</small></span><a href="https://fonts.google.com/icons" target="_blank" rel="noopener">Icon library</a></div><div class="setting"><span class="setting-copy"><strong>Apple catalog metadata</strong><small>Apple Search API metadata and artwork. Artwork links to its Apple Music listing.</small></span><a href="https://performance-partners.apple.com/search-api" target="_blank" rel="noopener">Data license</a></div><p class="setting-note">The water clip is fetched directly from Wikimedia Commons only while Frutiger Aero motion is enabled. External services and public instances retain their own terms and policies.</p></section>`
 };
-async function go(v='home',x){view=v;arg=x;const me=++seq;$('#main').innerHTML='<div class="loading-view" role="status" aria-live="polite" aria-label="Loading Torque"><div class="loading-mark" aria-hidden="true"></div><div class="loading-label">Loading…</div><div class="loading-bars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div></div>';try{shown=[];const h=await views[v]();if(me===seq){$('#main').innerHTML=h;if(v==='settings'){const values={prefTheme:prefs.theme,prefVariant:prefs.variant,prefAccent:prefs.accent,prefDensity:prefs.density,prefMotion:prefs.motion,prefAutoNext:prefs.autoNext,prefRepeatMode:prefs.repeatMode,prefShuffle:prefs.shuffle,prefDuration:prefs.showDuration,prefLimit:String(prefs.resultLimit),prefConfirm:prefs.confirmClear};for(const [id,value] of Object.entries(values)){const el=$('#'+id);if(el){if(el.type==='checkbox')el.checked=!!value;else el.value=String(value)}}}}}catch(e){
+async function go(v='home',x){view=v;arg=x;const me=++seq;$('#main').innerHTML='<div class="loading-view" role="status" aria-live="polite" aria-label="Loading Torque"><div class="loading-mark" aria-hidden="true"></div><div class="loading-label">Loading…</div><div class="loading-bars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div></div>';try{shown=[];afterRender=null;if(v==='home'&&x)$('#main').innerHTML='<form id="searchForm" role="search">'+searchBox(x)+'</form><p class="muted" role="status">Searching…</p>';const h=await views[v]();if(me===seq){$('#main').innerHTML=h;if(v==='settings'){const values={prefTheme:prefs.theme,prefVariant:prefs.variant,prefAccent:prefs.accent,prefDensity:prefs.density,prefMotion:prefs.motion,prefAutoNext:prefs.autoNext,prefRepeatMode:prefs.repeatMode,prefShuffle:prefs.shuffle,prefDuration:prefs.showDuration,prefLimit:String(prefs.resultLimit),prefConfirm:prefs.confirmClear};for(const [id,value] of Object.entries(values)){const el=$('#'+id);if(el){if(el.type==='checkbox')el.checked=!!value;else el.value=String(value)}}}
+  document.querySelectorAll('nav [data-v].nav-icon').forEach(n=>n.toggleAttribute('aria-current',n.dataset.v===view));
+  const after=afterRender;afterRender=null;if(after)await after();}}catch(e){
   if(me===seq){
     if(e?.status===503||e?.status===429){
       $('#main').innerHTML='<section class="settings-section"><p class="eyebrow">TEMPORARY CATALOG OUTAGE</p><h2>Apple catalog temporarily unavailable</h2><p class="muted">The music catalogue is busy right now. Your selection is still here; try the lookup again in a moment.</p><button class="go" data-do="retryview" type="button"><span class="material-symbols-rounded" aria-hidden="true">refresh</span> Try again</button></section>';
@@ -839,15 +891,30 @@ audio.addEventListener('play',()=>{autoDjTriggeredFor='';});
 
 
 const toggle=(key,t)=>{const i=db[key].findIndex(x=>x.id===t.id);i<0?db[key].push(t):db[key].splice(i,1);save()};
-async function more(t){
-  const c=prompt(`${t.t}\n1 Add to playlist\n2 Play next\n3 Add to end of queue`);
-  if(c==='1'){const k=prompt('Playlist name ('+(Object.keys(db.lists).join(', ')||'new')+')');if(k){if(!Object.hasOwn(db.lists,k))db.lists[k]=[];if(!db.lists[k].some(x=>x.id===t.id))db.lists[k].push(t);save()}}
-  if(c==='2'){queue.splice(qi+1,0,t);save();syncPlayerControls();addLog('info','Track queued to play next.',{track:t.t,queueLength:queue.length})}
-  if(c==='3'){queue.push(t);save();syncPlayerControls();addLog('info','Track added to end of queue.',{track:t.t,queueLength:queue.length})}
+let sheetTrack=null;
+function more(t){
+  sheetTrack=t;
+  const item=(act,icon,label)=>'<button type="button" data-sheet="'+act+'"><span class="material-symbols-rounded" aria-hidden="true">'+icon+'</span>'+label+'</button>';
+  $('#sheet').innerHTML='<strong>'+esc(t.t)+'</strong><small>'+esc(t.a)+'</small>'+item('next','playlist_play','Play next')+item('end','playlist_add','Add to queue')+item('fav','favorite',db.favs.some(x=>x.id===t.id)?'Remove from favorites':'Add to favorites')+item('lib','library_add',db.lib.some(x=>x.id===t.id)?'Remove from library':'Save to library')+item('list','queue_music','Add to playlist')+item('close','close','Close');
+  $('#sheet').showModal?.();
 }
-
+$('#sheet').onclick=async e=>{
+  const act=e.target.closest('[data-sheet]')?.dataset.sheet,t=sheetTrack;
+  if(!act&&e.target!==$('#sheet'))return;
+  $('#sheet').close?.();
+  if(!t||!act||act==='close')return;
+  if(act==='next')queue.splice(qi+1,0,t);
+  if(act==='end')queue.push(t);
+  if(act==='fav')toggle('favs',t);
+  if(act==='lib')toggle('lib',t);
+  if(act==='list'){const k=prompt('Playlist name ('+(Object.keys(db.lists).join(', ')||'new')+')');if(k){if(!Object.hasOwn(db.lists,k))db.lists[k]=[];if(!db.lists[k].some(x=>x.id===t.id))db.lists[k].push(t)}}
+  save();syncPlayerControls();
+  if(view!=='home'||!arg){const y=scrollY;await go(view,arg);scrollTo(0,y)}
+};
+$('#expand').onclick=()=>{const open=$('#player').classList.toggle('expanded');$('#expand').setAttribute('aria-expanded',String(open));$('#expand .material-symbols-rounded').textContent=open?'expand_more':'expand_less'};
+document.addEventListener('submit',e=>{if(e.target.id!=='searchForm')return;e.preventDefault();const q=$('#q');q.blur();go('home',q.value.trim())});
 document.onclick=async e=>{
-  const el=e.target.closest('[data-v],[data-do]');if(!el)return;
+  const el=e.target.closest('[data-v],[data-do]');if(!el){e.target.closest('#main .row')?.querySelector('[data-do="play"]')?.click();return}
   const {v,x,i,l}=el.dataset,a=el.dataset.do;
   if(v){return go(v,x)}
   const t=shown[i],name=j=>Object.keys(db.lists)[+j];
@@ -879,7 +946,7 @@ document.onclick=async e=>{
   if(a==='enqueue'){if(t){queue.push(t);save();syncPlayerControls();addLog('info','Track added to queue.',{track:t.t,queueLength:queue.length});}return}
   if(a==='clearqueue'){queue=activeTrack?[activeTrack]:[];qi=activeTrack?0:-1;save();syncPlayerControls();return go('queue')}
   if(a==='clearhistory'){if(!confirm('Clear all saved listening history from this device?'))return;db.history=[];save();return go('history')}
-  if(a==='more'){await more(t);if(view==='queue'||view==='lists')await go(view,arg);return}
+  if(a==='more')return more(t);
   if(a==='playlist'){const list=db.lists[name(i)];return list?.length&&play(list,0)}
   if(a==='fav')toggle('favs',t);
   if(a==='lib')toggle('lib',t);
@@ -890,7 +957,6 @@ document.onclick=async e=>{
 };
 
 document.onkeydown=e=>{
-  if(e.target.id==='q'&&e.key==='Enter'){go('home',e.target.value.trim());return}
   if(e.ctrlKey||e.metaKey||e.altKey||e.target.matches('input,textarea,select,[contenteditable="true"]'))return;
   if(e.code==='Space'&&e.target.closest('button,summary,a'))return;
   if(e.code==='Space'){e.preventDefault();togglePlay();return}
