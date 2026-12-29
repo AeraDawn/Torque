@@ -10,6 +10,28 @@ const youtube = await Innertube.create({
   cache: new UniversalCache(true, './.cache/youtubei.js')
 });
 
+function textOf(value) {
+  if (value == null) return '';
+  if (typeof value === 'string' || typeof value === 'number') return String(value);
+  if (typeof value.text === 'string') return value.text;
+  if (Array.isArray(value.runs)) return value.runs.map(run => run.text || '').join('');
+  if (Array.isArray(value)) return value.map(textOf).filter(Boolean).join(', ');
+  const rendered = value.toString?.();
+  return rendered && rendered !== '[object Object]' ? rendered : '';
+}
+function itemTitle(item) {
+  return textOf(item?.title) ||
+    textOf(item?.flex_columns?.[0]?.title) ||
+    textOf(item?.title?.runs) ||
+    textOf(item?.accessibility?.accessibility_data?.label) ||
+    textOf(item?.name) || 'Untitled';
+}
+function itemSubtitle(item) {
+  return textOf(item?.subtitle) ||
+    textOf(item?.flex_columns?.[1]?.title) ||
+    textOf(item?.subtitle?.runs) ||
+    textOf(item?.author?.name) || '';
+}
 function sendJson(res, status, body, extra = {}) {
   const payload = JSON.stringify(body);
   res.writeHead(status, {
@@ -78,9 +100,9 @@ const server = createServer(async (req, res) => {
           })).filter(item => item.id)
         : list(type === 'album' ? result.albums : result.artists).map(item => ({
             kind: type,
-            id: item.endpoint?.payload?.browseId || item.id || '',
-            title: item.title?.toString?.() || String(item.title || 'Untitled'),
-            artist: item.artists?.map(person => person.name).filter(Boolean).join(', ') || item.author?.name || item.subtitle?.toString?.() || '',
+            id: item.endpoint?.payload?.browseId || item.navigation_endpoint?.payload?.browseId || item.id || '',
+            title: itemTitle(item),
+            artist: item.artists?.map(person => person.name).filter(Boolean).join(', ') || item.author?.name || itemSubtitle(item),
             art: thumb(item), year: item.year || ''
           })).filter(item => item.id);
       return sendJson(res, 200, { items: items.slice(0, 30) });
