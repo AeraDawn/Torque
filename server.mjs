@@ -2,6 +2,9 @@ import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { Readable } from 'node:stream';
 import { Innertube, UniversalCache, YTNodes } from 'youtubei.js';
+import { Platform } from 'youtubei.js/web';
+
+Platform.shim.eval = async (data) => new Function(data.output)();
 
 const PORT = Number(process.env.PORT || 8787);
 const HOST = process.env.HOST || '0.0.0.0';
