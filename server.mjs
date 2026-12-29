@@ -35,6 +35,37 @@ function itemSubtitle(item) {
     textOf(item?.subtitle?.runs) ||
     textOf(item?.author?.name) || '';
 }
+const resolvedAudioCache = new Map();
+async function resolveAudio(videoId) {
+  const cached = resolvedAudioCache.get(videoId);
+  if (cached && cached.expiresAt > Date.now()) return cached.value;
+
+  const info = await youtube.music.getInfo(videoId);
+  const playability = info.playability_status;
+  if (playability?.status && playability.status !== 'OK') {
+    const reason = playability.reason || playability.messages?.join(' ') || playability.status;
+    throw new Error(`YouTube playback unavailable: ${reason} (${playability.status})`);
+  }
+
+  let format;
+  try {
+    format = info.chooseFormat({ type: 'audio', quality: 'best', format: 'mp4', codec: 'mp4a' });
+  } catch {
+    format = info.chooseFormat({ type: 'audio', quality: 'best' });
+  }
+  if (!format) throw new Error('YouTube returned no compatible audio format.');
+
+  const mediaUrl = await format.decipher(youtube.session.player);
+  if (!mediaUrl) throw new Error('The selected audio format could not be deciphered.');
+
+  const value = {
+    mediaUrl,
+    mimeType: format.mime_type?.split(';')[0] || 'audio/mp4',
+    bitrate: format.bitrate || null
+  };
+  resolvedAudioCache.set(videoId, { value, expiresAt: Date.now() + 4 * 60 * 1000 });
+  return value;
+}
 function sendJson(res, status, body, extra = {}) {
   const payload = JSON.stringify(body);
   res.writeHead(status, {
@@ -54,33 +85,33 @@ const server = createServer(async (req, res) => {
       return sendJson(res, 200, { ok: true });
     }
 
+    const resolveMatch = url.pathname.match(/^\/api\/resolve\/([A-Za-z0-9_-]{11})$/);
+    if (req.method === 'GET' && resolveMatch) {
+      const resolved = await resolveAudio(resolveMatch[1]);
+      return sendJson(res, 200, {
+        ok: true,
+        mimeType: resolved.mimeType,
+        bitrate: resolved.bitrate
+      });
+    }
+
     const audioMatch = url.pathname.match(/^\/api\/audio\/([A-Za-z0-9_-]{11})$/);
     if (req.method === 'GET' && audioMatch) {
-      const info = await youtube.music.getInfo(audioMatch[1]);
-      let format;
-      try {
-        format = info.chooseFormat({ type: 'audio', quality: 'best', format: 'mp4', codec: 'mp4a' });
-      } catch {
-        format = info.chooseFormat({ type: 'audio', quality: 'best', format: 'any' });
-      }
-      if (!format) return sendJson(res, 502, { error: 'No compatible audio format was returned.' });
-      // youtubei.js formats need their signature/cipher parameters deciphered
-      // against the session player before a usable media URL is available.
-      const mediaUrl = await format.decipher(youtube.session.player);
-      if (!mediaUrl) return sendJson(res, 502, { error: 'The selected audio format could not be deciphered.' });
+      const resolved = await resolveAudio(audioMatch[1]);
       const headers = {
         'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36'
       };
       if (req.headers.range) headers.Range = req.headers.range;
-      const upstream = await fetch(mediaUrl, { headers });
+
+      const upstream = await fetch(resolved.mediaUrl, { headers });
       if (!upstream.ok && upstream.status !== 206) {
-        return sendJson(res, 502, { error: 'The audio source could not be opened.' });
+        throw new Error(`Audio source returned HTTP ${upstream.status}.`);
       }
+
       const responseHeaders = {
-        'content-type': format.mime_type?.split(';')[0] || 'audio/mp4',
+        'content-type': resolved.mimeType,
         'accept-ranges': 'bytes',
-        'cache-control': 'no-store',
-        'access-control-allow-origin': '*'
+        'cache-control': 'no-store'
       };
       for (const name of ['content-length', 'content-range']) {
         const value = upstream.headers.get(name);
@@ -155,21 +186,29 @@ const server = createServer(async (req, res) => {
     const albumMatch = url.pathname.match(/^\/api\/album\/([A-Za-z0-9_-]+)$/);
     if (req.method === 'GET' && albumMatch) {
       const album = await youtube.music.getAlbum(albumMatch[1]);
-      const trackNodes = [
-        ...(album.tracks?.contents ? Array.from(album.tracks.contents) : []),
-        ...(album.contents?.getType?.(YTNodes.MusicResponsiveListItem) || [])
-      ];
+      const header = album.header || {};
+      const trackNodes = Array.from(album.contents || []);
+      const albumArt =
+        header.thumbnails?.at?.(-1)?.url ||
+        header.thumbnails?.[0]?.url ||
+        header.thumbnail?.thumbnails?.at?.(-1)?.url ||
+        header.thumbnail?.thumbnails?.[0]?.url ||
+        '';
       const tracks = trackNodes.filter(node => node.id).map(node => ({
-        kind: 'song', id: node.id, title: node.title?.toString() || 'Untitled',
-        artist: node.artists?.map(person => person.name).filter(Boolean).join(', ') || album.artist?.name || 'YouTube Music',
-        art: node.thumbnails?.at?.(-1)?.url || node.thumbnails?.[0]?.url || album.thumbnail?.at?.(-1)?.url || '',
+        kind: 'song',
+        id: node.id,
+        title: itemTitle(node),
+        artist: node.artists?.map(person => person.name).filter(Boolean).join(', ') ||
+          node.author?.name || header.author?.name || itemSubtitle(node) || 'YouTube Music',
+        art: node.thumbnails?.at?.(-1)?.url || node.thumbnails?.[0]?.url || albumArt,
         ms: (node.duration?.seconds || 0) * 1000
       }));
       return sendJson(res, 200, {
-        title: album.title?.toString?.() || String(album.title || 'Album'),
-        artist: album.artist?.name || album.artists?.map(person => person.name).join(', ') || '',
-        art: album.thumbnail?.at?.(-1)?.url || album.thumbnail?.[0]?.url || '',
-        year: album.year || '', tracks: tracks.slice(0, 100)
+        title: textOf(header.title) || itemTitle(header) || 'Album',
+        artist: header.author?.name || textOf(header.subtitle) || '',
+        art: albumArt,
+        year: header.year || '',
+        tracks
       });
     }
     if (req.method === 'GET' && (url.pathname === '/' || url.pathname === '/index.html')) {
