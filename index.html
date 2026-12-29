@@ -225,7 +225,10 @@ document.onclick=async e=>{
   const {v,x,i,l,type}=el.dataset,a=el.dataset.do;
   if(v){return go(v,x)}
   const t=shown[i],name=j=>Object.keys(db.lists)[+j];
-  if(a==='searchtype'){searchType=type;return go('home',arg)}\n  if(a==='entity'){const item=entityShown[+i];if(item?.id)return go(item.kind||'album',item.id);return}\n  if(a==='playalbum'){return play(shown,0)}\n  if(a==='play'){return play(shown,+i)}
+  if(a==='searchtype'){searchType=type;return go('home',arg)}
+  if(a==='entity'){const item=entityShown[+i];if(item?.id)return go(item.kind||'album',item.id);return}
+  if(a==='playalbum'){return play(shown,0)}
+  if(a==='play'){return play(shown,+i)}
   if(a==='more')return more(t);
   if(a==='playlist')return db.lists[name(i)]?.length&&play(db.lists[name(i)],0);
   if(a==='fav')toggle('favs',t);
