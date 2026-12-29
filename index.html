@@ -17,7 +17,7 @@ main{max-width:920px;margin:auto;padding:16px}h1{font-size:2rem;font-weight:800;
 .grow{flex:1;min-width:0}.grow div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}small,.muted{color:var(--mute)}a{color:var(--hi);cursor:pointer}
 footer{position:fixed;bottom:0;left:0;right:0;background:var(--card);border-top:2px solid var(--hi);padding:9px 12px;z-index:3;box-shadow:0 -5px 24px #0002}
 .player-line{display:flex;align-items:center;gap:10px;max-width:1050px;margin:auto}.player-art{width:44px;height:44px;object-fit:cover;border-radius:5px;background:var(--line);flex:none}.player-info{min-width:0;flex:1}.player-info strong,.player-info small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.transport{display:flex;align-items:center;gap:7px}.transport button{min-width:40px}.player-bottom{display:flex;align-items:center;gap:10px;max-width:1050px;margin:5px auto 0}.player-bottom input{flex:1;min-width:80px;padding:0;accent-color:var(--hi)}
-.tabs{display:flex;gap:7px;margin:14px 0;flex-wrap:wrap}.tabs button.active{background:var(--hi);color:#fff;border-color:var(--hi)}.entity-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(145px,1fr));gap:12px;margin-top:12px}.entity-card{border:1px solid var(--line);background:var(--card);border-radius:12px;padding:10px;text-align:left;min-width:0}.entity-card img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px;background:var(--line)}.entity-card strong,.entity-card small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:5px}.entity-card small{color:var(--mute)}#youtubePlayer{width:200px;height:200px;position:fixed;right:14px;bottom:154px;z-index:4;border-radius:12px;overflow:hidden;background:#000;box-shadow:0 8px 28px #0005;border:1px solid var(--line)}#youtubePlayer iframe{width:200px;height:200px;border:0}#player{padding:9px 12px}#player .player-line{max-width:1050px}#player .player-bottom{max-width:1050px}@media(max-width:620px){#youtubePlayer{right:10px;bottom:174px;width:200px;height:200px}#youtubePlayer iframe{width:200px;height:200px}}.brand{font-weight:800;letter-spacing:.16em;font-size:1.05rem;align-self:center;margin-right:10px;color:var(--hi)}#saveStatus{margin-left:auto;align-self:center;font-size:.85rem}
+.tabs{display:flex;gap:7px;margin:14px 0;flex-wrap:wrap}.tabs button.active{background:var(--hi);color:#fff;border-color:var(--hi)}.entity-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(145px,1fr));gap:12px;margin-top:12px}.entity-card{border:1px solid var(--line);background:var(--card);border-radius:12px;padding:10px;text-align:left;min-width:0}.entity-card img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px;background:var(--line)}.entity-card strong,.entity-card small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:5px}.entity-card small{color:var(--mute)}#player{padding:9px 12px}#player .player-line{max-width:1050px}#player .player-bottom{max-width:1050px}@media(max-width:620px){}.brand{font-weight:800;letter-spacing:.16em;font-size:1.05rem;align-self:center;margin-right:10px;color:var(--hi)}#saveStatus{margin-left:auto;align-self:center;font-size:.85rem}
 @media(max-width:620px){body{padding-bottom:158px}.player-line{flex-wrap:wrap}.player-info{min-width:calc(100% - 70px)}.transport{margin-left:auto}.player-bottom{margin-top:8px}nav{padding:9px}}
 </style>
 </head>
@@ -29,7 +29,7 @@ footer{position:fixed;bottom:0;left:0;right:0;background:var(--card);border-top:
   </nav>
   <main id="main"></main>
   <footer id="player">
-    <div id="youtubePlayer" aria-label="YouTube video player"></div><div class="player-line">
+    <audio id="audioPlayer" preload="metadata"></audio><div class="player-line">
       <img id="playerArt" class="player-art" alt="">
       <div class="player-info"><strong id="now">Pick a YouTube track to start</strong><small id="artist">YouTube Music</small></div>
       <div class="transport"><button id="prev" aria-label="Previous">|◀</button><button id="pp" class="go" aria-label="Play or pause">▶</button><button id="next" aria-label="Next">▶|</button></div>
@@ -37,7 +37,7 @@ footer{position:fixed;bottom:0;left:0;right:0;background:var(--card);border-top:
     <div class="player-bottom"><small id="elapsed">0:00</small><input id="seek" type="range" min="0" max="1000" value="0" aria-label="Seek"><small id="duration">0:00</small><label class="muted">Advance <select id="fade"><option>3</option><option selected>8</option><option>12</option></select>s</label><button id="dj">Auto DJ off</button></div>
   </footer>
 </div>
-<script src="https://www.youtube.com/iframe_api"></script>
+
 <script>
 'use strict';
 const $=s=>document.querySelector(s);
@@ -77,27 +77,14 @@ const save=()=>{
     const status=$('#saveStatus');if(status)status.textContent='Storage full — remove items';
   }
 };
-let ytPlayer=null,ytReady=false,playerReadyResolve;
-let skipSponsors=true,sponsorVideoId=null,sponsorSegments=[],skippedSponsorSegments=new Set(),sponsorFetchToken=0;
-const playerReady=new Promise(resolve=>{playerReadyResolve=resolve});
-window.onYouTubeIframeAPIReady=()=>{
-  ytPlayer=new YT.Player('youtubePlayer',{
-    width:'200',height:'200',
-    playerVars:{playsinline:1,controls:0,rel:0,iv_load_policy:3},
-    events:{
-      onReady:()=>{ytReady=true;playerReadyResolve()},
-      onStateChange:event=>{
-        if(event.data===YT.PlayerState.ENDED)step(1);
-        if(event.data===YT.PlayerState.PLAYING)$('#pp').textContent='Ⅱ';
-        if(event.data===YT.PlayerState.PAUSED||event.data===YT.PlayerState.ENDED)$('#pp').textContent='▶';
-      },
-      onError:event=>{
-        $('#now').textContent='YouTube could not play this video (error '+event.data+'). Try another result.';
-        $('#pp').textContent='▶';
-      }
-    }
-  });
-};
+const audio=$('#audioPlayer');
+audio.addEventListener('ended',()=>step(1));
+audio.addEventListener('play',()=>$('#pp').textContent='Ⅱ');
+audio.addEventListener('pause',()=>$('#pp').textContent='▶');
+audio.addEventListener('error',()=>{
+  if(activeTrack)$('#now').textContent='Could not load audio for this track. Try another result.';
+  $('#pp').textContent='▶';
+});
 function makeTrack(item){
   const id=item.id||'';
   return {id,t:item.title||'Untitled',a:(item.artist||item.author||'YouTube Music').replace(/ - Topic$/,''),art:item.art||'',g:'',ms:Number(item.ms)||0};
@@ -148,7 +135,7 @@ const views={
   favs:async()=>`<h1>Favorites</h1>${rows(db.favs)}`,
   queue:async()=>`<h1>Queue</h1>${rows(queue.slice(Math.max(0,qi+1)))}`,
   lists:async()=>`<h1>Playlists</h1><button data-do="newlist" class="go">New playlist</button>`+Object.keys(db.lists).map((k,j)=>`<h2>${esc(k)} <button data-do="playlist" data-i="${j}">Play</button> <button data-do="dellist" data-i="${j}">Delete</button></h2>${rows(db.lists[k],`<button data-do="drop" data-i="#" data-l="${j}" aria-label="Remove">✕</button>`)}`).join(''),
-  settings:async()=>`<h1>Settings</h1><h2>Playback</h2><label class="row"><span class="grow"><strong>Skip creator sponsorships</strong><br><small>Community-submitted creator sponsorship and self-promotion timestamps.</small></span><input id="settingsSponsors" type="checkbox" ${skipSponsors?'checked':''}></label><p class="muted">This does not block YouTube-served ads.</p><label class="row"><span class="grow"><strong>Auto DJ</strong><br><small>Find related tracks when the queue runs out.</small></span><input id="settingsDj" type="checkbox" ${dj?'checked':''}></label><h2>Player</h2><p class="muted">Torque's transport, seek bar, and queue control the embedded YouTube player. The video viewport remains visible at YouTube's required minimum size.</p><h2>Storage</h2><p class="muted">Your library, favorites, playlists, and queue are stored locally in this browser.</p>`
+  settings:async()=>`<h1>Settings</h1><h2>Playback</h2><label class="row"><span class="grow"><strong>Skip creator sponsorships</strong><br><small>Community-submitted creator sponsorship and self-promotion timestamps.</small></span><input id="settingsSponsors" type="checkbox" ${skipSponsors?'checked':''}></label><p class="muted">This does not block YouTube-served ads.</p><label class="row"><span class="grow"><strong>Auto DJ</strong><br><small>Find related tracks when the queue runs out.</small></span><input id="settingsDj" type="checkbox" ${dj?'checked':''}></label><h2>Player</h2><p class="muted">Torque uses its own browser audio element and custom transport controls. Playback streams are requested through the Torque server.</p><h2>Storage</h2><p class="muted">Your library, favorites, playlists, and queue are stored locally in this browser.</p>`
 };
 async function go(v='home',x){view=v;arg=x;const me=++seq;$('#main').innerHTML='<p class="muted">Loading…</p>';try{shown=[];const h=await views[v]();if(me===seq)$('#main').innerHTML=h}catch(e){if(me===seq)$('#main').textContent=e.message}}
 
@@ -165,8 +152,7 @@ async function searchCatalog(query,type='song'){
 async function searchYouTube(query){return (await searchCatalog(query,'song')).map(makeTrack).filter(t=>videoIdPattern.test(t.id));}
 
 function updateProgress(){
-  if(!ytReady||!ytPlayer)return;
-  const d=ytPlayer.getDuration()||0,c=ytPlayer.getCurrentTime()||0;
+  const d=Number.isFinite(audio.duration)?audio.duration:0,c=audio.currentTime||0;
   $('#elapsed').textContent=time(c);$('#duration').textContent=time(d);$('#seek').value=d?Math.round(c/d*1000):0;
 }
 async function loadSponsorSegments(t){
@@ -190,14 +176,18 @@ async function start(t){
   if(busy||!t||!videoIdPattern.test(t.id))return;
   busy=true;
   try{
-    await playerReady;
     activeTrack=t;
     loadSponsorSegments(t);
-    $('#now').textContent=t.t;$('#artist').textContent=t.a;$('#playerArt').src=t.art||'';$('#pp').textContent='Ⅱ';
-    ytPlayer.loadVideoById(t.id);
+    $('#now').textContent=t.t;$('#artist').textContent=t.a;$('#playerArt').src=t.art||'';
+    $('#pp').textContent='Ⅱ';
+    audio.src='/api/audio/'+encodeURIComponent(t.id);
+    audio.load();
+    await audio.play();
     updateProgress();
-  }catch(e){$('#now').textContent=e.message||'Unable to start this YouTube video.';$('#pp').textContent='▶'}
-  finally{busy=false}
+  }catch(e){
+    $('#now').textContent=e?.message||'Unable to start audio. Try again.';
+    $('#pp').textContent='▶';
+  }finally{busy=false}
 }
 function play(list,i){queue=[...list];qi=i;save();start(queue[i]);}
 async function relatedTracks(t){
@@ -211,15 +201,14 @@ async function step(dir){
   const i=qi+dir;if(i<0||!queue[i])return;qi=i;save();await start(queue[i]);
 }
 setInterval(()=>{
-  if(!ytReady||!ytPlayer)return;
   updateProgress();
-  if(skipSponsors&&activeTrack&&sponsorVideoId===activeTrack.id&&ytPlayer.getPlayerState()===YT.PlayerState.PLAYING){
-    const current=ytPlayer.getCurrentTime()||0;
+  if(skipSponsors&&activeTrack&&sponsorVideoId===activeTrack.id&&!audio.paused){
+    const current=audio.currentTime||0;
     const hit=sponsorSegments.find(segment=>{const id=segment.UUID||segment.uuid||segment.segment.join(':');return current>=segment.segment[0]-0.15&&current<segment.segment[1]&&!skippedSponsorSegments.has(id)});
-    if(hit){const id=hit.UUID||hit.uuid||hit.segment.join(':');skippedSponsorSegments.add(id);ytPlayer.seekTo(hit.segment[1]+0.05,true);return;}
+    if(hit){const id=hit.UUID||hit.uuid||hit.segment.join(':');skippedSponsorSegments.add(id);audio.currentTime=hit.segment[1]+0.05;return;}
   }
-  if(!dj||busy||ytPlayer.getPlayerState()!==YT.PlayerState.PLAYING)return;
-  const left=(ytPlayer.getDuration()||0)-(ytPlayer.getCurrentTime()||0);
+  if(!dj||busy||audio.paused||!Number.isFinite(audio.duration))return;
+  const left=audio.duration-audio.currentTime;
   if(left>0&&left<+$('#fade').value)step(1);
 },500);
 
@@ -248,9 +237,9 @@ document.onclick=async e=>{
 };
 
 document.onkeydown=e=>{if(e.target.id==='q'&&e.key==='Enter')go('home',e.target.value.trim())};
-$('#clearData').onclick=()=>{if(!confirm('Clear this browser’s Torque library, favorites, playlists, and queue?'))return;localStorage.removeItem(STORAGE_KEY);localStorage.removeItem(LEGACY_STORAGE_KEY);db=blank();queue=[];qi=-1;dj=false;if(ytReady)ytPlayer.stopVideo();activeTrack=null;$('#dj').textContent='Auto DJ off';$('#dj').classList.remove('on');$('#now').textContent='Pick a YouTube track to start';$('#artist').textContent='YouTube player';$('#playerArt').removeAttribute('src');save();go('home')};
+$('#clearData').onclick=()=>{if(!confirm('Clear this browser’s Torque library, favorites, playlists, and queue?'))return;localStorage.removeItem(STORAGE_KEY);localStorage.removeItem(LEGACY_STORAGE_KEY);db=blank();queue=[];qi=-1;dj=false;audio.pause();audio.removeAttribute('src');audio.load();activeTrack=null;$('#dj').textContent='Auto DJ off';$('#dj').classList.remove('on');$('#now').textContent='Pick a YouTube track to start';$('#artist').textContent='YouTube player';$('#playerArt').removeAttribute('src');save();go('home')};
 $('#next').onclick=()=>step(1);$('#prev').onclick=()=>step(-1);
-$('#pp').onclick=()=>{if(!activeTrack||!ytReady)return;const state=ytPlayer.getPlayerState();if(state===YT.PlayerState.PLAYING)ytPlayer.pauseVideo();else ytPlayer.playVideo()};
+$('#pp').onclick=()=>{if(!activeTrack)return;if(audio.paused)audio.play().catch(e=>$('#now').textContent=e.message);else audio.pause()};
 $('#dj').onclick=e=>{dj=!dj;e.target.textContent='Auto DJ '+(dj?'on':'off');e.target.classList.toggle('on',dj);save()};
 $('#fade').onchange=save;
 document.addEventListener('change',e=>{
@@ -261,7 +250,7 @@ document.addEventListener('change',e=>{
     else if(activeTrack)loadSponsorSegments(activeTrack);
   }
 });
-$('#seek').onchange=e=>{if(ytReady){const d=ytPlayer.getDuration()||0;if(d)ytPlayer.seekTo((+e.target.value/1000)*d,true)}};
+$('#seek').onchange=e=>{const d=audio.duration||0;if(d)audio.currentTime=(+e.target.value/1000)*d};
 restore();
 $('#dj').textContent='Auto DJ '+(dj?'on':'off');$('#dj').classList.toggle('on',dj);
 go('home');
