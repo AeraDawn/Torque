@@ -114,7 +114,7 @@ This file is the persistent project brief for AI assistants and contributors. Re
 ## Current versioning convention
 
 - The version in this document, `package.json`, `server.mjs`, `README.md`, and the UI must agree.
-- Current version: **1.1.34**.
+- Current version: **1.1.35**.
 
 
 ## Piped instance discovery update (v1.1.3)
@@ -340,3 +340,11 @@ This file is the persistent project brief for AI assistants and contributors. Re
 - Apple catalog artist entries do not include profile photos. Artist detail pages may use a separate Wikipedia page-image lookup with a bounded in-memory cache and a graceful person-icon fallback. Keep lookups time-bounded and log failures without breaking the page.
 - When saving an artist from its detail page, persist the resolved artwork URL with the artist metadata.
 - Current version: **1.1.34**.
+
+
+## Button alignment (v1.1.35)
+
+- All buttons use a consistent inline-flex layout with centered alignment for their icon and label, consistent spacing, and centered text.
+- Icon-only controls must center their icon in the hit area. Button-like cards such as `.entity-card` are an intentional layout exception: stack their artwork and text vertically, with labels centered; keep the separate save action centered within its own control.
+- When adding new button variants or responsive overrides, preserve the global alignment contract unless a clearly documented component-specific layout is required.
+- Current version: **1.1.35**.
