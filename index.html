@@ -49,7 +49,7 @@ const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const encode=encodeURIComponent;
 const videoIdPattern=/^[A-Za-z0-9_-]{11}$/;
-const APP_VERSION='1.1.5';
+const APP_VERSION='1.1.6';
 const STORAGE_KEY='torque';
 const LEGACY_STORAGE_KEY='crate';
 const blank=()=>({lib:[],favs:[],lists:{}});
@@ -261,12 +261,59 @@ function browserSearchItem(item,type){
   }
   return {kind:type,id,title:item.name||item.title||'Untitled',artist:item.description||item.uploaderName||'',art,year:item.videos?String(item.videos)+' videos':''};
 }
+const INVIDIOUS_BROWSER_INSTANCES=[
+  'https://inv.nadeko.net',
+  'https://invidious.nerdvpn.de',
+  'https://yt.chocolatemoo53.com',
+  'https://invidious.tiekoetter.com'
+];
+let preferredInvidious='';
+async function invidiousBrowserJson(path){
+  const ordered=[preferredInvidious,...INVIDIOUS_BROWSER_INSTANCES].filter((value,index,array)=>value&&array.indexOf(value)===index);
+  const failures=[];
+  for(const base of ordered){
+    try{
+      const response=await fetch(base+path,{method:'GET',mode:'cors',credentials:'omit',cache:'no-store',headers:{'Accept':'application/json'},signal:AbortSignal.timeout(6500)});
+      if(!response.ok){failures.push(base+' HTTP '+response.status);continue;}
+      const data=await response.json();
+      if(data&&typeof data==='object'&&!Array.isArray(data)&&data.error)throw Error(data.error);
+      preferredInvidious=base;
+      return {data,instance:base};
+    }catch(error){failures.push(base+' '+(error?.name==='TypeError'?'CORS/network failure':error?.message||'request failed'));}
+  }
+  addLog('warn','Invidious browser fallback could not reach an instance.',{path,failures});
+  throw Error('No Invidious instance could be reached directly from this browser.');
+}
+function invidiousSearchItem(item){
+  if(item?.type!=='video'||!videoIdPattern.test(item.videoId||''))return null;
+  return {kind:'video',id:item.videoId,title:item.title||'Untitled',artist:item.author||'YouTube',art:thumbnailUrl(item.videoThumbnails||''),ms:Math.max(0,Number(item.lengthSeconds)||0)*1000};
+}
 async function searchCatalog(query,type='song'){
-  const filters={song:'music_songs',video:'videos',album:'music_albums',artist:'music_artists'};
-  const filter=filters[type];
-  if(!filter)throw Error('Unsupported search type.');
-  const {data}=await pipedBrowserJson('/search?'+new URLSearchParams({q:query,filter}));
-  return (Array.isArray(data.items)?data.items:[]).map(item=>browserSearchItem(item,type)).filter(Boolean);
+  if(type==='album'||type==='artist'){
+    const filters={album:'music_albums',artist:'music_artists'};
+    const {data}=await pipedBrowserJson('/search?'+new URLSearchParams({q:query,filter:filters[type]}));
+    return (Array.isArray(data.items)?data.items:[]).map(item=>browserSearchItem(item,type)).filter(Boolean);
+  }
+  try{
+    const {data}=await invidiousBrowserJson('/api/v1/search?'+new URLSearchParams({q:query,type:'video',region:'US'}));
+    return (Array.isArray(data)?data:[]).map(invidiousSearchItem).filter(Boolean);
+  }catch(invidiousError){
+    addLog('warn','Invidious search failed; trying Piped.',{error:invidiousError.message});
+    const {data}=await pipedBrowserJson('/search?'+new URLSearchParams({q:query,filter:type==='video'?'videos':'music_songs'}));
+    return (Array.isArray(data.items)?data.items:[]).map(item=>browserSearchItem(item,type)).filter(Boolean);
+  }
+}
+async function resolveInvidiousAudio(videoId){
+  const {data,instance}=await invidiousBrowserJson('/api/v1/videos/'+encodeURIComponent(videoId)+'?local=true');
+  const formats=Array.isArray(data.adaptiveFormats)?data.adaptiveFormats:[];
+  const playable=formats.filter(format=>format?.url&&/^audio\\//i.test(format.type||''));
+  playable.sort((left,right)=>{
+    const rank=format=>/audio\\/mp4/i.test(format.type||'')||/mp4/i.test(format.container||'')?1:0;
+    return rank(right)-rank(left)||(Number(right.bitrate)||0)-(Number(left.bitrate)||0);
+  });
+  const format=playable[0];
+  if(!format)throw Error('Invidious returned no audio-only adaptive format.');
+  return {url:format.url,mimeType:format.type||'audio/webm',instance,provider:'Invidious'};
 }
 async function searchYouTube(query){return (await searchCatalog(query,'song')).map(makeTrack).filter(t=>videoIdPattern.test(t.id));}
 
@@ -307,17 +354,24 @@ async function start(t){
     audio.pause();
     audio.removeAttribute('src');
     audio.load();
-    const {data:streamData,instance}=await pipedBrowserJson('/streams/'+encodeURIComponent(t.id));
-    const streams=Array.isArray(streamData.audioStreams)?streamData.audioStreams:[];
-    const playable=streams.filter(stream=>stream?.url&&!stream.videoOnly&&/^audio\//i.test(stream.mimeType||'')&&/^https:\/\/\//i.test(stream.url));
-    playable.sort((left,right)=>{
-      const rank=stream=>/audio\/mp4/i.test(stream.mimeType||'')||/m4a/i.test(stream.format||'')||/mp4a/i.test(stream.codec||'')?1:0;
-      return rank(right)-rank(left)||(Number(right.bitrate)||0)-(Number(left.bitrate)||0);
-    });
-    const stream=playable[0];
-    if(!stream)throw Error('Piped returned no HTTPS audio-only stream.');
-    addLog('info','Resolved audio directly in browser.',{instance,mimeType:stream.mimeType||'',bitrate:stream.bitrate||null});
-    audio.src=stream.url;
+    let resolved;
+    try{
+      resolved=await resolveInvidiousAudio(t.id);
+    }catch(invidiousError){
+      addLog('warn','Invidious stream resolution failed; trying Piped.',{videoId:t.id,error:invidiousError.message});
+      const {data:streamData,instance}=await pipedBrowserJson('/streams/'+encodeURIComponent(t.id));
+      const streams=Array.isArray(streamData.audioStreams)?streamData.audioStreams:[];
+      const playable=streams.filter(stream=>stream?.url&&!stream.videoOnly&&/^audio\\//i.test(stream.mimeType||'')&&/^https:\/\//i.test(stream.url));
+      playable.sort((left,right)=>{
+        const rank=stream=>/audio\\/mp4/i.test(stream.mimeType||'')||/m4a/i.test(stream.format||'')||/mp4a/i.test(stream.codec||'')?1:0;
+        return rank(right)-rank(left)||(Number(right.bitrate)||0)-(Number(left.bitrate)||0);
+      });
+      const stream=playable[0];
+      if(!stream)throw Error('Piped returned no HTTPS audio-only stream.');
+      resolved={url:stream.url,mimeType:stream.mimeType||'audio/mp4',instance,provider:'Piped',bitrate:stream.bitrate||null};
+    }
+    addLog('info','Resolved audio directly in browser.',{provider:resolved.provider,instance:resolved.instance,mimeType:resolved.mimeType,bitrate:resolved.bitrate||null});
+    audio.src=resolved.url;
     audio.load();
     await audio.play();
     updateProgress();

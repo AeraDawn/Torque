@@ -96,7 +96,7 @@ This file is the persistent project brief for AI assistants and contributors. Re
 ## Current versioning convention
 
 - The version in this document, `package.json`, and the UI must agree.
-- Current version: **1.1.5**.
+- Current version: **1.1.6**.
 
 
 ## Piped instance discovery update (v1.1.3)
@@ -121,3 +121,13 @@ This file is the persistent project brief for AI assistants and contributors. Re
 - No cookies, login, browser fingerprint spoofing, background polling, or additional dependencies.
 
 - v1.1.5: corrected escaped regular-expression literals in the browser-side audio MIME type and HTTPS URL validation. Keep the script syntax-checked after future frontend edits.
+
+
+## Browser API fallback update (v1.1.6)
+
+- Piped remains available as a fallback, but ordinary song/video search and audio stream resolution now try the official Invidious public-instance list first from the user's browser.
+- Invidious API search uses `/api/v1/search?type=video`; stream resolution uses `/api/v1/videos/:id?local=true` and selects an audio-only adaptive format.
+- `local=true` makes Invidious return instance-proxied stream URLs, so audio bytes still go from the user's browser to the selected Invidious instance, not through Torque/Render.
+- The four Invidious candidates are drawn from the current official Invidious documentation. Public availability, CORS configuration, video resolution, and stream proxying can still vary by instance.
+- Album/artist catalog search remains Piped-only; Invidious fallback covers ordinary song/video search.
+- All provider requests are user-triggered; no polling or parallel instance scans were added.
