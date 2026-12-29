@@ -23,11 +23,13 @@ This file is the persistent project brief for AI assistants and contributors. Re
 - Keep all user-facing third-party attribution and license references together in the final Settings → Licenses section.
 - Theme palette behavior should follow Riptide's preset model: themes own their colors, brightness is a separate choice, and optional custom accent pairs are only available for themes that support them.
 
-### MusicBrainz resilience
-- Serialize MusicBrainz calls to no more than one request per 1.1 seconds and honor `Retry-After` without layering unnecessary exponential waits on top.
-- Search entities sequentially; after repeated `search`/`global` 503 responses, briefly pause further MusicBrainz text searches instead of issuing redundant endpoint requests.
-- If MusicBrainz recording search is unavailable, use a direct Invidious video-search fallback for songs while clearly labeling that it is not canonical MusicBrainz metadata.
-- Never claim upstream 503s are fixed by client-side retries; preserve diagnostics and partial-result behavior.
+### Apple catalog integration
+- Apple Search API is the structured catalog provider for artists, albums, and tracks. Invidious remains a separate discovery/playback provider.
+- Use Apple Search API search entities (album, musicArtist, song) and lookup endpoints for artist/album details. Keep Apple IDs as numeric strings; do not treat them as MusicBrainz UUIDs.
+- Cache successful search results for 30 minutes and entity lookups for six hours in a bounded in-memory cache. Coalesce concurrent identical requests. Do not poll or perform background refreshes.
+- Preserve partial search results if one Apple entity search fails. Use direct Invidious song search only as an explicitly labeled fallback when Apple song search fails.
+- Match Apple track title, artist, and duration to Invidious results. Keep only confident matches and cap matching concurrency at two.
+- Diagnostics must report Apple catalog requests/cache hits/cache entries and Invidious browser search/playback; remove MusicBrainz-specific retry, cooldown, and diagnostic code.
 
 ## Product requirements
 
@@ -111,8 +113,8 @@ This file is the persistent project brief for AI assistants and contributors. Re
 
 ## Current versioning convention
 
-- The version in this document, `package.json`, and the UI must agree.
-- Current version: **1.1.21**.
+- The version in this document, `package.json`, `server.mjs`, `README.md`, and the UI must agree.
+- Current version: **1.1.29**.
 
 
 ## Piped instance discovery update (v1.1.3)
@@ -202,10 +204,10 @@ This file is the persistent project brief for AI assistants and contributors. Re
 
 ## Catalog/search architecture decision (v1.1.14)
 
-- Canonical music metadata must come from MusicBrainz, not Piped or YouTube snippets. Search results are split into release groups (albums), artists, and recordings (songs).
+- Structured music metadata comes from Apple's Search API, not YouTube snippets. Search results are split into albums, artists, and songs.
 - Invidious is the only video discovery and audio stream provider. Torque separately searches Invidious for each MusicBrainz recording, ranks candidates using title/artist/duration, and binds a playable video ID to canonical metadata. Never silently fall back to Piped.
-- Album and artist detail pages use MusicBrainz lookup endpoints and then map album tracks/artist recordings through Invidious.
-- MusicBrainz API calls must use a meaningful versioned User-Agent and a shared scheduler spacing upstream requests at least 1100ms apart. Cache search and entity results in memory.
+- Album and artist detail pages use Apple Search API lookup endpoints and then map album tracks/artist recordings through Invidious.
+- Apple Search API responses are cached in memory (30 minutes for search, six hours for entities) with bounded size and coalesced identical requests. Avoid polling or unnecessary API calls.
 - The Home page shows local recently played tracks, favorites, and library items when no query is active. Track history is stored in localStorage and bounded to 12 items.
 - The Queue button belongs in the fixed bottom player, not top navigation.
 - Keep searches user-triggered, limit Invidious lookups to concurrency 2, and do not add polling or unnecessary Render workload.
@@ -296,4 +298,14 @@ This file is the persistent project brief for AI assistants and contributors. Re
 - Keep the player Add to library button immediately beside the favorite button in the player track area.
 - It toggles the current track in `db.lib` using the existing `toggle('lib', activeTrack)` helper, persists via the existing save path, and updates icon, pressed state, accessible label, and tooltip in `syncPlayerControls()`.
 - Disable the control when there is no active track. Log add/remove actions.
-- Current version: **1.1.28**.
+- Current version: **1.1.29**.
+
+
+## Apple catalog migration (1.1.29)
+
+- Replace MusicBrainz entirely with the Apple Search API for catalog search and artist/album lookups.
+- Apple Search API supplies metadata/artwork and Apple Music store destination links; Invidious remains responsible only for playable video discovery and audio stream resolution.
+- Keep all Apple API calls user-triggered. Search three entity types (album, musicArtist, song) in parallel, preserve partial results, and cache successful responses for 30 minutes; entity lookups cache for six hours.
+- Coalesce duplicate in-flight requests, bound the cache, and expose Apple request/cache statistics in Logs. Do not retain MusicBrainz scheduler, retry, or cooldown logic.
+- Match Apple tracks to Invidious results by title, artist, and duration with concurrency capped at two; do not use Apple preview clips as playback sources.
+- Current version: **1.1.29**.

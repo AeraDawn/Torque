@@ -1,24 +1,18 @@
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
-
 const PORT = Number(process.env.PORT || 8787);
 const HOST = process.env.HOST || '0.0.0.0';
-const APP_VERSION = '1.1.28';
+const APP_VERSION = '1.1.29';
 const HTML_PATH = new URL('./index.html', import.meta.url);
-const MUSICBRAINZ_BASE = 'https://musicbrainz.org/ws/2/';
-const MUSICBRAINZ_USER_AGENT = `Torque/${APP_VERSION} (https://github.com/AeraDawn/Torque)`;
+const APPLE_SEARCH_BASE = 'https://itunes.apple.com/';
 const startedAt = Date.now();
 const diagnosticLogs = [];
-const musicBrainzCache = new Map();
-const MUSICBRAINZ_CACHE_MAX = 400;
-const MUSICBRAINZ_SEARCH_TTL = 30 * 60 * 1000;
-const MUSICBRAINZ_ENTITY_TTL = 6 * 60 * 60 * 1000;
-let musicBrainzQueue = Promise.resolve();
-let musicBrainzNextAllowedAt = 0;
-let musicBrainzRequestCount = 0;
-let musicBrainzCacheHits = 0;
-let musicBrainzSearchCooldownUntil = 0;
-
+const appleCache = new Map();
+const APPLE_CACHE_MAX = 300;
+const APPLE_SEARCH_TTL = 30 * 60 * 1000;
+const APPLE_ENTITY_TTL = 6 * 60 * 60 * 1000;
+let appleRequestCount = 0;
+let appleCacheHits = 0;
 function logEvent(level, message, details = {}) {
   const entry = { time: new Date().toISOString(), level, message: String(message).slice(0, 500), appVersion: APP_VERSION, source: 'SERVER', details };
   diagnosticLogs.push(entry);
@@ -28,199 +22,112 @@ function logEvent(level, message, details = {}) {
 }
 function sendJson(res, status, body, extra = {}) {
   const payload = JSON.stringify(body);
-  res.writeHead(status, {
-    'content-type': 'application/json; charset=utf-8', 'content-length': Buffer.byteLength(payload),
-    'cache-control': 'no-store', 'x-content-type-options': 'nosniff', ...extra
-  });
+  res.writeHead(status, { 'content-type': 'application/json; charset=utf-8', 'content-length': Buffer.byteLength(payload), 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', ...extra });
   res.end(payload);
 }
-const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
-function trimCache() {
-  if (musicBrainzCache.size <= MUSICBRAINZ_CACHE_MAX) return;
-  const excess = musicBrainzCache.size - MUSICBRAINZ_CACHE_MAX;
-  for (const key of [...musicBrainzCache.keys()].slice(0, excess)) musicBrainzCache.delete(key);
-}
-function retryAfterMilliseconds(response) {
-  const header = response.headers.get('retry-after');
-  if (!header) return 0;
-  const seconds = Number(header);
-  if (Number.isFinite(seconds) && header.trim() !== '') return Math.max(0, seconds * 1000);
-  const date = Date.parse(header);
-  return Number.isFinite(date) ? Math.max(0, date - Date.now()) : 0;
-}
-async function musicBrainzFetch(url) {
-  const task = musicBrainzQueue.then(async () => {
-    const started = Date.now(), path = new URL(url).pathname, maxAttempts = 3;
-    const isTextSearch = path.endsWith('/release-group/') || path.endsWith('/artist/') || path.endsWith('/recording/');
-    if(isTextSearch&&Date.now()<musicBrainzSearchCooldownUntil){const error=new Error('MusicBrainz search is cooling down after upstream rate limiting.');error.status=503;error.rateLimitZone='cooldown';logEvent('warn','Skipping MusicBrainz text search during the upstream cooldown.',{path,cooldownMs:musicBrainzSearchCooldownUntil-Date.now()});throw error;}
-    for (let attempt = 0; attempt < maxAttempts; attempt++) {
-      const delay = Math.max(0, musicBrainzNextAllowedAt - Date.now());
-      if (delay) await wait(delay);
-      musicBrainzNextAllowedAt = Date.now() + 1100;
-      musicBrainzRequestCount++;
-      let response;
-      try {
-        response = await fetch(url, { headers: { 'Accept': 'application/json', 'User-Agent': MUSICBRAINZ_USER_AGENT }, signal: AbortSignal.timeout(15000) });
-      } catch (cause) {
-        if (attempt < maxAttempts - 1) {
-          const retryInMs = Math.min(10000, 1500 * (2 ** attempt));
-          logEvent('warn', 'MusicBrainz network request failed; retrying with backoff.', { path, attempt: attempt + 1, maxAttempts, retryInMs, error: cause?.message || String(cause) });
-          await wait(retryInMs); continue;
-        }
-        const error = new Error('MusicBrainz network request failed: ' + (cause?.message || String(cause)));
-        error.cause = cause;
-        logEvent('warn', 'MusicBrainz network request exhausted retries.', { path, durationMs: Date.now() - started, attempts: attempt + 1, error: cause?.message || String(cause) });
-        throw error;
-      }
-      if (response.ok) {
-        const payload = await response.json();
-        logEvent('info', 'MusicBrainz request completed.', { path, durationMs: Date.now() - started, attempts: attempt + 1, resultCount: Number(payload.count) || undefined });
-        return payload;
-      }
-      const status = response.status;
-      if ((status === 503 || status === 429) && attempt < maxAttempts - 1) {
-        const retryAfterMs = retryAfterMilliseconds(response);
-        const retryInMs = Math.min(30000, Math.max(1100, retryAfterMs || 1100));
-        logEvent('warn', 'MusicBrainz is temporarily rate-limited or busy; retrying.', { status, path, attempt: attempt + 1, maxAttempts, retryAfter: response.headers.get('retry-after') || null, rateLimitZone: response.headers.get('x-ratelimit-zone') || null, retryInMs });
-        await wait(retryInMs); continue;
-      }
-      const rateLimitZone=response.headers.get('x-ratelimit-zone')||null;
-      const error = new Error('MusicBrainz returned HTTP ' + status); error.status = status; error.rateLimitZone=rateLimitZone;
-      if(isTextSearch&&(status===503||status===429)&&['search','global'].includes(rateLimitZone)){musicBrainzSearchCooldownUntil=Date.now()+20000;logEvent('warn','MusicBrainz text search paused briefly after repeated upstream throttling.',{path,rateLimitZone,cooldownMs:20000});}
-      logEvent(status === 503 || status === 429 ? 'warn' : 'error', 'MusicBrainz request failed.', { status, path, durationMs: Date.now() - started, attempts: attempt + 1, rateLimitZone, retryAfter: response.headers.get('retry-after') || null });
+function trimCache() { while (appleCache.size > APPLE_CACHE_MAX) appleCache.delete(appleCache.keys().next().value); }
+async function appleJson(path, params = {}, ttl = APPLE_ENTITY_TTL) {
+  const url = APPLE_SEARCH_BASE + path + '?' + new URLSearchParams(params);
+  const cached = appleCache.get(url);
+  if (cached && cached.expiresAt > Date.now()) { appleCacheHits++; return cached.value || cached.promise; }
+  const promise = (async () => {
+    appleRequestCount++;
+    const started = Date.now();
+    try {
+      const response = await fetch(url, { headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(12000) });
+      if (!response.ok) { const error = new Error('Apple Search API returned HTTP ' + response.status); error.status = response.status; throw error; }
+      const payload = await response.json();
+      if (!payload || !Array.isArray(payload.results)) throw new Error('Apple Search API returned an unexpected response.');
+      appleCache.set(url, { value: payload, expiresAt: Date.now() + ttl }); trimCache();
+      logEvent('info', 'Apple catalog request completed.', { endpoint: path, durationMs: Date.now() - started, resultCount: Number(payload.resultCount) || 0 });
+      return payload;
+    } catch (error) {
+      appleCache.delete(url);
+      logEvent('warn', 'Apple catalog request failed.', { endpoint: path, durationMs: Date.now() - started, status: error.status || null, error: error.message || String(error) });
       throw error;
     }
-    throw new Error('MusicBrainz request failed after temporary retries.');
+  })();
+  appleCache.set(url, { promise, expiresAt: Date.now() + ttl });
+  try { return await promise; } catch (error) { appleCache.delete(url); throw error; }
+}
+function artwork(item, size = '600x600bb') {
+  const url = item?.artworkUrl100 || item?.artworkUrl60 || '';
+  return url ? url.replace(/\d+x\d+bb/, size) : '';
+}
+function normalizeAlbum(item) {
+  if (!item?.collectionId) return null;
+  return { id: String(item.collectionId), kind: 'album', title: item.collectionName || 'Untitled album', artist: item.artistName || 'Unknown artist', year: String(item.releaseDate || '').slice(0, 4), type: item.collectionType || 'Album', art: artwork(item), storeUrl: item.collectionViewUrl || '', artistId: item.artistId ? String(item.artistId) : '' };
+}
+function normalizeArtist(item) {
+  if (!item?.artistId) return null;
+  return { id: String(item.artistId), kind: 'artist', title: item.artistName || 'Unknown artist', artist: item.primaryGenreName || 'Artist', type: item.primaryGenreName || '', area: '', country: '', disambiguation: '', art: '', storeUrl: item.artistLinkUrl || '' };
+}
+function normalizeTrack(item) {
+  if (!item?.trackId || !item?.trackName) return null;
+  return { id: String(item.trackId), title: item.trackName, artist: item.artistName || 'Unknown artist', ms: Number(item.trackTimeMillis) || 0, art: artwork(item), album: item.collectionName || '', albumId: item.collectionId ? String(item.collectionId) : '', artistId: item.artistId ? String(item.artistId) : '', storeUrl: item.trackViewUrl || '' };
+}
+function uniqueById(items) { const seen = new Set(); return items.filter(item => item && !seen.has(item.id) && seen.add(item.id)); }
+async function searchApple(query) {
+  const common = { term: query, country: 'US', limit: '15' };
+  const requests = [['albums', { ...common, entity: 'album' }], ['artists', { ...common, entity: 'musicArtist' }], ['songs', { ...common, entity: 'song' }]];
+  const settled = await Promise.allSettled(requests.map(([, params]) => appleJson('search', params, APPLE_SEARCH_TTL)));
+  const result = { albums: [], artists: [], recordings: [], errors: [] };
+  settled.forEach((entry, index) => {
+    const name = requests[index][0];
+    if (entry.status === 'rejected') { result.errors.push(name); return; }
+    const items = entry.value.results || [];
+    if (name === 'albums') result.albums = uniqueById(items.map(normalizeAlbum)).slice(0, 15);
+    if (name === 'artists') result.artists = uniqueById(items.map(normalizeArtist)).slice(0, 15);
+    if (name === 'songs') result.recordings = uniqueById(items.map(normalizeTrack)).slice(0, 15);
   });
-  musicBrainzQueue = task.catch(() => {});
-  return task;
+  if (result.errors.length) logEvent('warn', 'Apple catalog search returned partial results.', { query, unavailable: result.errors });
+  return result;
 }
-async function musicBrainzJson(path, params = {}, ttl = MUSICBRAINZ_ENTITY_TTL) {
-  const query = new URLSearchParams({ fmt: 'json', ...params });
-  const url = MUSICBRAINZ_BASE + path.replace(/^\/+/, '') + '?' + query;
-  const cached = musicBrainzCache.get(url);
-  if (cached && cached.expiresAt > Date.now()) { musicBrainzCacheHits++; return cached.value; }
-  try {
-    const value = await musicBrainzFetch(url);
-    musicBrainzCache.set(url, { value, expiresAt: Date.now() + ttl });
-    trimCache(); return value;
-  } catch (error) {
-    if (cached?.value) {
-      musicBrainzCacheHits++;
-      logEvent('warn', 'MusicBrainz is unavailable; serving an expired cached response.', { path: new URL(url).pathname, status: error.status || null, cachedAgeMs: Math.max(0, Date.now() - (cached.expiresAt - ttl)) });
-      return cached.value;
-    }
-    throw error;
-  }
+function validAppleId(value) { return /^\d{1,20}$/.test(value || ''); }
+async function getAlbum(id) {
+  const payload = await appleJson('lookup', { id, entity: 'song', country: 'US', limit: '200' });
+  const album = payload.results.find(item => item.wrapperType === 'collection') || payload.results[0] || {};
+  const tracks = payload.results.filter(item => item.wrapperType === 'track').map(normalizeTrack).filter(Boolean);
+  return { id, title: album.collectionName || album.trackName || 'Unknown album', artist: album.artistName || tracks[0]?.artist || 'Unknown artist', year: String(album.releaseDate || '').slice(0, 4), art: artwork(album), storeUrl: album.collectionViewUrl || '', tracks };
 }
-function artistCredit(credit) {
-  if (!Array.isArray(credit)) return '';
-  return credit.map(part => typeof part === 'string' ? part : String(part?.name || part?.artist?.name || '') + String(part?.joinphrase || '')).join('').trim();
-}
-function coverArt(id) { return id ? 'https://coverartarchive.org/release-group/' + encodeURIComponent(id) + '/front-250' : ''; }
-function normalizeAlbum(group) {
-  if (!group?.id) return null;
-  return { id: group.id, kind: 'album', title: group.title || 'Untitled release', artist: artistCredit(group['artist-credit']), year: group['first-release-date'] || '', type: group['primary-type'] || '', art: coverArt(group.id), score: Number(group.score) || 0 };
-}
-function normalizeArtist(artist) {
-  if (!artist?.id) return null;
-  return { id: artist.id, kind: 'artist', title: artist.name || 'Unknown artist', artist: artist.disambiguation || artist.type || 'Artist', type: artist.type || '', area: artist['begin-area']?.name || artist.area?.name || '', country: artist.country || '', disambiguation: artist.disambiguation || '', score: Number(artist.score) || 0, art: '' };
-}
-function normalizeRecording(recording) {
-  if (!recording?.id) return null;
-  return { id: recording.id, title: recording.title || 'Untitled recording', artist: artistCredit(recording['artist-credit']), ms: Number(recording.length) || 0, score: Number(recording.score) || 0, art: '' };
-}
-function validMbid(value) { return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value || ''); }
-async function searchMusic(query) {
-  const params = { query, dismax: 'true', limit: '15' };
-  const errors = [], results = { groups: null, artists: null, recordings: null };
-  if(Date.now()<musicBrainzSearchCooldownUntil){
-    errors.push('albums','artists','songs');
-    logEvent('warn','MusicBrainz text search skipped because its upstream cooldown is active.',{query,cooldownMs:musicBrainzSearchCooldownUntil-Date.now()});
-    return {albums:[],artists:[],recordings:[],errors};
-  }
-  const endpoints=[['albums','groups','release-group/','release-groups'],['artists','artists','artist/','artists'],['songs','recordings','recording/','recordings']];
-  for(const [errorName,key,path] of endpoints){
-    try{results[key]=await musicBrainzJson(path,params,MUSICBRAINZ_SEARCH_TTL)}
-    catch(error){
-      errors.push(errorName);
-      if(error.rateLimitZone==='search'||error.rateLimitZone==='global'||error.rateLimitZone==='cooldown'||Date.now()<musicBrainzSearchCooldownUntil){
-        const index=endpoints.findIndex(item=>item[0]===errorName);
-        for(const [remainingName] of endpoints.slice(index+1))errors.push(remainingName);
-        break;
-      }
-    }
-  }
-  const groups=results.groups?.['release-groups']||[],artists=results.artists?.artists||[],recordings=results.recordings?.recordings||[];
-  if(errors.length)logEvent('warn','MusicBrainz search returned partial results.',{query,unavailable:errors,searchCooldownMs:Math.max(0,musicBrainzSearchCooldownUntil-Date.now())});
-  return {albums:groups.map(normalizeAlbum).filter(Boolean),artists:artists.map(normalizeArtist).filter(Boolean),recordings:recordings.map(normalizeRecording).filter(Boolean),errors};
-}
-async function getAlbum(mbid) {
-  const group = await musicBrainzJson('release-group/' + mbid, { inc: 'releases' });
-  const releases = Array.isArray(group.releases) ? group.releases : [];
-  const release = releases.find(item => String(item.status || '').toLowerCase() === 'official') || releases[0];
-  if (!release?.id) return { id: group.id, title: group.title || 'Unknown album', artist: artistCredit(group['artist-credit']), year: group['first-release-date'] || '', art: coverArt(group.id), tracks: [] };
-  const releaseData = await musicBrainzJson('release/' + release.id, { inc: 'recordings' });
-  const tracks = (releaseData.media || []).flatMap(medium => (medium.tracks || []).map(track => {
-    const recording = track.recording || {};
-    return { id: recording.id || track.id || '', title: recording.title || track.title || 'Untitled track', artist: artistCredit(recording['artist-credit']) || artistCredit(track['artist-credit']) || artistCredit(group['artist-credit']), ms: Number(recording.length || track.length) || 0, art: coverArt(group.id) };
-  })).filter(track => track.id);
-  return { id: group.id, title: group.title || releaseData.title || 'Unknown album', artist: artistCredit(group['artist-credit']) || artistCredit(releaseData['artist-credit']), year: group['first-release-date'] || releaseData.date || '', art: coverArt(group.id), tracks };
-}
-async function getArtist(mbid) {
-  const artist = await musicBrainzJson('artist/' + mbid, { inc: 'release-groups+recordings' });
-  return {
-    id: artist.id, title: artist.name || 'Unknown artist', type: artist.type || '',
-    area: artist['begin-area']?.name || artist.area?.name || '', country: artist.country || '',
-    disambiguation: artist.disambiguation || '',
-    albums: (artist['release-groups'] || []).map(normalizeAlbum).filter(Boolean),
-    recordings: (artist.recordings || []).map(normalizeRecording).filter(Boolean)
-  };
+async function getArtist(id) {
+  const payload = await appleJson('lookup', { id, entity: 'song', country: 'US', limit: '50' });
+  const artist = payload.results.find(item => item.wrapperType === 'artist') || payload.results[0] || {};
+  const recordings = uniqueById(payload.results.filter(item => item.wrapperType === 'track').map(normalizeTrack)).slice(0, 30);
+  const albums = uniqueById(recordings.map(track => {
+    const item = payload.results.find(result => String(result.collectionId || '') === track.albumId);
+    return item ? normalizeAlbum(item) : (track.albumId ? { id: track.albumId, kind: 'album', title: track.album, artist: track.artist, art: track.art, year: '', storeUrl: '' } : null);
+  })).slice(0, 30);
+  return { id, title: artist.artistName || artist.name || 'Unknown artist', type: artist.primaryGenreName || '', area: '', country: '', disambiguation: '', storeUrl: artist.artistLinkUrl || '', albums, recordings };
 }
 const server = createServer(async (req, res) => {
   try {
     const url = new URL(req.url, 'http://' + (req.headers.host || HOST + ':' + PORT));
-    if (req.method === 'GET' && url.pathname === '/api/health') {
-      return sendJson(res, 200, { ok: true, provider: 'MusicBrainz metadata + Invidious search/playback', uptimeSeconds: Math.floor((Date.now() - startedAt) / 1000) });
-    }
-    if (req.method === 'GET' && url.pathname === '/api/diagnostics') {
-      return sendJson(res, 200, {
-        ok: true, uptimeSeconds: Math.floor((Date.now() - startedAt) / 1000),
-        provider: 'MusicBrainz metadata + Invidious search/playback',
-        musicBrainz: { requests: musicBrainzRequestCount, cacheHits: musicBrainzCacheHits, cacheEntries: musicBrainzCache.size, nextRequestInMs: Math.max(0, musicBrainzNextAllowedAt - Date.now()), searchCooldownMs: Math.max(0, musicBrainzSearchCooldownUntil - Date.now()) },
-        logs: diagnosticLogs.slice(-150)
-      });
-    }
+    if (req.method === 'GET' && url.pathname === '/api/health') return sendJson(res, 200, { ok: true, provider: 'Apple Search API catalog + Invidious audio discovery/playback', uptimeSeconds: Math.floor((Date.now() - startedAt) / 1000) });
+    if (req.method === 'GET' && url.pathname === '/api/diagnostics') return sendJson(res, 200, { ok: true, uptimeSeconds: Math.floor((Date.now() - startedAt) / 1000), provider: 'Apple Search API catalog + Invidious audio discovery/playback', appleCatalog: { requests: appleRequestCount, cacheHits: appleCacheHits, cacheEntries: appleCache.size }, logs: diagnosticLogs.slice(-150) });
     if (req.method === 'GET' && url.pathname === '/api/music/search') {
       const query = (url.searchParams.get('q') || '').trim();
       if (!query) return sendJson(res, 200, { albums: [], artists: [], recordings: [], errors: [] });
       if (query.length > 160) return sendJson(res, 400, { error: 'Search query is too long.' });
-      return sendJson(res, 200, await searchMusic(query), { 'cache-control': 'public, max-age=30' });
+      return sendJson(res, 200, await searchApple(query), { 'cache-control': 'public, max-age=60' });
     }
-    const albumMatch = url.pathname.match(/^\/api\/music\/album\/([0-9a-f-]{36})$/i);
-    if (req.method === 'GET' && albumMatch) {
-      if (!validMbid(albumMatch[1])) return sendJson(res, 400, { error: 'Invalid MusicBrainz album ID.' });
-      return sendJson(res, 200, await getAlbum(albumMatch[1]), { 'cache-control': 'public, max-age=300' });
-    }
-    const artistMatch = url.pathname.match(/^\/api\/music\/artist\/([0-9a-f-]{36})$/i);
-    if (req.method === 'GET' && artistMatch) {
-      if (!validMbid(artistMatch[1])) return sendJson(res, 400, { error: 'Invalid MusicBrainz artist ID.' });
-      return sendJson(res, 200, await getArtist(artistMatch[1]), { 'cache-control': 'public, max-age=300' });
-    }
+    const albumMatch = url.pathname.match(/^\/api\/music\/album\/(\d{1,20})$/);
+    if (req.method === 'GET' && albumMatch) return sendJson(res, 200, await getAlbum(albumMatch[1]), { 'cache-control': 'public, max-age=300' });
+    const artistMatch = url.pathname.match(/^\/api\/music\/artist\/(\d{1,20})$/);
+    if (req.method === 'GET' && artistMatch) return sendJson(res, 200, await getArtist(artistMatch[1]), { 'cache-control': 'public, max-age=300' });
     if (req.method === 'GET' && (url.pathname === '/' || url.pathname === '/index.html')) {
       const html = await readFile(HTML_PATH);
       res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'content-length': Buffer.byteLength(html), 'cache-control': 'public, max-age=60', 'x-content-type-options': 'nosniff' });
-      res.end(html);
-      return;
+      res.end(html); return;
     }
     return sendJson(res, 404, { error: 'Not found' });
   } catch (error) {
     logEvent('error', 'Request failed.', { path: req.url?.split('?')[0], status: error?.status || null, error: error?.message || String(error) });
-    if (!res.headersSent) sendJson(res, error?.status === 503 || error?.status === 429 ? error.status : 502, { error: error?.message || 'Music metadata request failed.' });
+    if (!res.headersSent) sendJson(res, error?.status === 429 ? 429 : 502, { error: error?.message || 'Apple catalog request failed.' });
     else res.destroy();
   }
 });
 server.listen(PORT, HOST, () => {
   console.log(`Torque v${APP_VERSION} is running at http://${HOST}:${PORT}`);
-  console.log('Metadata: MusicBrainz. Video discovery and audio playback: Invidious.');
+  console.log('Catalog: Apple Search API. Video discovery and audio playback: Invidious.');
 });
