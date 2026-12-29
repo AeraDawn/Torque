@@ -3,7 +3,7 @@ import { readFile } from 'node:fs/promises';
 
 const PORT = Number(process.env.PORT || 8787);
 const HOST = process.env.HOST || '0.0.0.0';
-const APP_VERSION = '1.1.27';
+const APP_VERSION = '1.1.28';
 const HTML_PATH = new URL('./index.html', import.meta.url);
 const MUSICBRAINZ_BASE = 'https://musicbrainz.org/ws/2/';
 const MUSICBRAINZ_USER_AGENT = `Torque/${APP_VERSION} (https://github.com/AeraDawn/Torque)`;

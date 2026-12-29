@@ -1,6 +1,6 @@
 # Torque
 
-**Current version: 1.1.27** (shown in Settings → About Torque).
+**Current version: 1.1.28** (shown in Settings → About Torque).
 
 Torque is a browser-based YouTube Music discovery interface with song, album, and artist search; artist and album pages; a custom HTML audio player; library, favorites, playlists, queue, and Auto DJ.
 
@@ -179,6 +179,6 @@ Invidious is now the first browser-side provider for ordinary song/video search 
 - Existing saved Dark, Light, and System theme preferences migrate to Classic with the corresponding appearance; other existing theme selections retain their theme and default to Dark.
 
 
-## Player library shortcut (1.1.27)
+## Player library shortcut (1.1.28)
 
 The player now has an Add to library control beside the favorite control. It toggles the current track in the local library, updates its icon and accessible label to reflect saved state, and writes an event to diagnostics. The control is disabled when no track is loaded.

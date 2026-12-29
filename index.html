@@ -204,6 +204,17 @@ button.go,.tabs button.active,.log-filters button.active{background-image:linear
 :root[data-variant="amoled"] .player-transport #pp{background-image:linear-gradient(135deg,var(--hi),var(--pop));background-color:#000;color:#080808}
 
 
+
+/* Keep Frutiger's legacy glass controls from flattening the new gradient treatment. */
+:root[data-theme="frutiger"][data-variant="light"] button:not(.player-icon-button):not(.player-transport button):not(.brand-home),
+:root[data-theme="frutiger"][data-variant="dark"] button:not(.player-icon-button):not(.player-transport button):not(.brand-home){background-image:linear-gradient(145deg,rgba(255,255,255,.9),rgba(178,231,250,.72) 48%,rgba(91,185,222,.48))!important;background-color:var(--card);color:#073d65;border-color:rgba(255,255,255,.82)}
+:root[data-theme="frutiger"][data-variant="dark"] button.go,
+:root[data-theme="frutiger"][data-variant="dark"] .tabs button.active,
+:root[data-theme="frutiger"][data-variant="dark"] .log-filters button.active{background-image:linear-gradient(135deg,#e8fbff,#73d2f2 48%,#1598ce)!important;color:#063858}
+:root[data-theme="frutiger"][data-variant="dark"] .player-transport #pp,
+:root[data-theme="frutiger"][data-variant="amoled"] .player-transport #pp{background-image:linear-gradient(145deg,#e8fbff,#61c8ed 55%,#168fc6)!important;background-color:#000!important;color:#063858!important}
+:root[data-variant="amoled"] .player-transport #pp{background-image:linear-gradient(135deg,var(--hi),var(--pop))!important;background-color:#000!important;color:#080808!important}
+
 </style>
 </head>
 <body>
@@ -278,7 +289,7 @@ function toggleAutoNext(){prefs.autoNext=!prefs.autoNext;save();syncPlayerContro
 function toggleMute(){audio.muted=!audio.muted;syncPlayerControls();save();}
 const encode=encodeURIComponent;
 const videoIdPattern=/^[A-Za-z0-9_-]{11}$/;
-const APP_VERSION='1.1.27';
+const APP_VERSION='1.1.28';
 const STORAGE_KEY='torque';
 const LEGACY_STORAGE_KEY='crate';
 const blank=()=>({lib:[],favs:[],lists:{},recent:[],history:[]});
