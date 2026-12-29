@@ -32,7 +32,12 @@ const server = createServer(async (req, res) => {
     const audioMatch = url.pathname.match(/^\/api\/audio\/([A-Za-z0-9_-]{11})$/);
     if (req.method === 'GET' && audioMatch) {
       const info = await youtube.music.getInfo(audioMatch[1]);
-      const format = info.chooseFormat({ type: 'audio', quality: 'best', format: 'any' });
+      let format;
+      try {
+        format = info.chooseFormat({ type: 'audio', quality: 'best', format: 'mp4', codec: 'mp4a' });
+      } catch {
+        format = info.chooseFormat({ type: 'audio', quality: 'best', format: 'any' });
+      }
       if (!format?.url) return sendJson(res, 502, { error: 'No compatible audio stream was returned.' });
       const headers = {};
       if (req.headers.range) headers.Range = req.headers.range;
@@ -52,7 +57,7 @@ const server = createServer(async (req, res) => {
       }
       res.writeHead(upstream.status, responseHeaders);
       if (!upstream.body) return res.end();
-      Readable.fromWeb(upstream.body).pipe(res);
+      Readable.fromWeb(upstream.body).on('error', () => res.destroy()).pipe(res);
       return;
     }
 
