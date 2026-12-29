@@ -19,12 +19,22 @@ function browserLikeHeaders(extra = {}) {
 const HOST = process.env.HOST || '0.0.0.0';
 const HTML_PATH = new URL('./index.html', import.meta.url);
 const DEFAULT_INSTANCES = [
-  'https://piapi.ggtyler.dev',
-  'https://pipedapi.ducks.party',
-  'https://api.piped.private.coffee',
   'https://pipedapi.kavin.rocks',
+  'https://pipedapi-libre.kavin.rocks',
+  'https://pipedapi.nosebs.ru',
   'https://pipedapi.leptons.xyz',
-  'https://pipedapi.nosebs.ru'
+  'https://piped-api.privacy.com.de',
+  'https://pipedapi.adminforge.de',
+  'https://api.piped.yt',
+  'https://pipedapi.drgns.space',
+  'https://piapi.ggtyler.dev',
+  'https://pipedapi.owo.si',
+  'https://pipedapi.ducks.party',
+  'https://piped-api.codespace.cz',
+  'https://pipedapi.reallyaweso.me',
+  'https://api.piped.private.coffee',
+  'https://pipedapi.darkness.services',
+  'https://pipedapi.orangenet.cc'
 ];
 const INSTANCE_DIRECTORY = 'https://piped-instances.kavin.rocks/';
 const configuredInstances = (process.env.PIPED_API_URL || '')
