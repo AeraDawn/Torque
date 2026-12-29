@@ -112,7 +112,11 @@ audio.addEventListener('ended',()=>step(1));
 audio.addEventListener('play',()=>$('#pp').textContent='Ⅱ');
 audio.addEventListener('pause',()=>$('#pp').textContent='▶');
 audio.addEventListener('error',()=>{
-  if(activeTrack)$('#now').textContent='Could not load audio for this track. Try another result.';
+  if(activeTrack){
+    const code=audio.error?.code;
+    const detail=code===3?'The browser could not decode this audio format.':code===4?'The server returned an unsupported audio format or an invalid stream.':'The audio stream was interrupted.';
+    $('#now').textContent=detail;
+  }
   $('#pp').textContent='▶';
 });
 function makeTrack(item){
@@ -208,14 +212,22 @@ async function start(t){
   try{
     activeTrack=t;
     loadSponsorSegments(t);
-    $('#now').textContent=t.t;$('#artist').textContent=t.a;$('#playerArt').src=t.art||'';
+    $('#now').textContent='Resolving audio…';
+    $('#artist').textContent=t.a;
+    $('#playerArt').src=t.art||'';
     $('#pp').textContent='Ⅱ';
+
+    // Resolve first so server-side YouTube errors are shown as readable
+    // messages instead of the browser's generic "no supported source" text.
+    await apiJson('/api/resolve/'+encodeURIComponent(t.id));
+    $('#now').textContent=t.t;
+    audio.pause();
     audio.src='/api/audio/'+encodeURIComponent(t.id);
     audio.load();
     await audio.play();
     updateProgress();
   }catch(e){
-    $('#now').textContent=e?.message||'Unable to start audio. Try again.';
+    $('#now').textContent=e?.message||'Unable to start audio. Try another result.';
     $('#pp').textContent='▶';
   }finally{busy=false}
 }
