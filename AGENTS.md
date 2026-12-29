@@ -1,0 +1,99 @@
+# AI instructions for Torque
+
+This file is the persistent project brief for AI assistants and contributors. Read it before changing the app. Keep it updated when the owner makes new decisions or requirements.
+
+## Project identity and workflow
+
+- Repository: https://github.com/AeraDawn/Torque
+- Main branch: `main`
+- Product name: **Torque** (do not rename it).
+- Torque is a browser-based music player. The user expects code changes to be made directly in this repository when GitHub access is available, not just described.
+- After every push/commit that changes the app, increment the patch version in `package.json`, update the visible app version in `index.html`, update this document/README when relevant, and tell the user the new version number in the response.
+- Use semantic versioning. For routine fixes/features, increment patch (e.g. 1.1.1 → 1.1.2); increment minor/major only for meaningful feature/API or breaking changes.
+- Keep all files in a coherent single commit where possible so one deployment corresponds to one version.
+- Never claim a change was pushed, deployed, tested, or fixed unless the relevant tool/test confirms it. A GitHub commit does not prove Render has deployed it or that playback works.
+- Before editing, fetch the current files from `main`; do not rely on stale copies from prior turns. Inspect existing architecture and preserve working features.
+- After edits, run syntax checks/tests when available and inspect the resulting diff/content. State clearly what was and was not verified.
+
+## Product requirements
+
+### Platform and interface
+- Browser-only app; users should not need to install a native app or run local commands.
+- Responsive desktop and mobile browser layouts.
+- Polished, attractive interface with configurable settings.
+- Show the current app version in Settings → About Torque. Keep it synchronized with `package.json`.
+- Include a Logs/Diagnostics view with useful browser and server errors, timestamps, source labels, and a copy-logs action.
+- Keep logs bounded in memory; do not introduce persistent high-volume logging without a clear need.
+
+### Search and playback
+- Search songs and ordinary YouTube videos, as well as albums and artists where supported.
+- Search results may include videos, but do not display video playback.
+- Do not embed or show a YouTube video player. The user wants Torque's own player/control panel and album-art display.
+- Torque's own controls should operate playback: play/pause, previous/next, progress/seek, volume, queue, and related existing controls.
+- Current architecture uses Torque's own HTML audio element and custom player UI. Piped is used as an upstream source of stream metadata/URLs. Do not represent this as a hidden Piped player; it is Torque's player using upstream audio streams.
+- Keep audio-only playback. Never add a visible video element/player.
+- Do not add login, cookies, account authentication, or require users to sign into YouTube.
+- Be candid that unofficial Piped instances/YouTube delivery can fail, be rate-limited, region-restricted, or block Render egress.
+
+### SponsorBlock
+- Include a setting to toggle skipping community-submitted creator sponsorship/self-promotion segments (SponsorBlock-style).
+- Clearly distinguish creator-sponsor segment skipping from YouTube-served ads. Do not promise to remove platform-served ads.
+
+### Piped upstream and network behavior
+- Piped instances are unreliable and may be down, return 403/5xx, or reject requests from Render.
+- Browser-like HTTP headers may be used consistently for upstream requests, but do not claim this changes Render's IP address, TLS fingerprint, or hosting identity. Do not implement deceptive or brittle fingerprint spoofing.
+- Header changes alone cannot solve IP-based blocks, provider restrictions, or offline instances.
+- Prefer dynamic instance discovery, modest timeouts, bounded failover, and real response validation over hardcoded assumptions.
+- Validate that stream resolution returns a genuine audio stream. Never pass an upstream JSON/HTML error response to the browser audio element as if it were audio.
+- Distinguish Piped API failure from audio-host failure and browser codec/decode errors in diagnostics.
+- Health checks should not be expensive. A health endpoint should remain cheap and should not trigger multiple redundant upstream refreshes.
+- Avoid repeated probes and unnecessary automatic diagnostics. Cache search and stream-resolution results with bounded TTL/size.
+- Avoid background polling, cron jobs, repeated instance sweeps, or excessive requests.
+- If instance testing is added, prefer explicit user-triggered testing in Logs/Diagnostics and cap concurrency/timeouts.
+- Do not add heavyweight dependencies unless clearly necessary.
+
+### Render resource constraints
+- Minimize Render usage/compute/network consumption.
+- No frequent health polling or always-on background work.
+- Cache where appropriate, keep logs and caches bounded, avoid duplicate requests, and use sequential failover where practical.
+- Be transparent that Render free services may sleep and cold-start.
+
+## Current architecture notes
+
+- Node.js server, ESM, Node >=20.
+- `server.mjs` serves `index.html` and provides API routes for search, stream resolution, audio proxying, and diagnostics.
+- `index.html` contains the browser UI, local library/favorites/playlists/settings, custom HTML audio player, and browser-side SponsorBlock integration.
+- Browser storage uses localStorage; library data is local to the browser profile.
+- No external runtime dependencies are currently declared in `package.json`.
+- Piped public instance directory is used for discovery with fallback instances.
+- Render deploys from the GitHub main branch.
+
+## Change discipline
+
+1. Read this file and inspect the relevant current source.
+2. Make the smallest robust change that satisfies the request.
+3. Preserve mobile support, settings, logs, storage compatibility, and the custom audio player.
+4. Update version in both `package.json` and `index.html` for every app-changing commit/push.
+5. Update this file when the owner adds or changes a lasting requirement.
+6. Update README if user-facing behavior, setup, architecture, or version info changes.
+7. Run available syntax checks and tests; inspect the final result.
+8. Report the exact version and commit SHA, and distinguish committed from deployed/tested.
+
+## Owner's explicit ongoing requests
+
+- Keep the product named Torque.
+- Make direct repository edits when possible.
+- Make the UI mobile-friendly.
+- Include a Settings area with useful customization.
+- Include a Logs button/page to make troubleshooting faster.
+- Minimize Render usage and unnecessary API calls.
+- Search both music and ordinary YouTube videos, but play audio only and never show a video.
+- Use Torque's own controls and album-art presentation.
+- Provide a toggle for creator-sponsorship segment skipping.
+- Show the app version in Settings and tell the owner the new version number after every push.
+- Maintain this AI instructions document as the canonical project brief and keep it current.
+
+## Current versioning convention
+
+- The version in this document, `package.json`, and the UI must agree.
+- Current version: **1.1.1**.
