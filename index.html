@@ -24,20 +24,20 @@ footer{position:fixed;bottom:0;left:0;right:0;background:var(--card);border-top:
 <body>
 <div id="app">
   <nav>
-    <strong class="brand">TORQUE</strong><button data-v="home">Search</button><button data-v="library">Library</button><button data-v="favs">Favorites</button><button data-v="lists">Playlists</button><button data-v="queue">Queue</button>
+    <strong class="brand">TORQUE</strong><button data-v="home">Search</button><button data-v="library">Library</button><button data-v="favs">Favorites</button><button data-v="lists">Playlists</button><button data-v="queue">Queue</button><button data-v="settings">Settings</button>
     <span id="saveStatus">Saved on this device</span><button id="clearData" title="Clear this browser's Torque data">Clear data</button>
   </nav>
   <main id="main"></main>
   <footer id="player">
-    <div class="player-line">
+    <div id="youtubePlayer" style="width:200px;height:200px;flex:none;background:#000;border-radius:8px;overflow:hidden"></div><div class="player-line">
       <img id="playerArt" class="player-art" alt="">
       <div class="player-info"><strong id="now">Pick a YouTube track to start</strong><small id="artist">Audio-only playback</small></div>
       <div class="transport"><button id="prev" aria-label="Previous">|◀</button><button id="pp" class="go" aria-label="Play or pause">▶</button><button id="next" aria-label="Next">▶|</button></div>
     </div>
-    <div class="player-bottom"><small id="elapsed">0:00</small><input id="seek" type="range" min="0" max="1000" value="0" aria-label="Seek"><small id="duration">0:00</small><label class="muted">Fade <select id="fade"><option>3</option><option selected>8</option><option>12</option></select>s</label><button id="dj">Auto DJ off</button></div>
+    <div class="player-bottom"><small id="elapsed">0:00</small><input id="seek" type="range" min="0" max="1000" value="0" aria-label="Seek"><small id="duration">0:00</small><label class="muted">Advance <select id="fade"><option>3</option><option selected>8</option><option>12</option></select>s</label><button id="dj">Auto DJ off</button></div>
   </footer>
 </div>
-<audio id="audioA" preload="none"></audio><audio id="audioB" preload="none"></audio>
+<script src="https://www.youtube.com/iframe_api"></script>
 <script>
 'use strict';
 const $=s=>document.querySelector(s);
@@ -76,9 +76,26 @@ const save=()=>{
     const status=$('#saveStatus');if(status)status.textContent='Storage full — remove items';
   }
 };
-const P=[$('#audioA'),$('#audioB')];
-P.forEach((a,d)=>{a.volume=d===0?1:0;a.addEventListener('ended',()=>{if(d===live&&!fading)step(1)});a.addEventListener('timeupdate',()=>{if(d===live)updateProgress()});a.addEventListener('loadedmetadata',()=>{if(d===live)updateProgress()});a.addEventListener('error',()=>{if(d===live&&activeTrack)$('#now').textContent='Unable to stream this track. Try Next.'})});
-
+let ytPlayer=null,ytReady=false,playerReadyResolve;
+const playerReady=new Promise(resolve=>{playerReadyResolve=resolve});
+window.onYouTubeIframeAPIReady=()=>{
+  ytPlayer=new YT.Player('youtubePlayer',{
+    width:'200',height:'200',
+    playerVars:{playsinline:1,controls:1,rel:0},
+    events:{
+      onReady:()=>{ytReady=true;playerReadyResolve()},
+      onStateChange:event=>{
+        if(event.data===YT.PlayerState.ENDED)step(1);
+        if(event.data===YT.PlayerState.PLAYING)$('#pp').textContent='Ⅱ';
+        if(event.data===YT.PlayerState.PAUSED||event.data===YT.PlayerState.ENDED)$('#pp').textContent='▶';
+      },
+      onError:event=>{
+        $('#now').textContent='YouTube could not play this video (error '+event.data+'). Try another result.';
+        $('#pp').textContent='▶';
+      }
+    }
+  });
+};
 function makeTrack(item){
   const id=item.snippet?.resourceId?.videoId||item.id?.videoId||(typeof item.id==='string'?item.id:'');
   const sn=item.snippet||{};
@@ -102,7 +119,8 @@ const views={
   library:async()=>`<h1>Library</h1>${rows([...db.lib].sort((a,b)=>a.t.localeCompare(b.t)))}`,
   favs:async()=>`<h1>Favorites</h1>${rows(db.favs)}`,
   queue:async()=>`<h1>Queue</h1>${rows(queue.slice(Math.max(0,qi+1)))}`,
-  lists:async()=>`<h1>Playlists</h1><button data-do="newlist" class="go">New playlist</button>`+Object.keys(db.lists).map((k,j)=>`<h2>${esc(k)} <button data-do="playlist" data-i="${j}">Play</button> <button data-do="dellist" data-i="${j}">Delete</button></h2>${rows(db.lists[k],`<button data-do="drop" data-i="#" data-l="${j}" aria-label="Remove">✕</button>`)}`).join('')
+  lists:async()=>`<h1>Playlists</h1><button data-do="newlist" class="go">New playlist</button>`+Object.keys(db.lists).map((k,j)=>`<h2>${esc(k)} <button data-do="playlist" data-i="${j}">Play</button> <button data-do="dellist" data-i="${j}">Delete</button></h2>${rows(db.lists[k],`<button data-do="drop" data-i="#" data-l="${j}" aria-label="Remove">✕</button>`)}`).join(''),
+  settings:async()=>`<h1>Settings</h1><h2>Playback</h2><p class="muted">Torque uses YouTube's supported embedded player. YouTube controls ad delivery; Torque cannot skip, suppress, or bypass ads.</p><label class="row"><span class="grow"><strong>Auto DJ</strong><br><small>Find related tracks when the queue runs out.</small></span><input id="settingsDj" type="checkbox" ${dj?'checked':''}></label><p class="muted">Playback is provided by YouTube's player, so ads may appear. There is no ad-skip switch.</p><h2>Storage</h2><p class="muted">Your library, favorites, playlists, and queue are stored locally in this browser.</p>`
 };
 async function go(v='home',x){view=v;arg=x;const me=++seq;$('#main').innerHTML='<p class="muted">Loading…</p>';try{shown=[];const h=await views[v]();if(me===seq)$('#main').innerHTML=h}catch(e){if(me===seq)$('#main').textContent=e.message}}
 
@@ -113,26 +131,21 @@ async function searchYouTube(query){
   return (data.items||[]).map(makeTrack).filter(t=>videoIdPattern.test(t.id));
 }
 
-function stopFade(){clearInterval(fading);fading=null}
-function mix(progress){const a=Math.max(0,Math.min(100,progress))/100;P[0].volume=Math.cos(a*Math.PI/2);P[1].volume=Math.sin(a*Math.PI/2)}
 function updateProgress(){
-  const a=P[live],d=Number.isFinite(a.duration)?a.duration:0,c=Number.isFinite(a.currentTime)?a.currentTime:0;
+  if(!ytReady||!ytPlayer)return;
+  const d=ytPlayer.getDuration()||0,c=ytPlayer.getCurrentTime()||0;
   $('#elapsed').textContent=time(c);$('#duration').textContent=time(d);$('#seek').value=d?Math.round(c/d*1000):0;
 }
-async function start(t,blend=false){
+async function start(t){
   if(busy||!t||!videoIdPattern.test(t.id))return;
   busy=true;
   try{
-    stopFade();const old=live,d=blend?1-live:live,a=P[d];
-    a.pause();a.src='/api/audio/'+encode(t.id);a.load();live=d;activeTrack=t;
-    $('#now').textContent=t.t;$('#artist').textContent=t.a;$('#playerArt').src=t.art||'';$('#pp').textContent='Ⅱ';updateProgress();
-    await a.play();
-    if(!blend){P[1-d].pause();P[1-d].removeAttribute('src');P[1-d].load();mix(d*100);}
-    else{
-      mix(old*100);let k=0;const steps=Math.max(10,+$('#fade').value*10);
-      fading=setInterval(()=>{k++;mix(old*100+(d-old)*100*k/steps);if(k>=steps){stopFade();P[old].pause();P[old].removeAttribute('src');P[old].load()}},100);
-    }
-  }catch(e){$('#now').textContent=e.message||'Unable to start this audio stream.';$('#pp').textContent='▶'}
+    await playerReady;
+    activeTrack=t;
+    $('#now').textContent=t.t;$('#artist').textContent=t.a;$('#playerArt').src=t.art||'';$('#pp').textContent='Ⅱ';
+    ytPlayer.loadVideoById(t.id);
+    updateProgress();
+  }catch(e){$('#now').textContent=e.message||'Unable to start this YouTube video.';$('#pp').textContent='▶'}
   finally{busy=false}
 }
 function play(list,i){queue=[...list];qi=i;save();start(queue[i]);}
@@ -144,9 +157,15 @@ async function relatedTracks(t){
 }
 async function step(dir){
   if(dir>0&&qi>=queue.length-1&&dj&&queue[qi]){try{queue.push(...await relatedTracks(queue[qi]))}catch(e){console.warn('Auto DJ lookup failed:',e)}}
-  const i=qi+dir;if(i<0||!queue[i])return;qi=i;save();await start(queue[i],dj);
+  const i=qi+dir;if(i<0||!queue[i])return;qi=i;save();await start(queue[i]);
 }
-setInterval(()=>{const a=P[live];if(!dj||fading||busy||a.paused||!Number.isFinite(a.duration))return;const left=a.duration-a.currentTime;if(left>0&&left<+$('#fade').value)step(1)},500);
+setInterval(()=>{
+  if(!ytReady||!ytPlayer)return;
+  updateProgress();
+  if(!dj||busy||ytPlayer.getPlayerState()!==YT.PlayerState.PLAYING)return;
+  const left=(ytPlayer.getDuration()||0)-(ytPlayer.getCurrentTime()||0);
+  if(left>0&&left<+$('#fade').value)step(1);
+},500);
 
 const toggle=(key,t)=>{const i=db[key].findIndex(x=>x.id===t.id);i<0?db[key].push(t):db[key].splice(i,1);save()};
 async function more(t){
@@ -173,14 +192,13 @@ document.onclick=async e=>{
 };
 
 document.onkeydown=e=>{if(e.target.id==='q'&&e.key==='Enter')go('home',e.target.value.trim())};
-$('#clearData').onclick=()=>{if(!confirm('Clear this browser’s Torque library, favorites, playlists, and queue?'))return;localStorage.removeItem(STORAGE_KEY);localStorage.removeItem(LEGACY_STORAGE_KEY);db=blank();queue=[];qi=-1;dj=false;stopFade();P.forEach(a=>{a.pause();a.removeAttribute('src');a.load()});activeTrack=null;$('#dj').textContent='Auto DJ off';$('#dj').classList.remove('on');$('#now').textContent='Pick a YouTube track to start';$('#artist').textContent='Audio-only playback';$('#playerArt').removeAttribute('src');save();go('home')};
+$('#clearData').onclick=()=>{if(!confirm('Clear this browser’s Torque library, favorites, playlists, and queue?'))return;localStorage.removeItem(STORAGE_KEY);localStorage.removeItem(LEGACY_STORAGE_KEY);db=blank();queue=[];qi=-1;dj=false;if(ytReady)ytPlayer.stopVideo();activeTrack=null;$('#dj').textContent='Auto DJ off';$('#dj').classList.remove('on');$('#now').textContent='Pick a YouTube track to start';$('#artist').textContent='Audio-only playback';$('#playerArt').removeAttribute('src');save();go('home')};
 $('#next').onclick=()=>step(1);$('#prev').onclick=()=>step(-1);
-$('#pp').onclick=()=>{const a=P[live];if(!activeTrack)return;if(a.paused)a.play().catch(e=>$('#now').textContent=e.message);else a.pause()};
-P.forEach(a=>a.addEventListener('play',()=>{if(a===P[live])$('#pp').textContent='Ⅱ'}));
-P.forEach(a=>a.addEventListener('pause',()=>{if(a===P[live])$('#pp').textContent='▶'}));
+$('#pp').onclick=()=>{if(!activeTrack||!ytReady)return;const state=ytPlayer.getPlayerState();if(state===YT.PlayerState.PLAYING)ytPlayer.pauseVideo();else ytPlayer.playVideo()};
 $('#dj').onclick=e=>{dj=!dj;e.target.textContent='Auto DJ '+(dj?'on':'off');e.target.classList.toggle('on',dj);save()};
 $('#fade').onchange=save;
-$('#seek').onchange=e=>{const a=P[live];if(Number.isFinite(a.duration))a.currentTime=(+e.target.value/1000)*a.duration};
+document.addEventListener('change',e=>{if(e.target.id==='settingsDj'){$('#dj').click();}});
+$('#seek').onchange=e=>{if(ytReady){const d=ytPlayer.getDuration()||0;if(d)ytPlayer.seekTo((+e.target.value/1000)*d,true)}};
 restore();
 $('#dj').textContent='Auto DJ '+(dj?'on':'off');$('#dj').classList.toggle('on',dj);
 go('home');
