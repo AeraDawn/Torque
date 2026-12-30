@@ -111,7 +111,7 @@ This file is the persistent project brief for AI assistants and contributors. Re
 ## Current versioning convention
 
 - The version in this document, `package.json`, `server.mjs`, `README.md`, and the UI must agree.
-- Current version: **1.7.0**.
+- Current version: **1.8.0**.
 
 
 ## Piped instance discovery update (v1.1.3)
@@ -437,3 +437,8 @@ This file is the persistent project brief for AI assistants and contributors. Re
 - Top artists/albums can cover week (7 days), month (30), year (365) or all time. All time uses stored counts; the others are computed from history dates.
 - Settings > Home page switches each home section on or off.
 - Current version: **1.7.0**.
+
+## Artist and album pages (1.8.0)
+
+- Hero header with artwork, then round Play, Shuffle and Save. All songs are listed immediately and become playable as they match. Cards are flat with square covers (circles for artists); save actions stay in flow.
+- Current version: **1.8.0**.
