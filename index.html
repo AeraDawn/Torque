@@ -332,6 +332,8 @@ html:root[data-theme][data-variant] .entity-card-wrap button.entity-card.entity-
     </div>
   </div>
 </footer>
+<!-- Read by the Web Scrobbler extension's Navidrome connector: keep these class names. -->
+<div id="nowFeed" class="music-player-panel" hidden><span class="songTitle"></span><span class="songArtist"></span><span class="current-time"></span><span class="duration"></span><i id="feedState" class="img-rotate-pause"></i></div>
 <dialog id="sheet" aria-label="Track actions"></dialog>
 </div>
 
@@ -364,7 +366,7 @@ function toggleAutoNext(){prefs.autoNext=!prefs.autoNext;save();syncPlayerContro
 function toggleMute(){audio.muted=!audio.muted;if(fadingOut)fadingOut.muted=audio.muted;syncPlayerControls();save();}
 const encode=encodeURIComponent;
 const videoIdPattern=/^[A-Za-z0-9_-]{11}$/;
-const APP_VERSION = '1.1.45';
+const APP_VERSION = '1.1.46';
 const STORAGE_KEY='torque';
 const LEGACY_STORAGE_KEY='crate';
 const blank=()=>({lib:[],favs:[],albums:[],artists:[],lists:{},recent:[],history:[]});
@@ -624,6 +626,15 @@ function lfmNames(t){
   return m?{artist:m[1].trim(),track:m[2].trim()}:null;
 }
 function lfmBegin(t){const names=lfmNames(t);lfmPlay=names&&{...names,ms:t.ms,played:0,last:null,timestamp:0,done:false}}
+// Publishes the current song for scrobbler extensions. Left blank when the artist is unknown.
+function updateFeed(){
+  const set=(name,value)=>{const el=$('#nowFeed .'+name);if(el.textContent!==value)el.textContent=value};
+  const known=lfmPlay&&activeTrack,length=Number.isFinite(audio.duration)?audio.duration:0;
+  set('songTitle',known?lfmPlay.track:'');set('songArtist',known?lfmPlay.artist:'');
+  set('current-time',known&&audio.currentTime?time(audio.currentTime):'');set('duration',known&&length?time(length):'');
+  $('#feedState').classList.toggle('img-rotate-pause',!known||audio.paused||audio.ended||audio.readyState<3);
+}
+['playing','pause','waiting','ended','timeupdate','durationchange','emptied'].forEach(type=>onAudio(type,updateFeed));
 function lfmFailed(error){
   if(error.code===9){lfm={};lfmSave()} // access was revoked on Last.fm
   addLog('warn','Last.fm request failed.',{error:error.message,code:error.code||null});
@@ -954,6 +965,7 @@ async function start(t,fade){
     addLog('info','Play requested.',{track:t.t,artist:t.a,videoId:t.id,queuePosition:qi+1,queueLength:queue.length});
     activeTrack=t;
     lfmBegin(t);
+    updateFeed();
     playbackSessionSequence++;
     playbackProvider='Resolving';
     loadSponsorSegments(t);

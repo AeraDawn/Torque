@@ -3,7 +3,7 @@ import { readFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 const PORT = Number(process.env.PORT || 8787);
 const HOST = process.env.HOST || '0.0.0.0';
-const APP_VERSION = '1.1.45';
+const APP_VERSION = '1.1.46';
 const HTML_PATH = new URL('./index.html', import.meta.url);
 const APPLE_SEARCH_BASE = 'https://itunes.apple.com/';
 const startedAt = Date.now();

@@ -1,6 +1,6 @@
 # Torque
 
-**Current version: 1.1.45** (shown in Settings → About Torque).
+**Current version: 1.1.46** (shown in Settings → About Torque).
 
 Torque is a browser-based music discovery and audio player with song, album, and artist search; artist and album pages; a library for individual tracks, albums, and artists; a custom HTML audio player; library, favorites, playlists, queue, and Auto DJ.
 
@@ -34,6 +34,12 @@ This repository includes a `render.yaml` Blueprint. To publish Torque:
 
 ## Last.fm scrobbling
 
-1. Create an API account at https://www.last.fm/api/account/create.
-2. In Render, set the `LASTFM_API_KEY` and `LASTFM_API_SECRET` environment variables and redeploy.
-3. In Torque, open Settings and choose Connect.
+### With the Web Scrobbler browser extension (no API key)
+
+1. Install Web Scrobbler and sign in to Last.fm from its settings.
+2. Under Connectors, open **Navidrome**, choose **Add pattern** and enter `*://YOUR-TORQUE-ADDRESS/*`.
+3. Reload Torque and play a song.
+
+### Built in (needs your own API key)
+
+Creating a new Last.fm API key requires Last.fm Pro. With a key, set `LASTFM_API_KEY` and `LASTFM_API_SECRET` on the server, then choose Settings > Connect. Use one method, not both, to avoid duplicate scrobbles.
