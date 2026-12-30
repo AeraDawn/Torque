@@ -111,7 +111,7 @@ This file is the persistent project brief for AI assistants and contributors. Re
 ## Current versioning convention
 
 - The version in this document, `package.json`, `server.mjs`, `README.md`, and the UI must agree.
-- Current version: **1.6.0**.
+- Current version: **1.7.0**.
 
 
 ## Piped instance discovery update (v1.1.3)
@@ -431,3 +431,9 @@ This file is the persistent project brief for AI assistants and contributors. Re
 
 - Home shows the ten most played artists and albums from the stored counts, with artwork looked up on Deezer.
 - Current version: **1.6.0**.
+
+## Home options (1.7.0)
+
+- Top artists/albums can cover week (7 days), month (30), year (365) or all time. All time uses stored counts; the others are computed from history dates.
+- Settings > Home page switches each home section on or off.
+- Current version: **1.7.0**.
