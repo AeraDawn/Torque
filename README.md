@@ -1,6 +1,6 @@
 # Torque
 
-**Current version: 1.1.43** (shown in Settings → About Torque).
+**Current version: 1.1.44** (shown in Settings → About Torque).
 
 Torque is a browser-based music discovery and audio player with song, album, and artist search; artist and album pages; a library for individual tracks, albums, and artists; a custom HTML audio player; library, favorites, playlists, queue, and Auto DJ.
 

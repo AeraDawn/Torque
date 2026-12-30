@@ -276,6 +276,12 @@ h1{font-size:2rem}
 .settings-section,.log-summary,.log-panel{max-width:780px}
 }
 @media(max-width:700px){.entity-detail{flex-wrap:wrap}.entity-detail>div:nth-child(2){flex:1;min-width:0}.entity-detail>button{width:100%;margin-left:0}}
+/* The whole card carries the gradient: the inner button stops above the save strip (1.1.44) */
+html:root[data-theme][data-variant] .entity-card-wrap button.entity-card.entity-card{color:var(--ink)!important;background:transparent!important;border:0;box-shadow:none!important;backdrop-filter:none}
+.entity-card-wrap{background:linear-gradient(145deg,color-mix(in srgb,var(--hi) 18%,var(--card)),var(--card) 72%)}
+:root[data-theme="frutiger"] .entity-card-wrap{background:linear-gradient(145deg,rgba(255,255,255,.86),rgba(192,235,250,.72));border-color:rgba(255,255,255,.9)}
+:root[data-theme="frutiger"][data-variant="dark"] .entity-card-wrap{background:var(--surface);border-color:var(--line)}
+:root[data-theme][data-variant="amoled"] .entity-card-wrap{background:linear-gradient(145deg,color-mix(in srgb,var(--hi) 20%,#000),#000 78%);border-color:var(--line)}
 #playAlbum[hidden]{display:none}
 .lib-tabs{display:flex;gap:6px;margin:0 0 16px;border-bottom:1px solid var(--line)}
 :root[data-theme] .lib-tabs button{flex:0 1 140px;min-height:44px;justify-content:center;border:0;border-bottom:3px solid transparent;border-radius:10px 10px 0 0;background:transparent!important;box-shadow:none!important;color:var(--mute);font-weight:700}
@@ -358,7 +364,7 @@ function toggleAutoNext(){prefs.autoNext=!prefs.autoNext;save();syncPlayerContro
 function toggleMute(){audio.muted=!audio.muted;if(fadingOut)fadingOut.muted=audio.muted;syncPlayerControls();save();}
 const encode=encodeURIComponent;
 const videoIdPattern=/^[A-Za-z0-9_-]{11}$/;
-const APP_VERSION = '1.1.43';
+const APP_VERSION = '1.1.44';
 const STORAGE_KEY='torque';
 const LEGACY_STORAGE_KEY='crate';
 const blank=()=>({lib:[],favs:[],albums:[],artists:[],lists:{},recent:[],history:[]});

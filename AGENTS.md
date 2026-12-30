@@ -114,7 +114,7 @@ This file is the persistent project brief for AI assistants and contributors. Re
 ## Current versioning convention
 
 - The version in this document, `package.json`, `server.mjs`, `README.md`, and the UI must agree.
-- Current version: **1.1.43**.
+- Current version: **1.1.44**.
 
 
 ## Piped instance discovery update (v1.1.3)
