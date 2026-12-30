@@ -1,6 +1,6 @@
 # Torque
 
-**Current version: 1.1.44** (shown in Settings → About Torque).
+**Current version: 1.1.45** (shown in Settings → About Torque).
 
 Torque is a browser-based music discovery and audio player with song, album, and artist search; artist and album pages; a library for individual tracks, albums, and artists; a custom HTML audio player; library, favorites, playlists, queue, and Auto DJ.
 
@@ -31,3 +31,9 @@ This repository includes a `render.yaml` Blueprint. To publish Torque:
 1. Sign in to Render and choose **New → Blueprint**.
 2. Connect the `AeraDawn/Torque` GitHub repository and select the `main` branch.
 3. Review the `torque` web service and deploy the Blueprint.
+
+## Last.fm scrobbling
+
+1. Create an API account at https://www.last.fm/api/account/create.
+2. In Render, set the `LASTFM_API_KEY` and `LASTFM_API_SECRET` environment variables and redeploy.
+3. In Torque, open Settings and choose Connect.

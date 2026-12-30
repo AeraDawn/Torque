@@ -1,8 +1,9 @@
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
+import { createHash } from 'node:crypto';
 const PORT = Number(process.env.PORT || 8787);
 const HOST = process.env.HOST || '0.0.0.0';
-const APP_VERSION = '1.1.44';
+const APP_VERSION = '1.1.45';
 const HTML_PATH = new URL('./index.html', import.meta.url);
 const APPLE_SEARCH_BASE = 'https://itunes.apple.com/';
 const startedAt = Date.now();
@@ -145,11 +146,53 @@ async function getArtist(id) {
   const art = await getArtistArtwork(title);
   return { id, title, type: artist.primaryGenreName || '', area: '', country: '', disambiguation: '', art, storeUrl: artist.artistLinkUrl || '', albums, recordings };
 }
+// Last.fm scrobbling. The shared secret stays here; the browser only holds the user's session key.
+const LASTFM_KEY = process.env.LASTFM_API_KEY || '';
+const LASTFM_SECRET = process.env.LASTFM_API_SECRET || '';
+async function lastfm(method, params) {
+  const signed = { ...params, method, api_key: LASTFM_KEY };
+  const base = Object.keys(signed).sort().map(name => name + signed[name]).join('');
+  const body = new URLSearchParams({ ...signed, api_sig: createHash('md5').update(base + LASTFM_SECRET, 'utf8').digest('hex'), format: 'json' });
+  const response = await fetch('https://ws.audioscrobbler.com/2.0/', { method: 'POST', body, headers: { 'user-agent': 'Torque/' + APP_VERSION }, signal: AbortSignal.timeout(10000) });
+  const data = await response.json();
+  if (data.error) throw Object.assign(new Error(data.message || 'Last.fm error ' + data.error), { code: data.error });
+  return data;
+}
+async function readJsonBody(req) {
+  // Requiring JSON forces a CORS preflight, so other sites cannot post here.
+  if (!String(req.headers['content-type']).startsWith('application/json')) throw new Error('Expected JSON.');
+  let text = '';
+  for await (const chunk of req) { text += chunk; if (text.length > 4096) throw new Error('Request too large.'); }
+  return JSON.parse(text);
+}
+async function handleLastfm(req, res, action) {
+  if (req.method === 'GET' && action === 'config') return sendJson(res, 200, { enabled: Boolean(LASTFM_KEY && LASTFM_SECRET), apiKey: LASTFM_SECRET ? LASTFM_KEY : '' });
+  if (req.method !== 'POST' || !LASTFM_KEY || !LASTFM_SECRET) return sendJson(res, 404, { error: 'Last.fm is not configured.' });
+  try {
+    const input = await readJsonBody(req);
+    const text = name => String(input[name] || '').slice(0, 400);
+    if (action === 'session') {
+      const { session } = await lastfm('auth.getSession', { token: text('token') });
+      return sendJson(res, 200, { name: session.name, key: session.key });
+    }
+    const params = { sk: text('sk'), artist: text('artist'), track: text('track') };
+    if (Number(input.duration) > 0) params.duration = String(Math.round(input.duration));
+    if (action === 'scrobble') params.timestamp = String(Math.floor(Number(input.timestamp)));
+    await lastfm(action === 'scrobble' ? 'track.scrobble' : 'track.updateNowPlaying', params);
+    return sendJson(res, 200, { ok: true });
+  } catch (error) {
+    logEvent('warn', 'Last.fm request failed.', { action, code: error.code || null, error: error.message });
+    // 11, 16 and 29 are temporary; no code means the network or Last.fm itself failed.
+    return sendJson(res, 502, { error: error.message, code: error.code || null, retry: !error.code || [11, 16, 29].includes(error.code) });
+  }
+}
 const server = createServer(async (req, res) => {
   try {
     const url = new URL(req.url, 'http://' + (req.headers.host || HOST + ':' + PORT));
     if (req.method === 'GET' && url.pathname === '/api/health') return sendJson(res, 200, { ok: true, provider: 'Apple Search API catalog + Invidious audio discovery/playback', uptimeSeconds: Math.floor((Date.now() - startedAt) / 1000) });
     if (req.method === 'GET' && url.pathname === '/api/diagnostics') return sendJson(res, 200, { ok: true, uptimeSeconds: Math.floor((Date.now() - startedAt) / 1000), provider: 'Apple Search API catalog + Invidious audio discovery/playback', appleCatalog: { requests: appleRequestCount, cacheHits: appleCacheHits, cacheEntries: appleCache.size }, logs: diagnosticLogs.slice(-150) });
+    const lastfmMatch = url.pathname.match(/^\/api\/lastfm\/(config|session|nowplaying|scrobble)$/);
+    if (lastfmMatch) return await handleLastfm(req, res, lastfmMatch[1]);
     if (req.method === 'GET' && url.pathname === '/api/music/search') {
       const query = (url.searchParams.get('q') || '').trim();
       if (!query) return sendJson(res, 200, { albums: [], artists: [], recordings: [], errors: [] });

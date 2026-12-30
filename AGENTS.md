@@ -114,7 +114,7 @@ This file is the persistent project brief for AI assistants and contributors. Re
 ## Current versioning convention
 
 - The version in this document, `package.json`, `server.mjs`, `README.md`, and the UI must agree.
-- Current version: **1.1.44**.
+- Current version: **1.1.45**.
 
 
 ## Piped instance discovery update (v1.1.3)
@@ -409,3 +409,9 @@ This file is the persistent project brief for AI assistants and contributors. Re
 
 - Library has Albums (default), Songs and Artists tabs. Empty tabs show no placeholder message.
 - Current version: **1.1.43**.
+
+## Last.fm (1.1.45)
+
+- The API secret is server-only (environment variables); never put it in the client, logs or the repo.
+- The session key lives in the browser under `torque-lastfm`, outside exported data and logs.
+- Current version: **1.1.45**.

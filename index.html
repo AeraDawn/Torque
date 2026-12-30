@@ -364,7 +364,7 @@ function toggleAutoNext(){prefs.autoNext=!prefs.autoNext;save();syncPlayerContro
 function toggleMute(){audio.muted=!audio.muted;if(fadingOut)fadingOut.muted=audio.muted;syncPlayerControls();save();}
 const encode=encodeURIComponent;
 const videoIdPattern=/^[A-Za-z0-9_-]{11}$/;
-const APP_VERSION = '1.1.44';
+const APP_VERSION = '1.1.45';
 const STORAGE_KEY='torque';
 const LEGACY_STORAGE_KEY='crate';
 const blank=()=>({lib:[],favs:[],albums:[],artists:[],lists:{},recent:[],history:[]});
@@ -606,6 +606,82 @@ const entityRows=(items,group='default')=>{
 };
 const searchBox=s=>'<input id="q" type="search" enterkeyhint="search" autocomplete="off" aria-label="Search" placeholder="Songs, albums, artists" value="'+esc(s)+'"><button class="go" type="submit" aria-label="Search"><span class="material-symbols-rounded" aria-hidden="true">search</span></button>';
 let afterRender=null,libTab='albums';
+// ---- Last.fm
+const LASTFM_STORE='torque-lastfm';
+let lfm=(()=>{try{return JSON.parse(localStorage.getItem(LASTFM_STORE))||{}}catch{return {}}})(),lfmPlay=null,lfmSending=false;
+const lfmSave=()=>{try{localStorage.setItem(LASTFM_STORE,JSON.stringify(lfm))}catch{}};
+async function lfmApi(action,body){
+  const response=await fetch('/api/lastfm/'+action,body?{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)}:undefined);
+  const data=await response.json();
+  if(!response.ok)throw Object.assign(Error(data.error||'Last.fm request failed'),data);
+  return data;
+}
+// Only send names we trust: catalog matches, "Artist - Topic" channels or "Artist - Title" videos.
+function lfmNames(t){
+  if(t.source==='Apple Catalog')return {artist:t.a,track:t.t};
+  if(/ - Topic$/.test(t.a))return {artist:t.a.replace(/ - Topic$/,''),track:t.t};
+  const m=String(t.t).replace(/\s*[\(\[][^\)\]]*(official|video|audio|lyric)[^\)\]]*[\)\]]/gi,'').match(/^(.+?)\s+[-–—]\s+(.+)$/);
+  return m?{artist:m[1].trim(),track:m[2].trim()}:null;
+}
+function lfmBegin(t){const names=lfmNames(t);lfmPlay=names&&{...names,ms:t.ms,played:0,last:null,timestamp:0,done:false}}
+function lfmFailed(error){
+  if(error.code===9){lfm={};lfmSave()} // access was revoked on Last.fm
+  addLog('warn','Last.fm request failed.',{error:error.message,code:error.code||null});
+}
+function lfmStarted(){
+  if(!lfm.key||!lfmPlay||lfmPlay.timestamp)return;
+  lfmPlay.timestamp=Math.floor(Date.now()/1000);
+  lfmApi('nowplaying',{sk:lfm.key,artist:lfmPlay.artist,track:lfmPlay.track,duration:lfmPlay.ms/1000}).catch(lfmFailed);
+  lfmFlush();
+}
+// Last.fm's rule: longer than 30 s, and heard for half its length or 4 minutes. Seeking does not count.
+function lfmProgress(){
+  const p=lfmPlay;if(!p)return;
+  const now=audio.currentTime,step=p.last===null?0:now-p.last;p.last=now;
+  if(step>0&&step<2.5&&!audio.paused)p.played+=step;
+  const length=Number.isFinite(audio.duration)&&audio.duration?audio.duration:p.ms/1000;
+  if(p.done||!lfm.key||!p.timestamp||length<=30||p.played<Math.min(length/2,240))return;
+  p.done=true;
+  lfm.queue=[...(lfm.queue||[]),{artist:p.artist,track:p.track,duration:length,timestamp:p.timestamp}].slice(-200);
+  lfmSave();lfmFlush();
+}
+// Unsent scrobbles wait in the browser and go out later (Last.fm ignores ones over two weeks old).
+async function lfmFlush(){
+  if(lfmSending||!lfm.key)return;lfmSending=true;
+  try{
+    while(lfm.key&&lfm.queue?.length){
+      const item=lfm.queue[0];
+      if(item.timestamp>Date.now()/1000-14*86400){
+        try{await lfmApi('scrobble',{sk:lfm.key,...item});addLog('info','Scrobbled to Last.fm.',{artist:item.artist,track:item.track})}
+        catch(error){lfmFailed(error);if(error.retry!==false||error.code===9)return}
+      }
+      lfm.queue?.shift();lfmSave();
+    }
+  }finally{lfmSending=false}
+}
+async function lfmSettings(){
+  const box=$('#lastfm');if(!box)return;
+  let config={};try{config=await lfmApi('config')}catch{}
+  const row=(title,note,action)=>'<h2>Last.fm</h2><div class="setting"><span class="setting-copy"><strong>'+title+'</strong><small>'+note+'</small></span>'+(action||'')+'</div>';
+  if(!config.enabled)box.innerHTML=row('Not set up','Add LASTFM_API_KEY and LASTFM_API_SECRET to the server to turn on scrobbling.');
+  else if(lfm.key)box.innerHTML=row('Connected as '+esc(lfm.name),(lfm.queue?.length||0)+' scrobbles waiting to send','<button type="button" id="lfmOff">Disconnect</button>');
+  else box.innerHTML=row('Scrobbling','Send what you play to your Last.fm profile.','<button type="button" id="lfmOn">Connect</button>');
+  const on=$('#lfmOn'),off=$('#lfmOff');
+  if(on)on.onclick=()=>{sessionStorage.setItem('torque-lastfm-pending','1');location.assign('https://www.last.fm/api/auth/?api_key='+encodeURIComponent(config.apiKey)+'&cb='+encodeURIComponent(location.origin+'/'))};
+  if(off)off.onclick=()=>{lfm={};lfmSave();lfmSettings()};
+}
+async function lfmFinishLogin(){
+  const url=new URL(location.href),token=url.searchParams.get('token');
+  if(!token){lfmFlush();return}
+  url.searchParams.delete('token');history.replaceState(null,'',url);
+  // Ignore a token this tab did not ask for, so a crafted link cannot connect another account.
+  if(!sessionStorage.getItem('torque-lastfm-pending'))return;
+  sessionStorage.removeItem('torque-lastfm-pending');
+  try{const session=await lfmApi('session',{token});lfm={key:session.key,name:session.name,queue:[]};lfmSave();await go('settings')}
+  catch(error){lfmFailed(error);alert('Could not connect Last.fm: '+error.message)}
+}
+onAudio('playing',lfmStarted);onAudio('timeupdate',lfmProgress);onAudio('seeking',()=>{if(lfmPlay)lfmPlay.last=null});
+window.addEventListener('online',lfmFlush);
 // Match catalog records two at a time, adding rows to #songs as they arrive.
 async function fillTracks(records,me,group=''){
   const seen=new Set(),all=[];
@@ -720,7 +796,7 @@ const views={
       '<div class="log-filters"><button class="active" data-do="logfilter" data-filter="all">All · '+counts.all+'</button><button data-do="logfilter" data-filter="playback">Playback · '+counts.playback+'</button><button data-do="logfilter" data-filter="network">Network · '+counts.network+'</button><button data-do="logfilter" data-filter="errors">Errors · '+counts.errors+'</button></div>'+
       '<div class="log-panel" id="logEntries">'+(entryHtml||'<p class="muted" style="padding:14px">No events yet. Try a search or start a track, then refresh this page.</p>')+'</div>';
   },
-  settings:async()=>`<h1>Settings</h1><section class="settings-section"><h2>About Torque</h2><div class="setting"><span class="setting-copy"><strong>Version</strong><small>Build currently deployed from the main branch.</small></span><strong>v${APP_VERSION}</strong></div></section><section class="settings-section"><h2>Appearance</h2><label class="setting"><span class="setting-copy"><strong>Theme</strong><small>Choose the visual style.</small></span><select id="prefTheme"><option value="classic">Classic</option><option value="midnight">Midnight</option><option value="ocean">Ocean</option><option value="sunset">Sunset</option><option value="forest">Forest</option><option value="frutiger">Frutiger Aero</option></select></label><label class="setting"><span class="setting-copy"><strong>Appearance</strong><small>Each theme supports all three variants.</small></span><select id="prefVariant"><option value="light">Light</option><option value="dark">Dark</option><option value="amoled">AMOLED</option></select></label><label class="setting" id="accentSetting"><span class="setting-copy"><strong>Accent color</strong><small>Custom accent for themes that support it.</small></span><select id="prefAccent"><option value="violet">Violet</option><option value="blue">Blue</option><option value="pink">Pink</option><option value="green">Green</option><option value="orange">Orange</option></select></label><label class="setting"><span class="setting-copy"><strong>List density</strong><small>Comfortable or compact rows.</small></span><select id="prefDensity"><option value="comfortable">Comfortable</option><option value="compact">Compact</option></select></label><label class="setting"><span class="setting-copy"><strong>Motion effects</strong><small>Allow animated themes and interface transitions.</small></span><input id="prefMotion" type="checkbox"></label></section><section class="settings-section"><h2>Playback</h2><label class="setting"><span class="setting-copy"><strong>Skip creator sponsorships</strong><small>Community-submitted sponsor segments; not YouTube-served ads.</small></span><input id="settingsSponsors" type="checkbox" ${skipSponsors?'checked':''}></label><label class="setting"><span class="setting-copy"><strong>Automatically play next</strong><small>Continue through the queue.</small></span><input id="prefAutoNext" type="checkbox"></label><label class="setting"><span class="setting-copy"><strong>Repeat mode</strong><small>Off, repeat the queue, or repeat the current track.</small></span><select id="prefRepeatMode"><option value="off">Off</option><option value="all">Repeat queue</option><option value="one">Repeat track</option></select></label><label class="setting"><span class="setting-copy"><strong>Shuffle queue</strong><small>Choose a random next track.</small></span><input id="prefShuffle" type="checkbox"></label><label class="setting"><span class="setting-copy"><strong>Show track durations</strong><small>Show duration in result and library rows.</small></span><input id="prefDuration" type="checkbox"></label></section><section class="settings-section"><h2>Search</h2><label class="setting"><span class="setting-copy"><strong>Visible results</strong><small>Maximum results shown in each section.</small></span><select id="prefLimit"><option value="10">10</option><option value="20">20</option><option value="30">30</option></select></label></section><section class="settings-section"><h2>Storage</h2><label class="setting"><span class="setting-copy"><strong>Confirm before clearing</strong><small>Ask before clearing your local library.</small></span><input id="prefConfirm" type="checkbox"></label><p class="setting-note">Your library, favorites, playlists, listening history and preferences stay in this browser. Listening history keeps up to 500 playback sessions. No account required.</p><button id="resetPrefs"><span class="material-symbols-rounded" aria-hidden="true">restart_alt</span> Reset settings</button></section><section class="settings-section" id="licenses"><h2>Licenses</h2><p class="setting-note">Third-party software, fonts, metadata and media used by Torque.</p><div class="setting"><span class="setting-copy"><strong>Frutiger Aero animated water</strong><small>“Water Surface 1 — Free Footage” by VFX FOOTAGE · Creative Commons Attribution 3.0 Unported (CC BY 3.0).</small></span><a href="https://commons.wikimedia.org/wiki/File:Water_Surface_1_--FREE_FOOTAGE--.webm" target="_blank" rel="noopener">Source &amp; license</a></div><div class="setting"><span class="setting-copy"><strong>Bricolage Grotesque</strong><small>Google Fonts · SIL Open Font License 1.1.</small></span><a href="https://fonts.google.com/specimen/Bricolage+Grotesque" target="_blank" rel="noopener">Font details</a></div><div class="setting"><span class="setting-copy"><strong>Material Symbols Rounded</strong><small>Google Fonts · Apache License 2.0.</small></span><a href="https://fonts.google.com/icons" target="_blank" rel="noopener">Icon library</a></div><div class="setting"><span class="setting-copy"><strong>Apple catalog metadata</strong><small>Apple Search API metadata and artwork. Artwork links to its Apple Music listing.</small></span><a href="https://performance-partners.apple.com/search-api" target="_blank" rel="noopener">Data license</a></div><p class="setting-note">The water clip is fetched directly from Wikimedia Commons only while Frutiger Aero motion is enabled. External services and public instances retain their own terms and policies.</p></section>`
+  settings:async()=>(afterRender=lfmSettings,`<h1>Settings</h1><section id="lastfm" class="settings-section" aria-live="polite"></section><section class="settings-section"><h2>About Torque</h2><div class="setting"><span class="setting-copy"><strong>Version</strong><small>Build currently deployed from the main branch.</small></span><strong>v${APP_VERSION}</strong></div></section><section class="settings-section"><h2>Appearance</h2><label class="setting"><span class="setting-copy"><strong>Theme</strong><small>Choose the visual style.</small></span><select id="prefTheme"><option value="classic">Classic</option><option value="midnight">Midnight</option><option value="ocean">Ocean</option><option value="sunset">Sunset</option><option value="forest">Forest</option><option value="frutiger">Frutiger Aero</option></select></label><label class="setting"><span class="setting-copy"><strong>Appearance</strong><small>Each theme supports all three variants.</small></span><select id="prefVariant"><option value="light">Light</option><option value="dark">Dark</option><option value="amoled">AMOLED</option></select></label><label class="setting" id="accentSetting"><span class="setting-copy"><strong>Accent color</strong><small>Custom accent for themes that support it.</small></span><select id="prefAccent"><option value="violet">Violet</option><option value="blue">Blue</option><option value="pink">Pink</option><option value="green">Green</option><option value="orange">Orange</option></select></label><label class="setting"><span class="setting-copy"><strong>List density</strong><small>Comfortable or compact rows.</small></span><select id="prefDensity"><option value="comfortable">Comfortable</option><option value="compact">Compact</option></select></label><label class="setting"><span class="setting-copy"><strong>Motion effects</strong><small>Allow animated themes and interface transitions.</small></span><input id="prefMotion" type="checkbox"></label></section><section class="settings-section"><h2>Playback</h2><label class="setting"><span class="setting-copy"><strong>Skip creator sponsorships</strong><small>Community-submitted sponsor segments; not YouTube-served ads.</small></span><input id="settingsSponsors" type="checkbox" ${skipSponsors?'checked':''}></label><label class="setting"><span class="setting-copy"><strong>Automatically play next</strong><small>Continue through the queue.</small></span><input id="prefAutoNext" type="checkbox"></label><label class="setting"><span class="setting-copy"><strong>Repeat mode</strong><small>Off, repeat the queue, or repeat the current track.</small></span><select id="prefRepeatMode"><option value="off">Off</option><option value="all">Repeat queue</option><option value="one">Repeat track</option></select></label><label class="setting"><span class="setting-copy"><strong>Shuffle queue</strong><small>Choose a random next track.</small></span><input id="prefShuffle" type="checkbox"></label><label class="setting"><span class="setting-copy"><strong>Show track durations</strong><small>Show duration in result and library rows.</small></span><input id="prefDuration" type="checkbox"></label></section><section class="settings-section"><h2>Search</h2><label class="setting"><span class="setting-copy"><strong>Visible results</strong><small>Maximum results shown in each section.</small></span><select id="prefLimit"><option value="10">10</option><option value="20">20</option><option value="30">30</option></select></label></section><section class="settings-section"><h2>Storage</h2><label class="setting"><span class="setting-copy"><strong>Confirm before clearing</strong><small>Ask before clearing your local library.</small></span><input id="prefConfirm" type="checkbox"></label><p class="setting-note">Your library, favorites, playlists, listening history and preferences stay in this browser. Listening history keeps up to 500 playback sessions. No account required.</p><button id="resetPrefs"><span class="material-symbols-rounded" aria-hidden="true">restart_alt</span> Reset settings</button></section><section class="settings-section" id="licenses"><h2>Licenses</h2><p class="setting-note">Third-party software, fonts, metadata and media used by Torque.</p><div class="setting"><span class="setting-copy"><strong>Frutiger Aero animated water</strong><small>“Water Surface 1 — Free Footage” by VFX FOOTAGE · Creative Commons Attribution 3.0 Unported (CC BY 3.0).</small></span><a href="https://commons.wikimedia.org/wiki/File:Water_Surface_1_--FREE_FOOTAGE--.webm" target="_blank" rel="noopener">Source &amp; license</a></div><div class="setting"><span class="setting-copy"><strong>Bricolage Grotesque</strong><small>Google Fonts · SIL Open Font License 1.1.</small></span><a href="https://fonts.google.com/specimen/Bricolage+Grotesque" target="_blank" rel="noopener">Font details</a></div><div class="setting"><span class="setting-copy"><strong>Material Symbols Rounded</strong><small>Google Fonts · Apache License 2.0.</small></span><a href="https://fonts.google.com/icons" target="_blank" rel="noopener">Icon library</a></div><div class="setting"><span class="setting-copy"><strong>Apple catalog metadata</strong><small>Apple Search API metadata and artwork. Artwork links to its Apple Music listing.</small></span><a href="https://performance-partners.apple.com/search-api" target="_blank" rel="noopener">Data license</a></div><p class="setting-note">The water clip is fetched directly from Wikimedia Commons only while Frutiger Aero motion is enabled. External services and public instances retain their own terms and policies.</p></section>`)
 };
 async function go(v='home',x){view=v;arg=x;const me=++seq;$('#main').innerHTML='<div class="loading-view" role="status" aria-live="polite" aria-label="Loading Torque"><div class="loading-mark" aria-hidden="true"></div><div class="loading-label">Loading…</div><div class="loading-bars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div></div>';try{shown=[];afterRender=null;if(v==='home'&&x)$('#main').innerHTML='<form id="searchForm" role="search">'+searchBox(x)+'</form><p class="muted" role="status">Searching…</p>';const h=await views[v]();if(me===seq){$('#main').innerHTML=h;if(v==='settings'){const values={prefTheme:prefs.theme,prefVariant:prefs.variant,prefAccent:prefs.accent,prefDensity:prefs.density,prefMotion:prefs.motion,prefAutoNext:prefs.autoNext,prefRepeatMode:prefs.repeatMode,prefShuffle:prefs.shuffle,prefDuration:prefs.showDuration,prefLimit:String(prefs.resultLimit),prefConfirm:prefs.confirmClear};for(const [id,value] of Object.entries(values)){const el=$('#'+id);if(el){if(el.type==='checkbox')el.checked=!!value;else el.value=String(value)}}}
   document.querySelectorAll('nav [data-v].nav-icon').forEach(n=>n.toggleAttribute('aria-current',n.dataset.v===view));
@@ -877,6 +953,7 @@ async function start(t,fade){
   try{
     addLog('info','Play requested.',{track:t.t,artist:t.a,videoId:t.id,queuePosition:qi+1,queueLength:queue.length});
     activeTrack=t;
+    lfmBegin(t);
     playbackSessionSequence++;
     playbackProvider='Resolving';
     loadSponsorSegments(t);
@@ -964,7 +1041,7 @@ async function step(dir,fade){
 }
 async function handlePlaybackEnded(){
   if(busy)return; // the next track is already on its way
-  if(prefs.repeatMode==='one'&&activeTrack){skippedSponsorSegments.clear();audio.currentTime=0;audio.play().catch(error=>addLog('error','Repeat playback failed.',{error:error?.message||String(error)}));return;}
+  if(prefs.repeatMode==='one'&&activeTrack){skippedSponsorSegments.clear();lfmBegin(activeTrack);audio.currentTime=0;audio.play().catch(error=>addLog('error','Repeat playback failed.',{error:error?.message||String(error)}));return;}
   if(prefs.repeatMode==='all'||prefs.autoNext||dj)await step(1);
   syncPlayerControls();
 }
@@ -1072,7 +1149,7 @@ document.onkeydown=e=>{
   if(e.key.toLowerCase()==='n'){step(1);return}
   if(e.key.toLowerCase()==='p'){step(-1);return}
 };
-$('#clearData').onclick=()=>{if(prefs.confirmClear&&!confirm('Clear this browser’s Torque library, favorites, playlists, and settings?'))return;addLog('info','Playback stopped: local data cleared.',logTrackDetails({currentTime:Math.round(audio.currentTime||0)}));localStorage.removeItem(STORAGE_KEY);localStorage.removeItem(LEGACY_STORAGE_KEY);db=blank();queue=[];qi=-1;dj=false;prefs=defaultPrefs();skipSponsors=true;sponsorFetchToken++;sponsorSegments=[];playToken++;busy=false;legacyMigrationPending=false;legacyBackupRaw=null;endFade();setVolume(1);audio.muted=false;audio.defaultPlaybackRate=audio.playbackRate=1;$('#volume').value='1';$('#speed').value='1';$('#fade').value='8';applyPrefs();audio.pause();audio.removeAttribute('src');audio.load();activeTrack=null;playbackProvider='Unknown';setDjLabel();$('#now').textContent='Pick a track to start';$('#artist').textContent='Choose something to play';$('#artist').disabled=true;$('#playerArt').removeAttribute('src');setPlayerIcon('#pp','play_arrow','Play');save();syncPlayerControls();go('home')};
+$('#clearData').onclick=()=>{if(prefs.confirmClear&&!confirm('Clear this browser’s Torque library, favorites, playlists, and settings?'))return;addLog('info','Playback stopped: local data cleared.',logTrackDetails({currentTime:Math.round(audio.currentTime||0)}));localStorage.removeItem(STORAGE_KEY);localStorage.removeItem(LEGACY_STORAGE_KEY);lfm={};lfmPlay=null;localStorage.removeItem(LASTFM_STORE);db=blank();queue=[];qi=-1;dj=false;prefs=defaultPrefs();skipSponsors=true;sponsorFetchToken++;sponsorSegments=[];playToken++;busy=false;legacyMigrationPending=false;legacyBackupRaw=null;endFade();setVolume(1);audio.muted=false;audio.defaultPlaybackRate=audio.playbackRate=1;$('#volume').value='1';$('#speed').value='1';$('#fade').value='8';applyPrefs();audio.pause();audio.removeAttribute('src');audio.load();activeTrack=null;playbackProvider='Unknown';setDjLabel();$('#now').textContent='Pick a track to start';$('#artist').textContent='Choose something to play';$('#artist').disabled=true;$('#playerArt').removeAttribute('src');setPlayerIcon('#pp','play_arrow','Play');save();syncPlayerControls();go('home')};
 $('#next').onclick=()=>step(1);
 $('#prev').onclick=()=>{if(!activeTrack)return;if(audio.currentTime>5){audio.currentTime=0;updateProgress();return}step(-1)};
 $('#volume').oninput=e=>{setVolume(Number(e.target.value)||0);audio.muted=false;syncPlayerControls()};
@@ -1110,6 +1187,7 @@ $('#speed').value=String(audio.playbackRate);
 setDjLabel();syncPlayerControls();
 setPlayerIcon('#pp',audio.paused?'play_arrow':'pause',audio.paused?'Play':'Pause');
 go('home');
+lfmFinishLogin();
 </script>
 </body>
 </html>
