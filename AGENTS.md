@@ -114,7 +114,7 @@ This file is the persistent project brief for AI assistants and contributors. Re
 ## Current versioning convention
 
 - The version in this document, `package.json`, `server.mjs`, `README.md`, and the UI must agree.
-- Current version: **1.1.42**.
+- Current version: **1.1.43**.
 
 
 ## Piped instance discovery update (v1.1.3)
@@ -404,3 +404,8 @@ This file is the persistent project brief for AI assistants and contributors. Re
 - Search honours "Visible results" (up to 30).
 - Failing Invidious instances are skipped for a minute and slow ones are raced. Search, artist and album pages add songs progressively.
 - Current version: **1.1.42**.
+
+## Library tabs (1.1.43)
+
+- Library has Albums (default), Songs and Artists tabs. Empty tabs show no placeholder message.
+- Current version: **1.1.43**.

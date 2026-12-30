@@ -277,6 +277,10 @@ h1{font-size:2rem}
 }
 @media(max-width:700px){.entity-detail{flex-wrap:wrap}.entity-detail>div:nth-child(2){flex:1;min-width:0}.entity-detail>button{width:100%;margin-left:0}}
 #playAlbum[hidden]{display:none}
+.lib-tabs{display:flex;gap:6px;margin:0 0 16px;border-bottom:1px solid var(--line)}
+:root[data-theme] .lib-tabs button{flex:0 1 140px;min-height:44px;justify-content:center;border:0;border-bottom:3px solid transparent;border-radius:10px 10px 0 0;background:transparent!important;box-shadow:none!important;color:var(--mute);font-weight:700}
+:root[data-theme] .lib-tabs button[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--hi)}
+@media(max-width:700px){:root[data-theme] .lib-tabs button{flex:1}.lib-tabs~.entity-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));overflow:visible}}
 @media(min-width:900px){:root[data-theme] nav button.nav-icon[aria-current]{box-shadow:inset 3px 0 0 var(--hi)!important}}
 @media(hover:none){#main .row [data-do]{opacity:1!important}}
 </style>
@@ -354,7 +358,7 @@ function toggleAutoNext(){prefs.autoNext=!prefs.autoNext;save();syncPlayerContro
 function toggleMute(){audio.muted=!audio.muted;if(fadingOut)fadingOut.muted=audio.muted;syncPlayerControls();save();}
 const encode=encodeURIComponent;
 const videoIdPattern=/^[A-Za-z0-9_-]{11}$/;
-const APP_VERSION = '1.1.42';
+const APP_VERSION = '1.1.43';
 const STORAGE_KEY='torque';
 const LEGACY_STORAGE_KEY='crate';
 const blank=()=>({lib:[],favs:[],albums:[],artists:[],lists:{},recent:[],history:[]});
@@ -595,7 +599,7 @@ const entityRows=(items,group='default')=>{
   }).join('')+'</div>';
 };
 const searchBox=s=>'<input id="q" type="search" enterkeyhint="search" autocomplete="off" aria-label="Search" placeholder="Songs, albums, artists" value="'+esc(s)+'"><button class="go" type="submit" aria-label="Search"><span class="material-symbols-rounded" aria-hidden="true">search</span></button>';
-let afterRender=null;
+let afterRender=null,libTab='albums';
 // Match catalog records two at a time, adding rows to #songs as they arrive.
 async function fillTracks(records,me,group=''){
   const seen=new Set(),all=[];
@@ -682,9 +686,11 @@ const views={
   },
   library:async()=>{
     let h='<div class="history-heading"><div><p class="eyebrow">YOUR COLLECTION</p><h1>Library</h1></div></div>';
-    h+='<h2>Tracks</h2>'+rows([...db.lib].sort((a,b)=>String(a.t||'').localeCompare(String(b.t||''))));
-    h+='<h2>Albums</h2>'+entityRows(db.albums,'libraryAlbums');
-    h+='<h2>Artists</h2>'+entityRows(db.artists,'libraryArtists');
+    h+='<div class="lib-tabs" role="tablist" aria-label="Library sections">'+['albums','songs','artists'].map(tab=>'<button type="button" role="tab" data-do="libtab" data-tab="'+tab+'" aria-selected="'+(tab===libTab)+'">'+tab[0].toUpperCase()+tab.slice(1)+'</button>').join('')+'</div>';
+    // An empty tab stays blank: no placeholder message.
+    if(libTab==='songs'){if(db.lib.length)h+=rows([...db.lib].sort((a,b)=>String(a.t||'').localeCompare(String(b.t||''))))}
+    else if(libTab==='artists'){if(db.artists.length)h+=entityRows(db.artists,'libraryArtists')}
+    else if(db.albums.length)h+=entityRows(db.albums,'libraryAlbums');
     return h;
   },
   favs:async()=>`<h1>Favorites</h1>${rows(db.favs)}`,
@@ -1008,6 +1014,7 @@ $('#expand').onclick=()=>{const open=$('#player').classList.toggle('expanded');$
 document.addEventListener('submit',e=>{if(e.target.id!=='searchForm')return;e.preventDefault();const q=$('#q');q.blur();go('home',q.value.trim())});
 document.onclick=async e=>{
   const el=e.target.closest('[data-v],[data-do]');if(!el){e.target.closest('#main .row')?.querySelector('[data-do="play"]')?.click();return}
+  if(el.dataset.do==='libtab'){libTab=el.dataset.tab;await go('library');document.querySelector('.lib-tabs [aria-selected="true"]')?.focus({preventScroll:true});return}
   const {v,x,i,l}=el.dataset,a=el.dataset.do;
   if(v){return go(v,x)}
   const t=shown[i],name=j=>Object.keys(db.lists)[+j];
