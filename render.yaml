@@ -7,8 +7,3 @@ services:
     startCommand: npm start
     healthCheckPath: /api/health
     autoDeploy: true
-    envVars:
-      - key: LASTFM_API_KEY
-        sync: false
-      - key: LASTFM_API_SECRET
-        sync: false

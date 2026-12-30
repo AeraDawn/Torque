@@ -114,7 +114,7 @@ This file is the persistent project brief for AI assistants and contributors. Re
 ## Current versioning convention
 
 - The version in this document, `package.json`, `server.mjs`, `README.md`, and the UI must agree.
-- Current version: **1.1.46**.
+- Current version: **1.1.47**.
 
 
 ## Piped instance discovery update (v1.1.3)
@@ -410,13 +410,8 @@ This file is the persistent project brief for AI assistants and contributors. Re
 - Library has Albums (default), Songs and Artists tabs. Empty tabs show no placeholder message.
 - Current version: **1.1.43**.
 
-## Last.fm (1.1.45)
-
-- The API secret is server-only (environment variables); never put it in the client, logs or the repo.
-- The session key lives in the browser under `torque-lastfm`, outside exported data and logs.
-- Current version: **1.1.45**.
-
 ## Web Scrobbler support (1.1.46)
 
 - `#nowFeed` (`.music-player-panel`, `.songTitle`, `.songArtist`, `.current-time`, `.duration`, `.img-rotate-pause` when not playing) is an interface for the extension's Navidrome connector. Do not rename it.
-- Current version: **1.1.46**.
+- Torque has no built-in Last.fm client or API keys; scrobbling is the extension's job.
+- Current version: **1.1.47**.
