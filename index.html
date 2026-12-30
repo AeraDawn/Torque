@@ -368,7 +368,7 @@ function toggleAutoNext(){prefs.autoNext=!prefs.autoNext;save();syncPlayerContro
 function toggleMute(){audio.muted=!audio.muted;if(fadingOut)fadingOut.muted=audio.muted;syncPlayerControls();save();}
 const encode=encodeURIComponent;
 const videoIdPattern=/^[A-Za-z0-9_-]{11}$/;
-const APP_VERSION = '1.5.0';
+const APP_VERSION = '1.6.0';
 const STORAGE_KEY='torque';
 const LEGACY_STORAGE_KEY='crate';
 let historyShown=100,historyTab='recent';
@@ -436,6 +436,35 @@ async function loadHistory(){
   }catch(error){addLog('warn','Full listening history is unavailable in this browser.',{error:error?.message||String(error)})}
 }
 function playStats(){return counts}
+// ---- home: most played artists and albums
+function topCards(kind){
+  const top=[...counts[kind].values()].sort((x,y)=>y.plays-x.plays).slice(0,10);
+  if(!top.length)return '';
+  return '<h2>Top '+kind+'</h2><div class="entity-grid top-grid">'+top.map(item=>{
+    const artist=kind==='artists',title=artist?item.a:item.album;
+    return '<article class="entity-card-wrap"><button type="button" class="entity-card" data-do="topopen" data-kind="'+(artist?'artist':'album')+'" data-title="'+esc(title)+'" data-artist="'+esc(item.a)+'">'+
+      '<span class="entity-placeholder material-symbols-rounded" aria-hidden="true">'+(artist?'person':'album')+'</span><strong>'+esc(title)+'</strong>'+(artist?'':'<small>'+esc(item.a)+'</small>')+'<small>'+playLabel(item.plays)+'</small></button></article>';
+  }).join('')+'</div>';
+}
+// History has no artist pictures or (for imports) covers, so look them up on Deezer.
+async function catalogMatch(kind,title,artist){
+  const found=(await deezer('search/'+kind+'?limit=10&q='+encodeURIComponent(kind==='album'?artist+' '+title:title))).data||[];
+  const same=(a,b)=>normalizeMatchText(a)===normalizeMatchText(b);
+  return found.find(item=>same(item.title||item.name,title)&&(kind==='artist'||same(item.artist?.name,artist)));
+}
+async function fillTopArt(me){
+  for(const card of document.querySelectorAll('.top-grid [data-do="topopen"]')){
+    const {kind,title,artist}=card.dataset;
+    try{
+      const match=await catalogMatch(kind,title,artist);
+      if(me!==seq)return;
+      const art=match&&(match.picture_big||match.cover_big);
+      if(!art)continue;
+      const img=document.createElement('img');img.src=art;img.alt='';img.loading='lazy';
+      card.querySelector('.entity-placeholder').replaceWith(img);
+    }catch(error){addLog('warn','Could not load artwork for a top item.',{title,error:error?.message})}
+  }
+}
 const plays=(kind,...parts)=>playStats()[kind].get(statKey(...parts))?.plays||0;
 const playLabel=n=>n?n+(n===1?' play':' plays'):'';
 function topList(kind){
@@ -755,7 +784,9 @@ const views={
     }else{
       const recent=Array.isArray(db.recent)?db.recent:[];
       if(recent.length)h+='<div class="section-heading"><h2>Recently played</h2><span class="muted">On this device</span></div>'+rows(recent.slice(0,12));
-      else h+='<section class="home-empty"><span class="material-symbols-rounded" aria-hidden="true">history</span><h2>Your listening starts here</h2><p class="muted">Search for a song, album, or artist. Your recent plays will show up here.</p></section>';
+      h+=topCards('artists')+topCards('albums');
+      if(counts.artists.size){const me=seq;afterRender=()=>{fillTopArt(me)}}
+      if(!recent.length&&!counts.artists.size)h+='<section class="home-empty"><span class="material-symbols-rounded" aria-hidden="true">history</span><h2>Your listening starts here</h2><p class="muted">Search for a song, album, or artist. Your recent plays will show up here.</p></section>';
       if(db.favs.length)h+='<h2>Your favorites</h2>'+rows(db.favs.slice(0,8));
       if(db.lib.length)h+='<h2>In your library</h2>'+rows(db.lib.slice(0,8));
     }
@@ -1293,6 +1324,11 @@ document.onclick=async e=>{
   if(a==='playalbum'){return play(rowGroups.album||[],0)}
   if(a==='histtab'){historyTab=el.dataset.tab;historyShown=100;return go('history')}
   if(a==='topsearch')return go('home',el.dataset.q);
+  if(a==='topopen'){
+    const {kind,title,artist}=el.dataset;
+    const match=await catalogMatch(kind,title,artist).catch(()=>null);
+    return match?go(kind,'dz'+match.id):go('home',kind==='album'?artist+' '+title:title);
+  }
   if(a==='morehistory'){historyShown+=100;const y=scrollY;await go('history');scrollTo(0,y);return}
   // Imported plays have no video yet: find one the first time they are used.
   if((a==='play'||a==='enqueue')&&t&&!videoIdPattern.test(t.id)){

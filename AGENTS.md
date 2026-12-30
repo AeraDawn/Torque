@@ -111,7 +111,7 @@ This file is the persistent project brief for AI assistants and contributors. Re
 ## Current versioning convention
 
 - The version in this document, `package.json`, `server.mjs`, `README.md`, and the UI must agree.
-- Current version: **1.5.0**.
+- Current version: **1.6.0**.
 
 
 ## Piped instance discovery update (v1.1.3)
@@ -426,3 +426,8 @@ This file is the persistent project brief for AI assistants and contributors. Re
 
 - Current version: **1.4.0**.
 - Current version: **1.5.0**.
+
+## Home (1.6.0)
+
+- Home shows the ten most played artists and albums from the stored counts, with artwork looked up on Deezer.
+- Current version: **1.6.0**.
