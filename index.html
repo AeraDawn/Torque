@@ -368,20 +368,24 @@ function toggleAutoNext(){prefs.autoNext=!prefs.autoNext;save();syncPlayerContro
 function toggleMute(){audio.muted=!audio.muted;if(fadingOut)fadingOut.muted=audio.muted;syncPlayerControls();save();}
 const encode=encodeURIComponent;
 const videoIdPattern=/^[A-Za-z0-9_-]{11}$/;
-const APP_VERSION = '1.4.0';
+const APP_VERSION = '1.5.0';
 const STORAGE_KEY='torque';
 const LEGACY_STORAGE_KEY='crate';
 let historyShown=100,historyTab='recent';
 // Every play is kept in IndexedDB; localStorage is far too small. Until that works,
 // history stays in localStorage as before.
-let historyLive=false,historyStripLocal=false,historyReady=Promise.resolve(),statsCache=null;
-function historyTx(mode,work){
+let historyLive=false,historyStripLocal=false,historyReady=Promise.resolve(),earlyPlays=[];
+function historyTx(mode,work,name='plays'){
   return new Promise((resolve,reject)=>{
-    const open=indexedDB.open('torque',1);
-    open.onupgradeneeded=()=>open.result.createObjectStore('plays',{keyPath:'n',autoIncrement:true});
+    const open=indexedDB.open('torque',2);
+    open.onupgradeneeded=()=>{
+      const names=open.result.objectStoreNames;
+      if(!names.contains('plays'))open.result.createObjectStore('plays',{keyPath:'n',autoIncrement:true});
+      if(!names.contains('counts'))open.result.createObjectStore('counts',{keyPath:'k'});
+    };
     open.onerror=()=>reject(open.error);
     open.onsuccess=()=>{
-      const connection=open.result,tx=connection.transaction('plays',mode),result=work(tx.objectStore('plays'));
+      const connection=open.result,tx=connection.transaction(name,mode),result=work(tx.objectStore(name));
       tx.oncomplete=()=>{connection.close();resolve(result?.result)};
       tx.onabort=tx.onerror=()=>{connection.close();reject(tx.error)};
     };
@@ -393,35 +397,52 @@ const historyReplace=()=>historyTx('readwrite',store=>{store.clear();addPlays(st
 const historyUpdate=plays=>historyTx('readwrite',store=>plays.forEach(play=>{if(play.n)store.put({...play})}));
 function historyFailed(error){historyStripLocal=false;addLog('error','Could not write listening history.',{error:error?.message||String(error)});save()}
 const newestFirst=(x,y)=>String(y.playedAt||'').localeCompare(String(x.playedAt||''));
+// ---- play counts: stored numbers, raised by one per play. Only a Last.fm import
+// (or a first run, or a backup without them) works them out from the history.
+const statKey=(...parts)=>parts.map(part=>String(part||'').trim().toLowerCase()).join('|');
+const emptyCounts=()=>({tracks:new Map(),artists:new Map(),albums:new Map()});
+let counts=emptyCounts();
+function countPlay(target,p){
+  const keys=[['tracks',statKey(p.a,p.t)],['artists',statKey(p.a)]];
+  if(p.album)keys.push(['albums',statKey(p.a,p.album)]);
+  return keys.map(([kind,key])=>{
+    let item=target[kind].get(key);
+    if(item)item.plays++;
+    else target[kind].set(key,item={k:kind+'|'+key,kind,t:p.t,a:p.a,album:p.album||'',id:p.id||'',art:p.art||'',ms:p.ms||0,plays:1});
+    return item;
+  });
+}
+const countsFrom=history=>{const target=emptyCounts();history.forEach(p=>countPlay(target,p));return target};
+const countRecords=()=>Object.values(counts).flatMap(map=>[...map.values()]);
+function countsFromRecords(records){const target=emptyCounts();records.forEach(r=>target[r.kind]?.set(r.k.slice(r.kind.length+1),{...r}));return target}
+const countsReplace=()=>historyTx('readwrite',store=>{store.clear();countRecords().forEach(r=>store.put(r))},'counts');
+// Add one to the stored number itself, so two open tabs do not overwrite each other.
+const countsBump=items=>historyTx('readwrite',store=>items.forEach(item=>{const read=store.get(item.k);read.onsuccess=()=>store.put({...item,plays:read.result?read.result.plays+1:item.plays})}),'counts');
 async function loadHistory(){
+  let local=[];try{local=JSON.parse(localStorage.getItem(STORAGE_KEY)||'{}').counts||[]}catch{}
+  counts=local.length?countsFromRecords(local):countsFrom(db.history);
   try{
     const stored=await historyTx('readonly',store=>store.getAll());
+    const saved=await historyTx('readonly',store=>store.getAll(),'counts');
     const key=p=>p.playedAt+'|'+p.a+'|'+p.t,seen=new Set(stored.map(key));
     const missing=db.history.filter(p=>!seen.has(key(p)));
-    db.history=[...stored,...missing].sort(newestFirst);statsCache=null;historyLive=true;
-    await historyAdd(missing);
+    db.history=[...stored,...missing].sort(newestFirst);
+    if(saved.length){counts=countsFromRecords(saved);earlyPlays.forEach(p=>countPlay(counts,p))}
+    else counts=countsFrom(db.history);
+    earlyPlays=[];historyLive=true;
+    await Promise.all([historyAdd(missing),countsReplace()]);
     historyStripLocal=true;save();
     if(view==='history')go('history');
   }catch(error){addLog('warn','Full listening history is unavailable in this browser.',{error:error?.message||String(error)})}
 }
-// ---- play counts, worked out from the history
-const statKey=(...parts)=>parts.map(part=>String(part||'').trim().toLowerCase()).join('|');
-function playStats(){
-  if(statsCache)return statsCache;
-  const tracks=new Map(),artists=new Map(),albums=new Map();
-  const count=(map,key,entry)=>{const item=map.get(key);if(item)item.plays++;else map.set(key,{entry,plays:1})};
-  for(const p of db.history){
-    count(tracks,statKey(p.a,p.t),p);count(artists,statKey(p.a),p);
-    if(p.album)count(albums,statKey(p.a,p.album),p);
-  }
-  return statsCache={tracks,artists,albums};
-}
+function playStats(){return counts}
 const plays=(kind,...parts)=>playStats()[kind].get(statKey(...parts))?.plays||0;
 const playLabel=n=>n?n+(n===1?' play':' plays'):'';
 function topList(kind){
   const all=[...playStats()[kind].values()].sort((x,y)=>y.plays-x.plays);
   if(!all.length)return '<p class="muted">'+(kind==='albums'?'No plays with album names yet.':'No plays yet.')+'</p>';
-  return all.slice(0,historyShown).map(({entry,plays:n},rank)=>{
+  return all.slice(0,historyShown).map((entry,rank)=>{
+    const n=entry.plays;
     const title=kind==='tracks'?entry.t:kind==='artists'?entry.a:entry.album,sub=kind==='artists'?'':entry.a;
     let action;
     if(kind==='tracks'){const i=shown.push({...entry})-1;action='<button type="button" data-do="play" data-i="'+i+'" aria-label="Play '+esc(title)+'"><span class="material-symbols-rounded" aria-hidden="true">play_arrow</span></button>'}
@@ -435,8 +456,10 @@ function rememberRecentTrack(track){
   const playedAt=new Date().toISOString();
   const history=Array.isArray(db.history)?db.history:[];
   const entry={...track,playedAt};delete entry.n;
-  db.history=[entry,...history];statsCache=null;
-  if(historyLive)historyAdd([entry]).catch(historyFailed);
+  db.history=[entry,...history];
+  const counted=countPlay(counts,entry);
+  if(historyLive)Promise.all([historyAdd([entry]),countsBump(counted)]).catch(historyFailed);
+  else earlyPlays.push(entry);
   const recent=Array.isArray(db.recent)?db.recent:[];
   if(recent[0]?.id!==track.id)db.recent=[track,...recent.filter(item=>item?.id!==track.id)].slice(0,12);
   save();
@@ -575,7 +598,7 @@ function restore(){
   }
 }
 const save=()=>{
-  const payload=JSON.stringify({version:2,db:historyStripLocal?{...db,history:[]}:db,queue,qi,dj,skipSponsors,prefs,volume:userVolume,muted:audio.muted,playbackRate:audio.playbackRate,fade:$('#fade')?.value||'8'});
+  const payload=JSON.stringify({version:2,counts:historyStripLocal?undefined:countRecords(),db:historyStripLocal?{...db,history:[]}:db,queue,qi,dj,skipSponsors,prefs,volume:userVolume,muted:audio.muted,playbackRate:audio.playbackRate,fade:$('#fade')?.value||'8'});
   try{
     if(legacyMigrationPending){
       // Free the old copy only after it has been loaded successfully in memory.
@@ -919,8 +942,9 @@ async function importHistory(file){
       const known=seen.get(key(p));
       if(!known){seen.set(key(p),p);fresh.push(p)}else if(!known.album&&p.album)known.album=p.album;
     }
-    db.history=[...db.history,...fresh].sort(newestFirst);statsCache=null;
-    if(historyLive){await historyReplace();navigator.storage?.persist?.()}
+    db.history=[...db.history,...fresh].sort(newestFirst);
+    counts=countsFrom(db.history);
+    if(historyLive){await Promise.all([historyReplace(),countsReplace()]);navigator.storage?.persist?.()}
     if(!save())throw Error('This browser has no room to store that much history.');
     alert('Added '+fresh.length+' new plays.');
     historyShown=100;go('history');
@@ -931,7 +955,7 @@ document.addEventListener('click',e=>{if(e.target.closest('#importHistory'))$('#
 // ---- Backup: saved music belongs to one web address, so this is how it moves between them.
 async function exportData(){
   await historyReady;save();
-  const data=JSON.parse(localStorage.getItem(STORAGE_KEY)||'{}');data.db={...data.db,history:db.history.map(({n,...play})=>play)};
+  const data=JSON.parse(localStorage.getItem(STORAGE_KEY)||'{}');data.db={...data.db,history:db.history.map(({n,...play})=>play)};data.counts=countRecords();
   const link=document.createElement('a');
   link.href=URL.createObjectURL(new Blob([JSON.stringify(data)],{type:'application/json'}));
   link.download='torque-backup.json';document.body.appendChild(link);link.click();link.remove();
@@ -945,8 +969,10 @@ async function importData(file){
     await historyReady;
     let payload=text;
     if(historyLive){
-      db.history=Array.isArray(data.db.history)?data.db.history:[];await historyReplace();
-      data.db.history=[];payload=JSON.stringify(data);historyStripLocal=true;
+      db.history=Array.isArray(data.db.history)?data.db.history:[];
+      counts=Array.isArray(data.counts)?countsFromRecords(data.counts):countsFrom(db.history);
+      await Promise.all([historyReplace(),countsReplace()]);
+      data.db.history=[];delete data.counts;payload=JSON.stringify(data);historyStripLocal=true;
     }
     localStorage.setItem(STORAGE_KEY,payload);location.reload();
   }catch(error){alert('Could not import: '+error.message)}
@@ -1275,12 +1301,14 @@ document.onclick=async e=>{
     const matched=db.history.filter(p=>!videoIdPattern.test(p.id)&&p.t===t.t&&p.a===t.a);
     matched.forEach(p=>Object.assign(p,{id:found.id,art:found.art,ms:found.ms,source:found.source}));
     if(historyLive)historyUpdate(matched).catch(historyFailed);
+    const counted=counts.tracks.get(statKey(t.a,t.t));
+    if(counted){Object.assign(counted,{id:found.id,art:found.art,ms:found.ms});if(historyLive)countsReplace().catch(historyFailed)}
     Object.assign(t,{id:found.id,art:found.art,ms:found.ms,source:found.source});save();
   }
   if(a==='play'){const group=el.dataset.queueGroup;const at=group==='currentQueue'?queue.indexOf(t):-1;if(at>=0){qi=at;save();syncPlayerControls();return start(queue[qi])}return group?play(rowGroups[group]||[],Number(el.dataset.listI)||0):play(t?[t]:[],0)}
   if(a==='enqueue'){if(t){queue.push(t);save();syncPlayerControls();addLog('info','Track added to queue.',{track:t.t,queueLength:queue.length});}return}
   if(a==='clearqueue'){queue=activeTrack?[activeTrack]:[];qi=activeTrack?0:-1;save();syncPlayerControls();return go('queue')}
-  if(a==='clearhistory'){if(!confirm('Clear all saved listening history from this device?'))return;await historyReady;db.history=[];statsCache=null;if(historyLive)await historyReplace().catch(historyFailed);save();return go('history')}
+  if(a==='clearhistory'){if(!confirm('Clear all saved listening history from this device? Play counts are kept.'))return;await historyReady;db.history=[];if(historyLive)await historyReplace().catch(historyFailed);save();return go('history')}
   if(a==='more')return more(t);
   if(a==='playlist'){const list=db.lists[name(i)];return list?.length&&play(list,0)}
   if(a==='fav')toggle('favs',t);
@@ -1301,7 +1329,7 @@ document.onkeydown=e=>{
   if(e.key.toLowerCase()==='n'){step(1);return}
   if(e.key.toLowerCase()==='p'){step(-1);return}
 };
-$('#clearData').onclick=()=>{if(prefs.confirmClear&&!confirm('Clear this browser’s Torque library, favorites, playlists, and settings?'))return;addLog('info','Playback stopped: local data cleared.',logTrackDetails({currentTime:Math.round(audio.currentTime||0)}));localStorage.removeItem(STORAGE_KEY);localStorage.removeItem(LEGACY_STORAGE_KEY);feedSong=null;statsCache=null;historyReady.then(()=>{if(historyLive)historyReplace().catch(historyFailed)});db=blank();queue=[];qi=-1;dj=false;prefs=defaultPrefs();skipSponsors=true;sponsorFetchToken++;sponsorSegments=[];playToken++;busy=false;legacyMigrationPending=false;legacyBackupRaw=null;endFade();setVolume(1);audio.muted=false;audio.defaultPlaybackRate=audio.playbackRate=1;$('#volume').value='1';$('#speed').value='1';$('#fade').value='8';applyPrefs();audio.pause();audio.removeAttribute('src');audio.load();activeTrack=null;playbackProvider='Unknown';setDjLabel();$('#now').textContent='Pick a track to start';$('#artist').textContent='Choose something to play';$('#artist').disabled=true;$('#playerArt').removeAttribute('src');setPlayerIcon('#pp','play_arrow','Play');save();syncPlayerControls();go('home')};
+$('#clearData').onclick=()=>{if(prefs.confirmClear&&!confirm('Clear this browser’s Torque library, favorites, playlists, and settings?'))return;addLog('info','Playback stopped: local data cleared.',logTrackDetails({currentTime:Math.round(audio.currentTime||0)}));localStorage.removeItem(STORAGE_KEY);localStorage.removeItem(LEGACY_STORAGE_KEY);feedSong=null;historyReady.then(()=>{counts=emptyCounts();earlyPlays=[];if(historyLive)Promise.all([historyReplace(),countsReplace()]).catch(historyFailed);save()});db=blank();queue=[];qi=-1;dj=false;prefs=defaultPrefs();skipSponsors=true;sponsorFetchToken++;sponsorSegments=[];playToken++;busy=false;legacyMigrationPending=false;legacyBackupRaw=null;endFade();setVolume(1);audio.muted=false;audio.defaultPlaybackRate=audio.playbackRate=1;$('#volume').value='1';$('#speed').value='1';$('#fade').value='8';applyPrefs();audio.pause();audio.removeAttribute('src');audio.load();activeTrack=null;playbackProvider='Unknown';setDjLabel();$('#now').textContent='Pick a track to start';$('#artist').textContent='Choose something to play';$('#artist').disabled=true;$('#playerArt').removeAttribute('src');setPlayerIcon('#pp','play_arrow','Play');save();syncPlayerControls();go('home')};
 $('#next').onclick=()=>step(1);
 $('#prev').onclick=()=>{if(!activeTrack)return;if(audio.currentTime>5){audio.currentTime=0;updateProgress();return}step(-1)};
 $('#volume').oninput=e=>{setVolume(Number(e.target.value)||0);audio.muted=false;syncPlayerControls()};
