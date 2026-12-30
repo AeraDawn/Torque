@@ -111,7 +111,7 @@ This file is the persistent project brief for AI assistants and contributors. Re
 ## Current versioning convention
 
 - The version in this document, `package.json`, `server.mjs`, `README.md`, and the UI must agree.
-- Current version: **1.3.1**.
+- Current version: **1.4.0**.
 
 
 ## Piped instance discovery update (v1.1.3)
@@ -421,5 +421,7 @@ This file is the persistent project brief for AI assistants and contributors. Re
 
 ## History import (1.3.0)
 
-- History keeps 5,000 plays and renders 100 at a time. Last.fm history is imported from a CSV/JSON file (no API key). Imported plays have an empty `id` until first played.
+- History keeps every play in IndexedDB (`torque` / `plays`) and renders 100 at a time. Play counts are derived from it. Last.fm history is imported from a CSV/JSON file (no API key). Imported plays have an empty `id` until first played.
 - Current version: **1.3.1**.
+
+- Current version: **1.4.0**.

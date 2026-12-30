@@ -283,6 +283,7 @@ html:root[data-theme][data-variant] .entity-card-wrap button.entity-card.entity-
 :root[data-theme="frutiger"][data-variant="dark"] .entity-card-wrap{background:var(--surface);border-color:var(--line)}
 :root[data-theme][data-variant="amoled"] .entity-card-wrap{background:linear-gradient(145deg,color-mix(in srgb,var(--hi) 20%,#000),#000 78%);border-color:var(--line)}
 #playAlbum[hidden]{display:none}
+.rank{flex:none;min-width:2.5ch;text-align:right;color:var(--mute)}
 .row img[src=""]{opacity:0}
 .lib-tabs{display:flex;gap:6px;margin:0 0 16px;border-bottom:1px solid var(--line)}
 :root[data-theme] .lib-tabs button{flex:0 1 140px;min-height:44px;justify-content:center;border:0;border-bottom:3px solid transparent;border-radius:10px 10px 0 0;background:transparent!important;box-shadow:none!important;color:var(--mute);font-weight:700}
@@ -367,17 +368,75 @@ function toggleAutoNext(){prefs.autoNext=!prefs.autoNext;save();syncPlayerContro
 function toggleMute(){audio.muted=!audio.muted;if(fadingOut)fadingOut.muted=audio.muted;syncPlayerControls();save();}
 const encode=encodeURIComponent;
 const videoIdPattern=/^[A-Za-z0-9_-]{11}$/;
-const APP_VERSION = '1.3.1';
+const APP_VERSION = '1.4.0';
 const STORAGE_KEY='torque';
 const LEGACY_STORAGE_KEY='crate';
-const HISTORY_MAX=5000;
-let historyShown=100;
+let historyShown=100,historyTab='recent';
+// Every play is kept in IndexedDB; localStorage is far too small. Until that works,
+// history stays in localStorage as before.
+let historyLive=false,historyStripLocal=false,historyReady=Promise.resolve(),statsCache=null;
+function historyTx(mode,work){
+  return new Promise((resolve,reject)=>{
+    const open=indexedDB.open('torque',1);
+    open.onupgradeneeded=()=>open.result.createObjectStore('plays',{keyPath:'n',autoIncrement:true});
+    open.onerror=()=>reject(open.error);
+    open.onsuccess=()=>{
+      const connection=open.result,tx=connection.transaction('plays',mode),result=work(tx.objectStore('plays'));
+      tx.oncomplete=()=>{connection.close();resolve(result?.result)};
+      tx.onabort=tx.onerror=()=>{connection.close();reject(tx.error)};
+    };
+  });
+}
+function addPlays(store,plays){plays.forEach(play=>{delete play.n;const request=store.add({...play});request.onsuccess=()=>{play.n=request.result}})}
+const historyAdd=plays=>historyTx('readwrite',store=>addPlays(store,plays));
+const historyReplace=()=>historyTx('readwrite',store=>{store.clear();addPlays(store,db.history)});
+const historyUpdate=plays=>historyTx('readwrite',store=>plays.forEach(play=>{if(play.n)store.put({...play})}));
+function historyFailed(error){historyStripLocal=false;addLog('error','Could not write listening history.',{error:error?.message||String(error)});save()}
+const newestFirst=(x,y)=>String(y.playedAt||'').localeCompare(String(x.playedAt||''));
+async function loadHistory(){
+  try{
+    const stored=await historyTx('readonly',store=>store.getAll());
+    const key=p=>p.playedAt+'|'+p.a+'|'+p.t,seen=new Set(stored.map(key));
+    const missing=db.history.filter(p=>!seen.has(key(p)));
+    db.history=[...stored,...missing].sort(newestFirst);statsCache=null;historyLive=true;
+    await historyAdd(missing);
+    historyStripLocal=true;save();
+    if(view==='history')go('history');
+  }catch(error){addLog('warn','Full listening history is unavailable in this browser.',{error:error?.message||String(error)})}
+}
+// ---- play counts, worked out from the history
+const statKey=(...parts)=>parts.map(part=>String(part||'').trim().toLowerCase()).join('|');
+function playStats(){
+  if(statsCache)return statsCache;
+  const tracks=new Map(),artists=new Map(),albums=new Map();
+  const count=(map,key,entry)=>{const item=map.get(key);if(item)item.plays++;else map.set(key,{entry,plays:1})};
+  for(const p of db.history){
+    count(tracks,statKey(p.a,p.t),p);count(artists,statKey(p.a),p);
+    if(p.album)count(albums,statKey(p.a,p.album),p);
+  }
+  return statsCache={tracks,artists,albums};
+}
+const plays=(kind,...parts)=>playStats()[kind].get(statKey(...parts))?.plays||0;
+const playLabel=n=>n?n+(n===1?' play':' plays'):'';
+function topList(kind){
+  const all=[...playStats()[kind].values()].sort((x,y)=>y.plays-x.plays);
+  if(!all.length)return '<p class="muted">'+(kind==='albums'?'No plays with album names yet.':'No plays yet.')+'</p>';
+  return all.slice(0,historyShown).map(({entry,plays:n},rank)=>{
+    const title=kind==='tracks'?entry.t:kind==='artists'?entry.a:entry.album,sub=kind==='artists'?'':entry.a;
+    let action;
+    if(kind==='tracks'){const i=shown.push({...entry})-1;action='<button type="button" data-do="play" data-i="'+i+'" aria-label="Play '+esc(title)+'"><span class="material-symbols-rounded" aria-hidden="true">play_arrow</span></button>'}
+    else action='<button type="button" data-do="topsearch" data-q="'+esc(sub?sub+' '+title:title)+'" aria-label="Search for '+esc(title)+'"><span class="material-symbols-rounded" aria-hidden="true">search</span></button>';
+    return '<div class="row"><span class="rank">'+(rank+1)+'</span><div class="grow"><div>'+esc(title)+'</div><small>'+esc([sub,playLabel(n)].filter(Boolean).join(' · '))+'</small></div><div class="row-actions">'+action+'</div></div>';
+  }).join('')+(all.length>historyShown?'<button type="button" data-do="morehistory">Show more</button>':'');
+}
 const blank=()=>({lib:[],favs:[],albums:[],artists:[],lists:{},recent:[],history:[]});
 function rememberRecentTrack(track){
   if(!track?.id||!videoIdPattern.test(track.id))return;
   const playedAt=new Date().toISOString();
   const history=Array.isArray(db.history)?db.history:[];
-  db.history=[{...track,playedAt},...history].slice(0,HISTORY_MAX);
+  const entry={...track,playedAt};delete entry.n;
+  db.history=[entry,...history];statsCache=null;
+  if(historyLive)historyAdd([entry]).catch(historyFailed);
   const recent=Array.isArray(db.recent)?db.recent:[];
   if(recent[0]?.id!==track.id)db.recent=[track,...recent.filter(item=>item?.id!==track.id)].slice(0,12);
   save();
@@ -391,7 +450,7 @@ function formatHistoryTime(value){
 function historyRows(entries){
   return (entries||[]).map(entry=>{
     const track={...entry};const i=shown.push(track)-1;
-    return `<div class="row history-row"><img src="${esc(track.art)}" alt="" loading="lazy"><div class="grow"><div>${esc(track.t)}</div><small>${esc(track.a)}${track.ms?' · '+time(track.ms/1000):''}</small><small class="history-played">${esc(formatHistoryTime(track.playedAt))}</small></div><div class="row-actions"><button data-do="play" data-i="${i}" aria-label="Play ${esc(track.t)}" title="Play"><span class="material-symbols-rounded" aria-hidden="true">play_arrow</span></button><button data-do="enqueue" data-i="${i}" aria-label="Add to queue" title="Add to queue"><span class="material-symbols-rounded" aria-hidden="true">playlist_add</span></button></div></div>`;
+    return `<div class="row history-row"><img src="${esc(track.art)}" alt="" loading="lazy"><div class="grow"><div>${esc(track.t)}</div><small>${esc(track.a)}${track.ms?' · '+time(track.ms/1000):''} · ${playLabel(plays('tracks',track.a,track.t))}</small><small class="history-played">${esc(formatHistoryTime(track.playedAt))}</small></div><div class="row-actions"><button data-do="play" data-i="${i}" aria-label="Play ${esc(track.t)}" title="Play"><span class="material-symbols-rounded" aria-hidden="true">play_arrow</span></button><button data-do="enqueue" data-i="${i}" aria-label="Add to queue" title="Add to queue"><span class="material-symbols-rounded" aria-hidden="true">playlist_add</span></button></div></div>`;
   }).join('')||'<p class="muted">Your listening history will appear here after tracks start playing.</p>';
 }
 const defaultPrefs=()=>({theme:'classic',variant:'dark',accent:'violet',density:'comfortable',motion:true,autoNext:true,repeatMode:'off',shuffle:false,showDuration:true,confirmClear:true,resultLimit:30});
@@ -509,7 +568,6 @@ function restore(){
       addLog('info','Repaired albums previously stored in the artist library.',{moved:misplacedAlbums.length});
     }
     if(!Array.isArray(db.history))db.history=[];
-    db.history=db.history.slice(0,HISTORY_MAX);
   }catch(error){
     console.warn('Could not restore Torque data:',error);
     legacyMigrationPending=false;
@@ -517,7 +575,7 @@ function restore(){
   }
 }
 const save=()=>{
-  const payload=JSON.stringify({version:2,db,queue,qi,dj,skipSponsors,prefs,volume:userVolume,muted:audio.muted,playbackRate:audio.playbackRate,fade:$('#fade')?.value||'8'});
+  const payload=JSON.stringify({version:2,db:historyStripLocal?{...db,history:[]}:db,queue,qi,dj,skipSponsors,prefs,volume:userVolume,muted:audio.muted,playbackRate:audio.playbackRate,fade:$('#fade')?.value||'8'});
   try{
     if(legacyMigrationPending){
       // Free the old copy only after it has been loaded successfully in memory.
@@ -587,7 +645,7 @@ function rows(list,extra='',queueGroup='',offset=0){
     const i=shown.push(t)-1,f=db.favs.some(x=>x.id===t.id),l=db.lib.some(x=>x.id===t.id);
     const isPlaying=activeTrack?.id===t.id&&!audio.paused;
     const queueAttrs=queueGroup?'data-queue-group="'+esc(queueGroup)+'" data-list-i="'+(offset+localIndex)+'"':'';
-    return `<div class="row ${isPlaying?'playing':''}"><img src="${esc(t.art)}" alt="" loading="lazy"><div class="grow"><div>${esc(t.t)}</div><small>${esc(t.a)}${prefs.showDuration&&t.ms?' · '+time(t.ms/1000):''}</small></div><div class="row-actions"><button data-do="play" data-i="${i}" ${queueAttrs} aria-label="Play ${esc(t.t)}" title="Play"><span class="material-symbols-rounded" aria-hidden="true">play_arrow</span></button><button data-do="enqueue" data-i="${i}" aria-label="Add to queue" title="Add to queue"><span class="material-symbols-rounded" aria-hidden="true">playlist_add</span></button><button data-do="fav" data-i="${i}" class="${f?'on':''}" aria-label="Favorite" title="Favorite"><span class="material-symbols-rounded" aria-hidden="true">${f?'favorite':'favorite_border'}</span></button><button data-do="lib" data-i="${i}" aria-label="Save to library" title="Save to library"><span class="material-symbols-rounded" aria-hidden="true">${l?'library_add_check':'library_add'}</span></button><button data-do="more" data-i="${i}" aria-label="More actions" title="More actions"><span class="material-symbols-rounded" aria-hidden="true">more_horiz</span></button>${extra.replace('#',i)}</div></div>`;
+    return `<div class="row ${isPlaying?'playing':''}"><img src="${esc(t.art)}" alt="" loading="lazy"><div class="grow"><div>${esc(t.t)}</div><small>${esc(t.a)}${prefs.showDuration&&t.ms?' · '+time(t.ms/1000):''}${plays('tracks',t.a,t.t)?' · '+playLabel(plays('tracks',t.a,t.t)):''}</small></div><div class="row-actions"><button data-do="play" data-i="${i}" ${queueAttrs} aria-label="Play ${esc(t.t)}" title="Play"><span class="material-symbols-rounded" aria-hidden="true">play_arrow</span></button><button data-do="enqueue" data-i="${i}" aria-label="Add to queue" title="Add to queue"><span class="material-symbols-rounded" aria-hidden="true">playlist_add</span></button><button data-do="fav" data-i="${i}" class="${f?'on':''}" aria-label="Favorite" title="Favorite"><span class="material-symbols-rounded" aria-hidden="true">${f?'favorite':'favorite_border'}</span></button><button data-do="lib" data-i="${i}" aria-label="Save to library" title="Save to library"><span class="material-symbols-rounded" aria-hidden="true">${l?'library_add_check':'library_add'}</span></button><button data-do="more" data-i="${i}" aria-label="More actions" title="More actions"><span class="material-symbols-rounded" aria-hidden="true">more_horiz</span></button>${extra.replace('#',i)}</div></div>`;
   }).join('')||'<p class="muted">Nothing here yet. Search songs, albums, and artists, then add music to your library or queue.</p>';
 }
 
@@ -606,7 +664,7 @@ const entityRows=(items,group='default')=>{
     const icon=kind==='artist'?'person':'album';
     const media=item.art?'<img src="'+esc(item.art)+'" alt="" loading="lazy" onerror="this.hidden=true;this.nextElementSibling.hidden=false"><span hidden class="entity-placeholder material-symbols-rounded" aria-hidden="true">'+icon+'</span>':'<span class="entity-placeholder material-symbols-rounded" aria-hidden="true">'+icon+'</span>';
     const saved=(db[kind==='artist'?'artists':'albums']||[]).some(entry=>String(entry.id)===String(item.id));
-    return '<article class="entity-card-wrap"><button class="entity-card" data-do="entity" data-entity-group="'+group+'" data-i="'+i+'">'+media+'<strong>'+esc(item.title)+'</strong><small>'+esc(item.artist||item.year||item.type||kind)+'</small></button><div class="entity-card-footer"><button class="entity-save" data-do="saveentity" data-kind="'+kind+'" data-id="'+esc(item.id)+'" data-title="'+esc(item.title)+'" data-artist="'+esc(item.artist||'')+'" data-art="'+esc(item.art||'')+'" data-year="'+esc(item.year||'')+'" aria-label="'+(saved?'Remove from':'Add to')+' library" title="'+(saved?'Remove from':'Add to')+' library"><span class="material-symbols-rounded" aria-hidden="true">'+(saved?'library_add_check':'library_add')+'</span></button></div></article>';
+    return '<article class="entity-card-wrap"><button class="entity-card" data-do="entity" data-entity-group="'+group+'" data-i="'+i+'">'+media+'<strong>'+esc(item.title)+'</strong><small>'+esc([item.artist||item.year||item.type||kind,playLabel(kind==='artist'?plays('artists',item.title):plays('albums',item.artist,item.title))].filter(Boolean).join(' · '))+'</small></button><div class="entity-card-footer"><button class="entity-save" data-do="saveentity" data-kind="'+kind+'" data-id="'+esc(item.id)+'" data-title="'+esc(item.title)+'" data-artist="'+esc(item.artist||'')+'" data-art="'+esc(item.art||'')+'" data-year="'+esc(item.year||'')+'" aria-label="'+(saved?'Remove from':'Add to')+' library" title="'+(saved?'Remove from':'Add to')+' library"><span class="material-symbols-rounded" aria-hidden="true">'+(saved?'library_add_check':'library_add')+'</span></button></div></article>';
   }).join('')+'</div>';
 };
 const searchBox=s=>'<input id="q" type="search" enterkeyhint="search" autocomplete="off" aria-label="Search" placeholder="Songs, albums, artists" value="'+esc(s)+'"><button class="go" type="submit" aria-label="Search"><span class="material-symbols-rounded" aria-hidden="true">search</span></button>';
@@ -642,7 +700,8 @@ async function fillTracks(records,me,group=''){
 const views={
   history:async()=>{
     const entries=Array.isArray(db.history)?db.history:[];
-    return '<div class="history-heading"><div><p class="eyebrow">YOUR LISTENING</p><h1>History</h1><p class="muted">Saved on this device · '+entries.length+' of '+HISTORY_MAX+' plays retained</p></div>'+(entries.length?'<button data-do="clearhistory" class="history-clear" type="button"><span class="material-symbols-rounded" aria-hidden="true">delete_sweep</span> Clear history</button>':'')+'</div>'+historyRows(entries.slice(0,historyShown))+(entries.length>historyShown?'<button type="button" data-do="morehistory">Show more</button>':'');
+    const tabs='<div class="lib-tabs" role="tablist" aria-label="History views">'+['recent','tracks','artists','albums'].map(tab=>'<button type="button" role="tab" data-do="histtab" data-tab="'+tab+'" aria-selected="'+(tab===historyTab)+'">'+tab[0].toUpperCase()+tab.slice(1)+'</button>').join('')+'</div>';
+    return '<div class="history-heading"><div><p class="eyebrow">YOUR LISTENING</p><h1>History</h1><p class="muted">Saved on this device · '+playLabel(entries.length)+'</p></div>'+(entries.length?'<button data-do="clearhistory" class="history-clear" type="button"><span class="material-symbols-rounded" aria-hidden="true">delete_sweep</span> Clear history</button>':'')+'</div>'+tabs+(historyTab==='recent'?historyRows(entries.slice(0,historyShown))+(entries.length>historyShown?'<button type="button" data-do="morehistory">Show more</button>':''):topList(historyTab));
   },
   home:async()=>{
     const me=seq;
@@ -686,7 +745,7 @@ const views={
     if(me!==seq)return '';
     const savedArtist=db.artists.some(item=>String(item.id)===String(data.id));
     const artistMedia=data.art?'<img src="'+esc(data.art)+'" alt="" loading="lazy" onerror="this.hidden=true;this.nextElementSibling.hidden=false"><span hidden class="material-symbols-rounded" aria-hidden="true">person</span>':'<span class="material-symbols-rounded" aria-hidden="true">person</span>';
-    let h='<div class="entity-detail"><div class="entity-detail-art">'+artistMedia+'</div><div><p class="eyebrow">ARTIST</p><h1>'+esc(data.title)+'</h1><p class="muted">'+esc([data.type,data.area,data.country,data.disambiguation].filter(Boolean).join(' · '))+'</p></div><button class="go artist-detail-save" data-do="saveentity" data-kind="artist" data-id="'+esc(data.id)+'" data-title="'+esc(data.title)+'" data-artist="'+esc(data.type||'')+'" data-art="'+esc(data.art||'')+'" aria-pressed="'+savedArtist+'"><span class="material-symbols-rounded" aria-hidden="true">'+(savedArtist?'library_add_check':'library_add')+'</span> '+(savedArtist?'In your library':'Add artist to library')+'</button></div>';
+    let h='<div class="entity-detail"><div class="entity-detail-art">'+artistMedia+'</div><div><p class="eyebrow">ARTIST</p><h1>'+esc(data.title)+'</h1><p class="muted">'+esc([data.type,data.area,data.country,data.disambiguation,playLabel(plays('artists',data.title))].filter(Boolean).join(' · '))+'</p></div><button class="go artist-detail-save" data-do="saveentity" data-kind="artist" data-id="'+esc(data.id)+'" data-title="'+esc(data.title)+'" data-artist="'+esc(data.type||'')+'" data-art="'+esc(data.art||'')+'" aria-pressed="'+savedArtist+'"><span class="material-symbols-rounded" aria-hidden="true">'+(savedArtist?'library_add_check':'library_add')+'</span> '+(savedArtist?'In your library':'Add artist to library')+'</button></div>';
     if(data.albums?.length)h+='<h2>Albums</h2>'+entityRows(data.albums,'artistAlbums');
     if(records.length){
       h+='<h2>Recordings</h2><div id="songs"></div><p id="songStatus" class="muted" role="status">Finding playable songs…</p>';
@@ -703,7 +762,7 @@ const views={
     if(me!==seq)return '';
     const cover=data.art?'<img src="'+esc(data.art)+'" alt="" onerror="this.hidden=true;this.nextElementSibling.hidden=false"><span hidden class="material-symbols-rounded" aria-hidden="true">album</span>':'<span class="material-symbols-rounded" aria-hidden="true">album</span>';
     const savedAlbum=db.albums.some(item=>String(item.id)===String(data.id));
-    let h='<div class="entity-detail"><div class="entity-detail-art">'+cover+'</div><div class="entity-detail-copy"><p class="eyebrow">ALBUM</p><h1>'+esc(data.title)+'</h1><p class="muted">'+esc(data.artist)+(data.year?' · '+esc(data.year):'')+'</p><p class="muted" id="songStatus" role="status">Finding playable tracks…</p><button id="playAlbum" class="go" data-do="playalbum" type="button" hidden><span class="material-symbols-rounded" aria-hidden="true">play_arrow</span> Play album</button></div><button class="go entity-detail-save" data-do="saveentity" data-kind="album" data-id="'+esc(data.id)+'" data-title="'+esc(data.title)+'" data-artist="'+esc(data.artist)+'" data-art="'+esc(data.art||'')+'" data-year="'+esc(data.year||'')+'" aria-pressed="'+savedAlbum+'"><span class="material-symbols-rounded" aria-hidden="true">'+(savedAlbum?'library_add_check':'library_add')+'</span> '+(savedAlbum?'In your library':'Add album to library')+'</button></div>';
+    let h='<div class="entity-detail"><div class="entity-detail-art">'+cover+'</div><div class="entity-detail-copy"><p class="eyebrow">ALBUM</p><h1>'+esc(data.title)+'</h1><p class="muted">'+esc(data.artist)+(data.year?' · '+esc(data.year):'')+(plays('albums',data.artist,data.title)?' · '+playLabel(plays('albums',data.artist,data.title)):'')+'</p><p class="muted" id="songStatus" role="status">Finding playable tracks…</p><button id="playAlbum" class="go" data-do="playalbum" type="button" hidden><span class="material-symbols-rounded" aria-hidden="true">play_arrow</span> Play album</button></div><button class="go entity-detail-save" data-do="saveentity" data-kind="album" data-id="'+esc(data.id)+'" data-title="'+esc(data.title)+'" data-artist="'+esc(data.artist)+'" data-art="'+esc(data.art||'')+'" data-year="'+esc(data.year||'')+'" aria-pressed="'+savedAlbum+'"><span class="material-symbols-rounded" aria-hidden="true">'+(savedAlbum?'library_add_check':'library_add')+'</span> '+(savedAlbum?'In your library':'Add album to library')+'</button></div>';
     h+='<h2>Tracks</h2><div id="songs"></div>';
     afterRender=async()=>{
       const found=await fillTracks(records,me,'album');if(!found)return;
@@ -839,36 +898,42 @@ function parseScrobbles(text){
   text=text.replace(/^\uFEFF/,'').trim();let records;
   if(/^[\[{]/.test(text)){
     const data=JSON.parse(text),name=v=>typeof v==='object'&&v?v['#text']||v.name:v;
-    records=[data.scrobbles||data.recenttracks?.track||data].flat(3).map(r=>({artist:name(r?.artist),track:name(r?.track)||r?.name||r?.title,date:r?.date?.uts||name(r?.date)||r?.uts||r?.timestamp||r?.utc_time}));
+    records=[data.scrobbles||data.recenttracks?.track||data].flat(3).map(r=>({artist:name(r?.artist),track:name(r?.track)||r?.name||r?.title,album:name(r?.album),date:r?.date?.uts||name(r?.date)||r?.uts||r?.timestamp||r?.utc_time}));
   }else{
     const rows=parseCsv(text),head=(rows[0]||[]).map(h=>h.trim().toLowerCase().replace(/#.*/,''));
     const col=(...names)=>head.findIndex(h=>names.includes(h));
-    let a=col('artist'),t=col('track','name','title','song'),d=col('uts','date','utc_time','timestamp');
-    if(a<0||t<0){a=0;t=2;d=3}else rows.shift(); // no header: artist, album, track, date
-    records=rows.map(r=>({artist:r[a],track:r[t],date:r[d]}));
+    let al=col('album'),a=col('artist'),t=col('track','name','title','song'),d=col('uts','date','utc_time','timestamp');
+    if(a<0||t<0){a=0;al=1;t=2;d=3}else rows.shift(); // no header: artist, album, track, date
+    records=rows.map(r=>({artist:r[a],album:r[al],track:r[t],date:r[d]}));
   }
-  return records.map(r=>({id:'',t:String(r.track||'').trim(),a:String(r.artist||'').trim(),art:'',playedAt:scrobbleDate(r.date)})).filter(r=>r.t&&r.a&&r.playedAt);
+  return records.map(r=>({id:'',t:String(r.track||'').trim(),a:String(r.artist||'').trim(),album:String(r.album||'').trim(),art:'',playedAt:scrobbleDate(r.date)})).filter(r=>r.t&&r.a&&r.playedAt);
 }
 async function importHistory(file){
   try{
-    const plays=parseScrobbles(await file.text());
-    if(!plays.length)throw Error('No dated plays were found in that file.');
+    const imported=parseScrobbles(await file.text());
+    if(!imported.length)throw Error('No dated plays were found in that file.');
     const key=p=>String(p.playedAt).slice(0,16)+'|'+p.a.toLowerCase()+'|'+p.t.toLowerCase();
-    const seen=new Set(db.history.map(key)),fresh=plays.filter(p=>!seen.has(key(p))&&seen.add(key(p)));
-    const merged=[...db.history,...fresh].sort((x,y)=>String(y.playedAt||'').localeCompare(String(x.playedAt||'')));
-    const dropped=Math.max(0,merged.length-HISTORY_MAX);
-    db.history=merged.slice(0,HISTORY_MAX);save();
-    alert('Added '+fresh.length+' new plays.'+(dropped?' The oldest '+dropped+' were left out: Torque keeps '+HISTORY_MAX+'.':''));
+    await historyReady;
+    const seen=new Map(db.history.map(p=>[key(p),p])),fresh=[];
+    for(const p of imported){
+      const known=seen.get(key(p));
+      if(!known){seen.set(key(p),p);fresh.push(p)}else if(!known.album&&p.album)known.album=p.album;
+    }
+    db.history=[...db.history,...fresh].sort(newestFirst);statsCache=null;
+    if(historyLive){await historyReplace();navigator.storage?.persist?.()}
+    if(!save())throw Error('This browser has no room to store that much history.');
+    alert('Added '+fresh.length+' new plays.');
     historyShown=100;go('history');
   }catch(error){alert('Could not import: '+error.message)}
 }
 document.addEventListener('change',e=>{if(e.target.id==='historyFile'&&e.target.files[0]){importHistory(e.target.files[0]);e.target.value=''}});
 document.addEventListener('click',e=>{if(e.target.closest('#importHistory'))$('#historyFile').click()});
 // ---- Backup: saved music belongs to one web address, so this is how it moves between them.
-function exportData(){
-  save();
+async function exportData(){
+  await historyReady;save();
+  const data=JSON.parse(localStorage.getItem(STORAGE_KEY)||'{}');data.db={...data.db,history:db.history.map(({n,...play})=>play)};
   const link=document.createElement('a');
-  link.href=URL.createObjectURL(new Blob([localStorage.getItem(STORAGE_KEY)||'{}'],{type:'application/json'}));
+  link.href=URL.createObjectURL(new Blob([JSON.stringify(data)],{type:'application/json'}));
   link.download='torque-backup.json';document.body.appendChild(link);link.click();link.remove();
   setTimeout(()=>URL.revokeObjectURL(link.href),10000);
 }
@@ -877,7 +942,13 @@ async function importData(file){
     const text=await file.text(),data=JSON.parse(text);
     if(!data||typeof data.db!=='object'||!Array.isArray(data.db.lib))throw Error('That is not a Torque backup file.');
     if(!confirm('Replace the music and settings saved here with this backup?'))return;
-    localStorage.setItem(STORAGE_KEY,text);location.reload();
+    await historyReady;
+    let payload=text;
+    if(historyLive){
+      db.history=Array.isArray(data.db.history)?data.db.history:[];await historyReplace();
+      data.db.history=[];payload=JSON.stringify(data);historyStripLocal=true;
+    }
+    localStorage.setItem(STORAGE_KEY,payload);location.reload();
   }catch(error){alert('Could not import: '+error.message)}
 }
 document.addEventListener('change',e=>{if(e.target.id==='importFile'&&e.target.files[0])importData(e.target.files[0])});
@@ -957,7 +1028,7 @@ async function findInvidiousVideo(record){
   const task=(async()=>{const params=new URLSearchParams({q:[record.artist,record.title].filter(Boolean).join(' '),type:'video',region:'US'});const {data,instance}=await invidiousBrowserJson('/api/v1/search?'+params);
     const candidates=(Array.isArray(data)?data:[]).filter(item=>item&&item.type==='video'&&videoIdPattern.test(item.videoId||'')&&Number(item.lengthSeconds)>0).map(item=>({item,score:scoreInvidiousCandidate(record,item)})).sort((a,b)=>b.score-a.score);
     const best=candidates[0];if(!best||best.score<3.4){addLog('info','No confident Invidious video match for Deezer catalog track.',{trackId:record.id,title:record.title,artist:record.artist,topScore:best?.score??null,instance});return null;}
-    const item=best.item;return {id:item.videoId,catalogTrackId:record.id||'',t:record.title||item.title||'Untitled',a:record.artist||item.author||'Unknown artist',art:record.art||thumbnailUrl(item.videoThumbnails||''),ms:Number(record.ms)||Math.max(0,Number(item.lengthSeconds)||0)*1000,source:'Deezer',provider:'Invidious'};
+    const item=best.item;return {id:item.videoId,catalogTrackId:record.id||'',t:record.title||item.title||'Untitled',album:record.album||'',a:record.artist||item.author||'Unknown artist',art:record.art||thumbnailUrl(item.videoThumbnails||''),ms:Number(record.ms)||Math.max(0,Number(item.lengthSeconds)||0)*1000,source:'Deezer',provider:'Invidious'};
   })();musicVideoMatchCache.set(key,task);
   try{const result=await task;musicVideoMatchCache.set(key,result);if(musicVideoMatchCache.size>250)musicVideoMatchCache.delete(musicVideoMatchCache.keys().next().value);return result;}catch(error){musicVideoMatchCache.delete(key);addLog('warn','Invidious recording match failed.',{trackId:record.id,title:record.title,error:error?.message||String(error)});return null;}
 }
@@ -1194,18 +1265,22 @@ document.onclick=async e=>{
     save();const y=scrollY;await go(view,arg);scrollTo(0,y);return;
   }
   if(a==='playalbum'){return play(rowGroups.album||[],0)}
+  if(a==='histtab'){historyTab=el.dataset.tab;historyShown=100;return go('history')}
+  if(a==='topsearch')return go('home',el.dataset.q);
   if(a==='morehistory'){historyShown+=100;const y=scrollY;await go('history');scrollTo(0,y);return}
   // Imported plays have no video yet: find one the first time they are used.
   if((a==='play'||a==='enqueue')&&t&&!videoIdPattern.test(t.id)){
     const found=await findInvidiousVideo({title:t.t,artist:t.a});
     if(!found){alert('No playable match found for “'+t.t+'”.');return}
-    db.history.forEach(p=>{if(!videoIdPattern.test(p.id)&&p.t===t.t&&p.a===t.a)Object.assign(p,{id:found.id,art:found.art,ms:found.ms,source:found.source})});
+    const matched=db.history.filter(p=>!videoIdPattern.test(p.id)&&p.t===t.t&&p.a===t.a);
+    matched.forEach(p=>Object.assign(p,{id:found.id,art:found.art,ms:found.ms,source:found.source}));
+    if(historyLive)historyUpdate(matched).catch(historyFailed);
     Object.assign(t,{id:found.id,art:found.art,ms:found.ms,source:found.source});save();
   }
   if(a==='play'){const group=el.dataset.queueGroup;const at=group==='currentQueue'?queue.indexOf(t):-1;if(at>=0){qi=at;save();syncPlayerControls();return start(queue[qi])}return group?play(rowGroups[group]||[],Number(el.dataset.listI)||0):play(t?[t]:[],0)}
   if(a==='enqueue'){if(t){queue.push(t);save();syncPlayerControls();addLog('info','Track added to queue.',{track:t.t,queueLength:queue.length});}return}
   if(a==='clearqueue'){queue=activeTrack?[activeTrack]:[];qi=activeTrack?0:-1;save();syncPlayerControls();return go('queue')}
-  if(a==='clearhistory'){if(!confirm('Clear all saved listening history from this device?'))return;db.history=[];save();return go('history')}
+  if(a==='clearhistory'){if(!confirm('Clear all saved listening history from this device?'))return;await historyReady;db.history=[];statsCache=null;if(historyLive)await historyReplace().catch(historyFailed);save();return go('history')}
   if(a==='more')return more(t);
   if(a==='playlist'){const list=db.lists[name(i)];return list?.length&&play(list,0)}
   if(a==='fav')toggle('favs',t);
@@ -1226,7 +1301,7 @@ document.onkeydown=e=>{
   if(e.key.toLowerCase()==='n'){step(1);return}
   if(e.key.toLowerCase()==='p'){step(-1);return}
 };
-$('#clearData').onclick=()=>{if(prefs.confirmClear&&!confirm('Clear this browser’s Torque library, favorites, playlists, and settings?'))return;addLog('info','Playback stopped: local data cleared.',logTrackDetails({currentTime:Math.round(audio.currentTime||0)}));localStorage.removeItem(STORAGE_KEY);localStorage.removeItem(LEGACY_STORAGE_KEY);feedSong=null;db=blank();queue=[];qi=-1;dj=false;prefs=defaultPrefs();skipSponsors=true;sponsorFetchToken++;sponsorSegments=[];playToken++;busy=false;legacyMigrationPending=false;legacyBackupRaw=null;endFade();setVolume(1);audio.muted=false;audio.defaultPlaybackRate=audio.playbackRate=1;$('#volume').value='1';$('#speed').value='1';$('#fade').value='8';applyPrefs();audio.pause();audio.removeAttribute('src');audio.load();activeTrack=null;playbackProvider='Unknown';setDjLabel();$('#now').textContent='Pick a track to start';$('#artist').textContent='Choose something to play';$('#artist').disabled=true;$('#playerArt').removeAttribute('src');setPlayerIcon('#pp','play_arrow','Play');save();syncPlayerControls();go('home')};
+$('#clearData').onclick=()=>{if(prefs.confirmClear&&!confirm('Clear this browser’s Torque library, favorites, playlists, and settings?'))return;addLog('info','Playback stopped: local data cleared.',logTrackDetails({currentTime:Math.round(audio.currentTime||0)}));localStorage.removeItem(STORAGE_KEY);localStorage.removeItem(LEGACY_STORAGE_KEY);feedSong=null;statsCache=null;historyReady.then(()=>{if(historyLive)historyReplace().catch(historyFailed)});db=blank();queue=[];qi=-1;dj=false;prefs=defaultPrefs();skipSponsors=true;sponsorFetchToken++;sponsorSegments=[];playToken++;busy=false;legacyMigrationPending=false;legacyBackupRaw=null;endFade();setVolume(1);audio.muted=false;audio.defaultPlaybackRate=audio.playbackRate=1;$('#volume').value='1';$('#speed').value='1';$('#fade').value='8';applyPrefs();audio.pause();audio.removeAttribute('src');audio.load();activeTrack=null;playbackProvider='Unknown';setDjLabel();$('#now').textContent='Pick a track to start';$('#artist').textContent='Choose something to play';$('#artist').disabled=true;$('#playerArt').removeAttribute('src');setPlayerIcon('#pp','play_arrow','Play');save();syncPlayerControls();go('home')};
 $('#next').onclick=()=>step(1);
 $('#prev').onclick=()=>{if(!activeTrack)return;if(audio.currentTime>5){audio.currentTime=0;updateProgress();return}step(-1)};
 $('#volume').oninput=e=>{setVolume(Number(e.target.value)||0);audio.muted=false;syncPlayerControls()};
@@ -1257,6 +1332,7 @@ document.addEventListener('change',e=>{
   }
 });
 restore();
+historyReady=loadHistory();
 applyPrefs();
 if(legacyMigrationPending||historyMigrationPending||libraryMigrationPending)save();
 $('#volume').value=String(userVolume);
