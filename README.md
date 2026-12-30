@@ -1,6 +1,8 @@
 # Torque
 
-**Current version: 1.1.47** (shown in Settings → About Torque).
+**Current version: 1.2.0**
+
+Torque is a static page: host it with GitHub Pages (Settings > Pages > Deploy from a branch > main, root). The catalog comes from Deezer and needs no API key. (shown in Settings → About Torque).
 
 Torque is a browser-based music discovery and audio player with song, album, and artist search; artist and album pages; a library for individual tracks, albums, and artists; a custom HTML audio player; library, favorites, playlists, queue, and Auto DJ.
 

@@ -366,7 +366,7 @@ function toggleAutoNext(){prefs.autoNext=!prefs.autoNext;save();syncPlayerContro
 function toggleMute(){audio.muted=!audio.muted;if(fadingOut)fadingOut.muted=audio.muted;syncPlayerControls();save();}
 const encode=encodeURIComponent;
 const videoIdPattern=/^[A-Za-z0-9_-]{11}$/;
-const APP_VERSION = '1.1.47';
+const APP_VERSION = '1.2.0';
 const STORAGE_KEY='torque';
 const LEGACY_STORAGE_KEY='crate';
 const blank=()=>({lib:[],favs:[],albums:[],artists:[],lists:{},recent:[],history:[]});
@@ -610,7 +610,7 @@ const searchBox=s=>'<input id="q" type="search" enterkeyhint="search" autocomple
 let afterRender=null,libTab='albums';
 // Only publish names we trust: catalog matches, "Artist - Topic" channels or "Artist - Title" videos.
 function scrobbleNames(t){
-  if(t.source==='Apple Catalog')return {artist:t.a,track:t.t};
+  if(t.source==='Deezer'||t.source==='Apple Catalog')return {artist:t.a,track:t.t};
   if(/ - Topic$/.test(t.a))return {artist:t.a.replace(/ - Topic$/,''),track:t.t};
   const m=String(t.t).replace(/\s*[\(\[][^\)\]]*(official|video|audio|lyric)[^\)\]]*[\)\]]/gi,'').match(/^(.+?)\s+[-–—]\s+(.+)$/);
   return m?{artist:m[1].trim(),track:m[2].trim()}:null;
@@ -646,13 +646,13 @@ const views={
     const s=(arg||'').trim();
     let h='<section class="home-heading"><p class="eyebrow">YOUR MUSIC</p><h1>'+(s?'Search results':'Home')+'</h1><form id="searchForm" role="search">'+searchBox(s)+'</form></section>';
     if(s){
-      const result=await apiJson('/api/music/search?'+new URLSearchParams({q:s}));
+      const result=await searchCatalog(s);
       if(me!==seq)return '';
       const albums=result.albums||[],artists=result.artists||[],recordings=result.recordings||[];
       const limit=prefs.resultLimit,songsFailed=result.errors?.includes('songs');
       if(artists.length)h+='<h2>Artists</h2>'+entityRows(artists.slice(0,prefs.resultLimit),'searchArtists');
       if(albums.length)h+='<h2>Albums</h2>'+entityRows(albums.slice(0,prefs.resultLimit),'searchAlbums');
-      if(result.errors?.length)h+='<p class="muted">The Apple catalog could not load: '+esc(result.errors.join(', '))+'.</p>';
+      if(result.errors?.length)h+='<p class="muted">The Deezer catalog could not load: '+esc(result.errors.join(', '))+'.</p>';
       if(recordings.length||songsFailed){
         h+='<h2>Songs</h2><div id="songs"></div><p id="songStatus" class="muted" role="status">Finding playable songs…</p>';
         // Show artists and albums at once, then add songs as they are matched.
@@ -678,7 +678,7 @@ const views={
   },
   artist:async()=>{
     const me=seq;
-    const data=await apiJson('/api/music/artist/'+encode(arg));
+    const data=await catalogArtist(arg);
     const records=(data.recordings||[]).slice(0,12);
     if(me!==seq)return '';
     const savedArtist=db.artists.some(item=>String(item.id)===String(data.id));
@@ -689,12 +689,12 @@ const views={
       h+='<h2>Recordings</h2><div id="songs"></div><p id="songStatus" class="muted" role="status">Finding playable songs…</p>';
       afterRender=async()=>{const found=await fillTracks(records,me);if(found)$('#songStatus').textContent=found.length?'':'No playable songs found.'};
     }
-    if(!data.albums?.length&&!records.length)h+='<p class="muted">Apple has this artist, but no albums or tracks were returned.</p>';
+    if(!data.albums?.length&&!records.length)h+='<p class="muted">Deezer has this artist, but no albums or tracks were returned.</p>';
     return h;
   },
   album:async()=>{
     const me=seq;
-    const data=await apiJson('/api/music/album/'+encode(arg));
+    const data=await catalogAlbum(arg);
     const records=(data.tracks||[]).slice(0,30);
     delete rowGroups.album;
     if(me!==seq)return '';
@@ -722,10 +722,7 @@ const views={
   queue:async()=>`<h1>Queue</h1><p class="muted">${queue.length?('Current position '+(qi+1)+' of '+queue.length):'Your queue is empty.'}</p>${rows(queue.slice(Math.max(0,qi)),'','currentQueue')}${queue.length?'<button data-do="clearqueue" class="player-tool" type="button"><span class="material-symbols-rounded" aria-hidden="true">clear_all</span> Clear queue</button>':''}`,
   lists:async()=>`<h1>Playlists</h1><button data-do="newlist" class="go"><span class="material-symbols-rounded" aria-hidden="true">playlist_add</span> New playlist</button>`+(Object.keys(db.lists).length?'':'<p class="muted">No playlists yet. Make one here, or use a song’s “More actions” button.</p>')+Object.keys(db.lists).map((k,j)=>`<h2>${esc(k)} <button data-do="playlist" data-i="${j}" aria-label="Play playlist" title="Play playlist"><span class="material-symbols-rounded" aria-hidden="true">play_arrow</span></button> <button data-do="dellist" data-i="${j}" aria-label="Delete playlist" title="Delete playlist"><span class="material-symbols-rounded" aria-hidden="true">delete</span></button></h2>${rows(db.lists[k],`<button class="player-tool" data-do="drop" data-i="#" data-l="${j}" aria-label="Remove from playlist" title="Remove from playlist"><span class="material-symbols-rounded" aria-hidden="true">remove_circle</span></button>`,`playlist-${j}`)}`).join(''),
   logs:async()=>{
-    let server={logs:[],uptimeSeconds:0,appleCatalog:{requests:0,cacheHits:0,cacheEntries:0}};
-    let serverError='';
-    try{server=await apiJson('/api/diagnostics')}catch(error){serverError=error?.message||String(error);addLog('error','Could not load server diagnostics.',{error:serverError})}
-    const entries=[...(server.logs||[]).map(x=>({...x,source:'SERVER'})),...clientLogs].sort((a,b)=>String(b.time).localeCompare(String(a.time)));
+    const entries=[...clientLogs].sort((a,b)=>String(b.time).localeCompare(String(a.time)));
     const counts={all:entries.length,errors:entries.filter(x=>x.level==='error').length,playback:entries.filter(x=>logCategory(x)==='playback').length,network:entries.filter(x=>logCategory(x)==='network').length};
     const entryHtml=entries.map(x=>{
       const category=logCategory(x),details=x.details&&Object.keys(x.details).length?esc(JSON.stringify(x.details,null,2)):'No additional details.';
@@ -735,28 +732,102 @@ const views={
     const state=snapshot.status==='idle'?'Idle':snapshot.status==='playing'?'Playing':snapshot.status==='paused'?'Paused':'Ended';
     return '<h1>Diagnostics & logs</h1><p class="muted">Readable event history for search, stream resolution and actual audio playback. Expand any event for its technical details.</p>'+
       '<div class="log-summary"><div class="log-stat"><small>App version</small><strong>Torque v'+APP_VERSION+'</strong></div><div class="log-stat"><small>Playback</small><strong>'+state+'</strong><small>'+esc(snapshot.track?.title||'No active track')+'</small></div><div class="log-stat"><small>Stream provider</small><strong>'+esc(snapshot.provider)+'</strong><small>'+esc(snapshot.sourceHost||'No audio source loaded')+'</small></div><div class="log-stat"><small>Browser connection</small><strong>'+(navigator.onLine?'Online':'Offline')+'</strong><small>Audio ready state '+snapshot.readyState+' · network '+snapshot.networkState+'</small></div></div>'+
-      '<div class="settings-section"><strong>Server diagnostics</strong><p class="log-meta">'+(serverError?'Unavailable: '+esc(serverError):'Reachable · Apple catalog '+esc(server.appleCatalog?.requests||0)+' upstream requests · '+esc(server.appleCatalog?.cacheHits||0)+' cache hits · uptime '+esc(server.uptimeSeconds)+' seconds')+'</p><div class="log-tools"><button data-do="refreshlogs"><span class="material-symbols-rounded" aria-hidden="true">refresh</span> Refresh</button><button data-do="copylogs" class="go"><span class="material-symbols-rounded" aria-hidden="true">content_copy</span> Copy diagnostic report</button><button data-do="clearlogs"><span class="material-symbols-rounded" aria-hidden="true">delete_sweep</span> Clear browser logs</button></div><p class="log-meta">Browser history is kept in memory (maximum 300 events). Server history resets when Render restarts. No background polling is used.</p></div>'+
+      '<div class="settings-section"><div class="log-tools"><button data-do="refreshlogs"><span class="material-symbols-rounded" aria-hidden="true">refresh</span> Refresh</button><button data-do="copylogs" class="go"><span class="material-symbols-rounded" aria-hidden="true">content_copy</span> Copy diagnostic report</button><button data-do="clearlogs"><span class="material-symbols-rounded" aria-hidden="true">delete_sweep</span> Clear browser logs</button></div><p class="log-meta">Browser history is kept in memory (maximum 300 events). No background polling is used.</p></div>'+
       '<div class="log-filters"><button class="active" data-do="logfilter" data-filter="all">All · '+counts.all+'</button><button data-do="logfilter" data-filter="playback">Playback · '+counts.playback+'</button><button data-do="logfilter" data-filter="network">Network · '+counts.network+'</button><button data-do="logfilter" data-filter="errors">Errors · '+counts.errors+'</button></div>'+
       '<div class="log-panel" id="logEntries">'+(entryHtml||'<p class="muted" style="padding:14px">No events yet. Try a search or start a track, then refresh this page.</p>')+'</div>';
   },
-  settings:async()=>`<h1>Settings</h1><section class="settings-section"><h2>About Torque</h2><div class="setting"><span class="setting-copy"><strong>Version</strong><small>Build currently deployed from the main branch.</small></span><strong>v${APP_VERSION}</strong></div></section><section class="settings-section"><h2>Appearance</h2><label class="setting"><span class="setting-copy"><strong>Theme</strong><small>Choose the visual style.</small></span><select id="prefTheme"><option value="classic">Classic</option><option value="midnight">Midnight</option><option value="ocean">Ocean</option><option value="sunset">Sunset</option><option value="forest">Forest</option><option value="frutiger">Frutiger Aero</option></select></label><label class="setting"><span class="setting-copy"><strong>Appearance</strong><small>Each theme supports all three variants.</small></span><select id="prefVariant"><option value="light">Light</option><option value="dark">Dark</option><option value="amoled">AMOLED</option></select></label><label class="setting" id="accentSetting"><span class="setting-copy"><strong>Accent color</strong><small>Custom accent for themes that support it.</small></span><select id="prefAccent"><option value="violet">Violet</option><option value="blue">Blue</option><option value="pink">Pink</option><option value="green">Green</option><option value="orange">Orange</option></select></label><label class="setting"><span class="setting-copy"><strong>List density</strong><small>Comfortable or compact rows.</small></span><select id="prefDensity"><option value="comfortable">Comfortable</option><option value="compact">Compact</option></select></label><label class="setting"><span class="setting-copy"><strong>Motion effects</strong><small>Allow animated themes and interface transitions.</small></span><input id="prefMotion" type="checkbox"></label></section><section class="settings-section"><h2>Playback</h2><label class="setting"><span class="setting-copy"><strong>Skip creator sponsorships</strong><small>Community-submitted sponsor segments; not YouTube-served ads.</small></span><input id="settingsSponsors" type="checkbox" ${skipSponsors?'checked':''}></label><label class="setting"><span class="setting-copy"><strong>Automatically play next</strong><small>Continue through the queue.</small></span><input id="prefAutoNext" type="checkbox"></label><label class="setting"><span class="setting-copy"><strong>Repeat mode</strong><small>Off, repeat the queue, or repeat the current track.</small></span><select id="prefRepeatMode"><option value="off">Off</option><option value="all">Repeat queue</option><option value="one">Repeat track</option></select></label><label class="setting"><span class="setting-copy"><strong>Shuffle queue</strong><small>Choose a random next track.</small></span><input id="prefShuffle" type="checkbox"></label><label class="setting"><span class="setting-copy"><strong>Show track durations</strong><small>Show duration in result and library rows.</small></span><input id="prefDuration" type="checkbox"></label></section><section class="settings-section"><h2>Search</h2><label class="setting"><span class="setting-copy"><strong>Visible results</strong><small>Maximum results shown in each section.</small></span><select id="prefLimit"><option value="10">10</option><option value="20">20</option><option value="30">30</option></select></label></section><section class="settings-section"><h2>Storage</h2><label class="setting"><span class="setting-copy"><strong>Confirm before clearing</strong><small>Ask before clearing your local library.</small></span><input id="prefConfirm" type="checkbox"></label><p class="setting-note">Your library, favorites, playlists, listening history and preferences stay in this browser. Listening history keeps up to 500 playback sessions. No account required.</p><button id="resetPrefs"><span class="material-symbols-rounded" aria-hidden="true">restart_alt</span> Reset settings</button></section><section class="settings-section" id="licenses"><h2>Licenses</h2><p class="setting-note">Third-party software, fonts, metadata and media used by Torque.</p><div class="setting"><span class="setting-copy"><strong>Frutiger Aero animated water</strong><small>“Water Surface 1 — Free Footage” by VFX FOOTAGE · Creative Commons Attribution 3.0 Unported (CC BY 3.0).</small></span><a href="https://commons.wikimedia.org/wiki/File:Water_Surface_1_--FREE_FOOTAGE--.webm" target="_blank" rel="noopener">Source &amp; license</a></div><div class="setting"><span class="setting-copy"><strong>Bricolage Grotesque</strong><small>Google Fonts · SIL Open Font License 1.1.</small></span><a href="https://fonts.google.com/specimen/Bricolage+Grotesque" target="_blank" rel="noopener">Font details</a></div><div class="setting"><span class="setting-copy"><strong>Material Symbols Rounded</strong><small>Google Fonts · Apache License 2.0.</small></span><a href="https://fonts.google.com/icons" target="_blank" rel="noopener">Icon library</a></div><div class="setting"><span class="setting-copy"><strong>Apple catalog metadata</strong><small>Apple Search API metadata and artwork. Artwork links to its Apple Music listing.</small></span><a href="https://performance-partners.apple.com/search-api" target="_blank" rel="noopener">Data license</a></div><p class="setting-note">The water clip is fetched directly from Wikimedia Commons only while Frutiger Aero motion is enabled. External services and public instances retain their own terms and policies.</p></section>`
+  settings:async()=>`<h1>Settings</h1><section class="settings-section"><h2>About Torque</h2><div class="setting"><span class="setting-copy"><strong>Version</strong><small>Build currently deployed from the main branch.</small></span><strong>v${APP_VERSION}</strong></div></section><section class="settings-section"><h2>Your data</h2><div class="setting"><span class="setting-copy"><strong>Backup</strong><small>Move your library, playlists and settings to another address or device.</small></span><span><button type="button" id="exportData">Export</button> <button type="button" id="importData">Import</button><input type="file" id="importFile" accept=".json,application/json" hidden></span></div></section><section class="settings-section"><h2>Appearance</h2><label class="setting"><span class="setting-copy"><strong>Theme</strong><small>Choose the visual style.</small></span><select id="prefTheme"><option value="classic">Classic</option><option value="midnight">Midnight</option><option value="ocean">Ocean</option><option value="sunset">Sunset</option><option value="forest">Forest</option><option value="frutiger">Frutiger Aero</option></select></label><label class="setting"><span class="setting-copy"><strong>Appearance</strong><small>Each theme supports all three variants.</small></span><select id="prefVariant"><option value="light">Light</option><option value="dark">Dark</option><option value="amoled">AMOLED</option></select></label><label class="setting" id="accentSetting"><span class="setting-copy"><strong>Accent color</strong><small>Custom accent for themes that support it.</small></span><select id="prefAccent"><option value="violet">Violet</option><option value="blue">Blue</option><option value="pink">Pink</option><option value="green">Green</option><option value="orange">Orange</option></select></label><label class="setting"><span class="setting-copy"><strong>List density</strong><small>Comfortable or compact rows.</small></span><select id="prefDensity"><option value="comfortable">Comfortable</option><option value="compact">Compact</option></select></label><label class="setting"><span class="setting-copy"><strong>Motion effects</strong><small>Allow animated themes and interface transitions.</small></span><input id="prefMotion" type="checkbox"></label></section><section class="settings-section"><h2>Playback</h2><label class="setting"><span class="setting-copy"><strong>Skip creator sponsorships</strong><small>Community-submitted sponsor segments; not YouTube-served ads.</small></span><input id="settingsSponsors" type="checkbox" ${skipSponsors?'checked':''}></label><label class="setting"><span class="setting-copy"><strong>Automatically play next</strong><small>Continue through the queue.</small></span><input id="prefAutoNext" type="checkbox"></label><label class="setting"><span class="setting-copy"><strong>Repeat mode</strong><small>Off, repeat the queue, or repeat the current track.</small></span><select id="prefRepeatMode"><option value="off">Off</option><option value="all">Repeat queue</option><option value="one">Repeat track</option></select></label><label class="setting"><span class="setting-copy"><strong>Shuffle queue</strong><small>Choose a random next track.</small></span><input id="prefShuffle" type="checkbox"></label><label class="setting"><span class="setting-copy"><strong>Show track durations</strong><small>Show duration in result and library rows.</small></span><input id="prefDuration" type="checkbox"></label></section><section class="settings-section"><h2>Search</h2><label class="setting"><span class="setting-copy"><strong>Visible results</strong><small>Maximum results shown in each section.</small></span><select id="prefLimit"><option value="10">10</option><option value="20">20</option><option value="30">30</option></select></label></section><section class="settings-section"><h2>Storage</h2><label class="setting"><span class="setting-copy"><strong>Confirm before clearing</strong><small>Ask before clearing your local library.</small></span><input id="prefConfirm" type="checkbox"></label><p class="setting-note">Your library, favorites, playlists, listening history and preferences stay in this browser. Listening history keeps up to 500 playback sessions. No account required.</p><button id="resetPrefs"><span class="material-symbols-rounded" aria-hidden="true">restart_alt</span> Reset settings</button></section><section class="settings-section" id="licenses"><h2>Licenses</h2><p class="setting-note">Third-party software, fonts, metadata and media used by Torque.</p><div class="setting"><span class="setting-copy"><strong>Deezer</strong><small>Album, artist and track information and artwork.</small></span><a href="https://developers.deezer.com/termsofuse" target="_blank" rel="noopener">Terms</a></div><div class="setting"><span class="setting-copy"><strong>Frutiger Aero animated water</strong><small>“Water Surface 1 — Free Footage” by VFX FOOTAGE · Creative Commons Attribution 3.0 Unported (CC BY 3.0).</small></span><a href="https://commons.wikimedia.org/wiki/File:Water_Surface_1_--FREE_FOOTAGE--.webm" target="_blank" rel="noopener">Source &amp; license</a></div><div class="setting"><span class="setting-copy"><strong>Bricolage Grotesque</strong><small>Google Fonts · SIL Open Font License 1.1.</small></span><a href="https://fonts.google.com/specimen/Bricolage+Grotesque" target="_blank" rel="noopener">Font details</a></div><div class="setting"><span class="setting-copy"><strong>Material Symbols Rounded</strong><small>Google Fonts · Apache License 2.0.</small></span><a href="https://fonts.google.com/icons" target="_blank" rel="noopener">Icon library</a></div><p class="setting-note">The water clip is fetched directly from Wikimedia Commons only while Frutiger Aero motion is enabled. External services and public instances retain their own terms and policies.</p></section>`
 };
 async function go(v='home',x){view=v;arg=x;const me=++seq;$('#main').innerHTML='<div class="loading-view" role="status" aria-live="polite" aria-label="Loading Torque"><div class="loading-mark" aria-hidden="true"></div><div class="loading-label">Loading…</div><div class="loading-bars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div></div>';try{shown=[];afterRender=null;if(v==='home'&&x)$('#main').innerHTML='<form id="searchForm" role="search">'+searchBox(x)+'</form><p class="muted" role="status">Searching…</p>';const h=await views[v]();if(me===seq){$('#main').innerHTML=h;if(v==='settings'){const values={prefTheme:prefs.theme,prefVariant:prefs.variant,prefAccent:prefs.accent,prefDensity:prefs.density,prefMotion:prefs.motion,prefAutoNext:prefs.autoNext,prefRepeatMode:prefs.repeatMode,prefShuffle:prefs.shuffle,prefDuration:prefs.showDuration,prefLimit:String(prefs.resultLimit),prefConfirm:prefs.confirmClear};for(const [id,value] of Object.entries(values)){const el=$('#'+id);if(el){if(el.type==='checkbox')el.checked=!!value;else el.value=String(value)}}}
   document.querySelectorAll('nav [data-v].nav-icon').forEach(n=>n.toggleAttribute('aria-current',n.dataset.v===view));
   const after=afterRender;afterRender=null;if(after)await after();}}catch(e){
   if(me===seq){
     if(e?.status===503||e?.status===429){
-      $('#main').innerHTML='<section class="settings-section"><p class="eyebrow">TEMPORARY CATALOG OUTAGE</p><h2>Apple catalog temporarily unavailable</h2><p class="muted">The music catalogue is busy right now. Your selection is still here; try the lookup again in a moment.</p><button class="go" data-do="retryview" type="button"><span class="material-symbols-rounded" aria-hidden="true">refresh</span> Try again</button></section>';
+      $('#main').innerHTML='<section class="settings-section"><p class="eyebrow">TEMPORARY CATALOG OUTAGE</p><h2>Deezer catalog temporarily unavailable</h2><p class="muted">The music catalogue is busy right now. Your selection is still here; try the lookup again in a moment.</p><button class="go" data-do="retryview" type="button"><span class="material-symbols-rounded" aria-hidden="true">refresh</span> Try again</button></section>';
     }else $('#main').textContent=e.message||'This page could not be loaded.';
   }
 }}
 
-async function apiJson(path){
-  const response=await fetch(path);
-  const data=await response.json().catch(()=>({}));
-  if(!response.ok){const error=Error(data.error||'Torque API request failed.');error.status=response.status;throw error;}
-  return data;
+// ---- Deezer catalog (no key or server). Deezer sends no CORS headers, so it is loaded as JSONP.
+const catalogCache=new Map();let jsonpCount=0;
+function jsonp(url){
+  return new Promise((resolve,reject)=>{
+    const name='torqueJsonp'+(++jsonpCount),script=document.createElement('script');
+    const finish=()=>{clearTimeout(timer);script.remove();window[name]=()=>{delete window[name]}};
+    const fail=()=>{finish();reject(Object.assign(Error('The Deezer catalog could not be reached.'),{status:503}))};
+    const timer=setTimeout(fail,10000);
+    window[name]=data=>{finish();delete window[name];resolve(data)};
+    script.onerror=fail;
+    script.src=url+(url.includes('?')?'&':'?')+'output=jsonp&callback='+name;
+    document.head.appendChild(script);
+  });
 }
+function deezer(path,ttl=6*3600000){
+  const hit=catalogCache.get(path);if(hit&&hit.until>Date.now())return hit.promise;
+  const promise=jsonp('https://api.deezer.com/'+path).then(data=>{
+    if(data?.error)throw Object.assign(Error(data.error.code===800?'Not found in the Deezer catalog.':data.error.message||'Deezer request failed.'),{status:data.error.code===800?404:data.error.code===4?429:502});
+    return data;
+  });
+  catalogCache.set(path,{promise,until:Date.now()+ttl});
+  while(catalogCache.size>200)catalogCache.delete(catalogCache.keys().next().value);
+  promise.catch(()=>catalogCache.delete(path));
+  return promise;
+}
+// "dz" marks Deezer ids, so they can never be mistaken for ids saved from the old Deezer catalog.
+const dzAlbum=(a,artist='')=>({id:'dz'+a.id,kind:'album',title:a.title||'Untitled album',artist:a.artist?.name||artist,year:String(a.release_date||'').slice(0,4),type:a.record_type||'album',art:a.cover_big||a.cover_medium||''});
+const dzArtist=a=>({id:'dz'+a.id,kind:'artist',title:a.name||'Unknown artist',artist:'Artist',type:'',art:a.picture_big||a.picture_medium||''});
+const dzTrack=(t,album)=>({id:String(t.id),title:t.title,artist:t.artist?.name||'Unknown artist',ms:(Number(t.duration)||0)*1000,art:t.album?.cover_big||album?.cover_big||'',album:t.album?.title||album?.title||''});
+async function searchCatalog(query){
+  const kinds=[['album',dzAlbum,'albums'],['artist',dzArtist,'artists'],['track',dzTrack,'recordings']];
+  const settled=await Promise.allSettled(kinds.map(([kind])=>deezer('search/'+kind+'?limit=30&q='+encodeURIComponent(query),30*60000)));
+  const result={albums:[],artists:[],recordings:[],errors:[]};
+  settled.forEach((entry,index)=>{
+    const [,shape,key]=kinds[index];
+    if(entry.status==='fulfilled')result[key]=(entry.value.data||[]).map(item=>shape(item));
+    else{result.errors.push(key==='recordings'?'songs':key);addLog('warn','Deezer search failed.',{kind:key,error:entry.reason?.message})}
+  });
+  return result;
+}
+// Albums and artists saved before the switch carry Apple ids: find the same one by name.
+async function catalogId(kind,id){
+  if(/^dz\d+$/.test(id))return id.slice(2);
+  const list=db[kind+'s'],saved=list.find(item=>String(item.id)===String(id));
+  if(!saved)throw Error('This '+kind+' came from the old catalog. Search for it again.');
+  const same=(a,b)=>normalizeMatchText(a)===normalizeMatchText(b);
+  const found=(await deezer('search/'+kind+'?limit=25&q='+encodeURIComponent(kind==='album'?saved.artist+' '+saved.title:saved.title))).data||[];
+  const match=found.find(item=>same(item.title||item.name,saved.title)&&(kind==='artist'||same(item.artist?.name,saved.artist)));
+  if(!match)throw Error('Could not find “'+saved.title+'” on Deezer. Search for it again.');
+  saved.id='dz'+match.id;save();
+  return String(match.id);
+}
+async function catalogAlbum(id){
+  const a=await deezer('album/'+await catalogId('album',id));
+  const album=dzAlbum(a);
+  return {...album,tracks:(a.tracks?.data||[]).map(t=>dzTrack(t,a))};
+}
+async function catalogArtist(id){
+  const key=await catalogId('artist',id);
+  const [artist,top,albums]=await Promise.all([deezer('artist/'+key),deezer('artist/'+key+'/top?limit=12'),deezer('artist/'+key+'/albums?limit=30')]);
+  return {...dzArtist(artist),recordings:(top.data||[]).map(t=>dzTrack(t)),albums:(albums.data||[]).map(a=>dzAlbum(a,artist.name))};
+}
+// ---- Backup: saved music belongs to one web address, so this is how it moves between them.
+function exportData(){
+  save();
+  const link=document.createElement('a');
+  link.href=URL.createObjectURL(new Blob([localStorage.getItem(STORAGE_KEY)||'{}'],{type:'application/json'}));
+  link.download='torque-backup.json';document.body.appendChild(link);link.click();link.remove();
+  setTimeout(()=>URL.revokeObjectURL(link.href),10000);
+}
+async function importData(file){
+  try{
+    const text=await file.text(),data=JSON.parse(text);
+    if(!data||typeof data.db!=='object'||!Array.isArray(data.db.lib))throw Error('That is not a Torque backup file.');
+    if(!confirm('Replace the music and settings saved here with this backup?'))return;
+    localStorage.setItem(STORAGE_KEY,text);location.reload();
+  }catch(error){alert('Could not import: '+error.message)}
+}
+document.addEventListener('change',e=>{if(e.target.id==='importFile'&&e.target.files[0])importData(e.target.files[0])});
+document.addEventListener('click',e=>{if(e.target.closest('#exportData'))exportData();if(e.target.closest('#importData'))$('#importFile').click()});
 const INVIDIOUS_BROWSER_INSTANCES=[
   'https://inv.nadeko.net',
   'https://invidious.nerdvpn.de',
@@ -831,8 +902,8 @@ async function findInvidiousVideo(record){
   const key=record.id||(String(record.artist||'')+'|'+String(record.title||''));if(musicVideoMatchCache.has(key))return musicVideoMatchCache.get(key);
   const task=(async()=>{const params=new URLSearchParams({q:[record.artist,record.title].filter(Boolean).join(' '),type:'video',region:'US'});const {data,instance}=await invidiousBrowserJson('/api/v1/search?'+params);
     const candidates=(Array.isArray(data)?data:[]).filter(item=>item&&item.type==='video'&&videoIdPattern.test(item.videoId||'')&&Number(item.lengthSeconds)>0).map(item=>({item,score:scoreInvidiousCandidate(record,item)})).sort((a,b)=>b.score-a.score);
-    const best=candidates[0];if(!best||best.score<3.4){addLog('info','No confident Invidious video match for Apple catalog track.',{trackId:record.id,title:record.title,artist:record.artist,topScore:best?.score??null,instance});return null;}
-    const item=best.item;return {id:item.videoId,appleTrackId:record.id||'',t:record.title||item.title||'Untitled',a:record.artist||item.author||'Unknown artist',art:record.art||thumbnailUrl(item.videoThumbnails||''),ms:Number(record.ms)||Math.max(0,Number(item.lengthSeconds)||0)*1000,source:'Apple Catalog',provider:'Invidious'};
+    const best=candidates[0];if(!best||best.score<3.4){addLog('info','No confident Invidious video match for Deezer catalog track.',{trackId:record.id,title:record.title,artist:record.artist,topScore:best?.score??null,instance});return null;}
+    const item=best.item;return {id:item.videoId,catalogTrackId:record.id||'',t:record.title||item.title||'Untitled',a:record.artist||item.author||'Unknown artist',art:record.art||thumbnailUrl(item.videoThumbnails||''),ms:Number(record.ms)||Math.max(0,Number(item.lengthSeconds)||0)*1000,source:'Deezer',provider:'Invidious'};
   })();musicVideoMatchCache.set(key,task);
   try{const result=await task;musicVideoMatchCache.set(key,result);if(musicVideoMatchCache.size>250)musicVideoMatchCache.delete(musicVideoMatchCache.keys().next().value);return result;}catch(error){musicVideoMatchCache.delete(key);addLog('warn','Invidious recording match failed.',{trackId:record.id,title:record.title,error:error?.message||String(error)});return null;}
 }
@@ -1050,14 +1121,14 @@ document.onclick=async e=>{
     const artistName=String(activeTrack?.a||'').trim();if(!artistName)return;
     const saved=db.artists.find(item=>String(item.title||'').trim().toLowerCase()===artistName.toLowerCase());
     if(saved?.id)return go('artist',saved.id);
-    try{const result=await apiJson('/api/music/search?'+new URLSearchParams({q:artistName}));const match=(result.artists||[]).find(item=>String(item.title||'').trim().toLowerCase()===artistName.toLowerCase())||(result.artists||[])[0];if(match?.id)return go('artist',match.id);addLog('warn','Could not resolve the current track artist in the Apple catalog.',{artist:artistName});}
+    try{const result=await searchCatalog(artistName);const match=(result.artists||[]).find(item=>String(item.title||'').trim().toLowerCase()===artistName.toLowerCase())||(result.artists||[])[0];if(match?.id)return go('artist',match.id);addLog('warn','Could not resolve the current track artist in the Deezer catalog.',{artist:artistName});}
     catch(error){addLog('warn','Artist page lookup from the player failed.',{artist:artistName,error:error?.message||String(error)});}
     return;
   }
   if(a==='logfilter'){const filter=el.dataset.filter||'all';document.querySelectorAll('[data-do="logfilter"]').forEach(button=>button.classList.toggle('active',button.dataset.filter===filter));document.querySelectorAll('#logEntries .log-entry').forEach(entry=>{entry.hidden=filter!=='all'&&entry.dataset.category!==filter});return}
   if(a==='refreshlogs')return go('logs');
   if(a==='clearlogs'){clientLogs.length=0;return go('logs');}
-  if(a==='copylogs'){try{const server=await apiJson('/api/diagnostics');const report={app:'Torque',appVersion:APP_VERSION,generatedAt:new Date().toISOString(),page:location.origin,online:navigator.onLine,playback:playbackSnapshot(),server:{uptimeSeconds:server.uptimeSeconds,appleCatalog:server.appleCatalog||{}},logs:[...(server.logs||[]).map(x=>({...x,source:'SERVER'})),...clientLogs]};await navigator.clipboard.writeText(JSON.stringify(report,null,2));alert('Diagnostic report copied. Paste it into the chat.')}catch(error){addLog('error','Copy diagnostic report failed.',{error:error.message});alert('Could not copy report: '+error.message)}return}
+  if(a==='copylogs'){try{const report={app:'Torque',appVersion:APP_VERSION,generatedAt:new Date().toISOString(),page:location.href.split('?')[0],online:navigator.onLine,playback:playbackSnapshot(),logs:clientLogs};await navigator.clipboard.writeText(JSON.stringify(report,null,2));alert('Diagnostic report copied. Paste it into the chat.')}catch(error){addLog('error','Copy diagnostic report failed.',{error:error.message});alert('Could not copy report: '+error.message)}return}
   if(a==='entity'){const group=el.dataset.entityGroup||'default',item=(entityShown[group]||[])[+i];if(item?.id)return go(entityKindForGroup(group,item),item.id);return}
   if(a==='saveentity'){
     const kind=el.dataset.kind,key=kind==='artist'?'artists':kind==='album'?'albums':'';if(!key){addLog('warn','Ignored an entity save action with an unknown type.',{kind:kind||null});return;}

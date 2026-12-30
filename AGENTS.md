@@ -23,13 +23,10 @@ This file is the persistent project brief for AI assistants and contributors. Re
 - Keep all user-facing third-party attribution and license references together in the final Settings → Licenses section.
 - Theme palette behavior should follow Riptide's preset model: themes own their colors, brightness is a separate choice, and optional custom accent pairs are only available for themes that support them.
 
-### Apple catalog integration
-- Apple Search API is the structured catalog provider for artists, albums, and tracks. Invidious remains a separate discovery/playback provider.
-- Use Apple Search API search entities (album, musicArtist, song) and lookup endpoints for artist/album details. Keep Apple IDs as numeric strings; do not treat them as MusicBrainz UUIDs.
-- Cache successful search results for 30 minutes and entity lookups for six hours in a bounded in-memory cache. Coalesce concurrent identical requests. Do not poll or perform background refreshes.
-- Preserve partial search results if one Apple entity search fails. Use direct Invidious song search only as an explicitly labeled fallback when Apple song search fails.
-- Match Apple track title, artist, and duration to Invidious results. Keep only confident matches and cap matching concurrency at two.
-- Diagnostics must report Apple catalog requests/cache hits/cache entries and Invidious browser search/playback; remove MusicBrainz-specific retry, cooldown, and diagnostic code.
+### Catalog integration
+- Deezer's public API, loaded as JSONP from the browser, is the catalog. No API keys and no server. Deezer ids are stored with a `dz` prefix.
+- Cache searches for 30 minutes and album/artist lookups for six hours in a bounded in-memory cache.
+- Match track title, artist and duration to Invidious results; keep only confident matches.
 
 ## Product requirements
 
@@ -114,7 +111,7 @@ This file is the persistent project brief for AI assistants and contributors. Re
 ## Current versioning convention
 
 - The version in this document, `package.json`, `server.mjs`, `README.md`, and the UI must agree.
-- Current version: **1.1.47**.
+- Current version: **1.2.0**.
 
 
 ## Piped instance discovery update (v1.1.3)
@@ -415,3 +412,9 @@ This file is the persistent project brief for AI assistants and contributors. Re
 - `#nowFeed` (`.music-player-panel`, `.songTitle`, `.songArtist`, `.current-time`, `.duration`, `.img-rotate-pause` when not playing) is an interface for the extension's Navidrome connector. Do not rename it.
 - Torque has no built-in Last.fm client or API keys; scrobbling is the extension's job.
 - Current version: **1.1.47**.
+
+## Hosting (1.2.0)
+
+- The app is the static `index.html`, served by GitHub Pages from `main` (root). No server code may be required.
+- `server.mjs` and `render.yaml` only keep the old Render address serving the page while the owner exports data. Delete them once the owner confirms.
+- Current version: **1.2.0**.
