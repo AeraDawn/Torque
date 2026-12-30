@@ -367,7 +367,7 @@ function toggleAutoNext(){prefs.autoNext=!prefs.autoNext;save();syncPlayerContro
 function toggleMute(){audio.muted=!audio.muted;if(fadingOut)fadingOut.muted=audio.muted;syncPlayerControls();save();}
 const encode=encodeURIComponent;
 const videoIdPattern=/^[A-Za-z0-9_-]{11}$/;
-const APP_VERSION = '1.3.0';
+const APP_VERSION = '1.3.1';
 const STORAGE_KEY='torque';
 const LEGACY_STORAGE_KEY='crate';
 const HISTORY_MAX=5000;
@@ -1194,9 +1194,6 @@ document.onclick=async e=>{
     save();const y=scrollY;await go(view,arg);scrollTo(0,y);return;
   }
   if(a==='playalbum'){return play(rowGroups.album||[],0)}
-  if(a==='play'){const group=el.dataset.queueGroup;const at=group==='currentQueue'?queue.indexOf(t):-1;if(at>=0){qi=at;save();syncPlayerControls();return start(queue[qi])}return group?play(rowGroups[group]||[],Number(el.dataset.listI)||0):play(t?[t]:[],0)}
-  if(a==='enqueue'){if(t){queue.push(t);save();syncPlayerControls();addLog('info','Track added to queue.',{track:t.t,queueLength:queue.length});}return}
-  if(a==='clearqueue'){queue=activeTrack?[activeTrack]:[];qi=activeTrack?0:-1;save();syncPlayerControls();return go('queue')}
   if(a==='morehistory'){historyShown+=100;const y=scrollY;await go('history');scrollTo(0,y);return}
   // Imported plays have no video yet: find one the first time they are used.
   if((a==='play'||a==='enqueue')&&t&&!videoIdPattern.test(t.id)){
@@ -1205,6 +1202,9 @@ document.onclick=async e=>{
     db.history.forEach(p=>{if(!videoIdPattern.test(p.id)&&p.t===t.t&&p.a===t.a)Object.assign(p,{id:found.id,art:found.art,ms:found.ms,source:found.source})});
     Object.assign(t,{id:found.id,art:found.art,ms:found.ms,source:found.source});save();
   }
+  if(a==='play'){const group=el.dataset.queueGroup;const at=group==='currentQueue'?queue.indexOf(t):-1;if(at>=0){qi=at;save();syncPlayerControls();return start(queue[qi])}return group?play(rowGroups[group]||[],Number(el.dataset.listI)||0):play(t?[t]:[],0)}
+  if(a==='enqueue'){if(t){queue.push(t);save();syncPlayerControls();addLog('info','Track added to queue.',{track:t.t,queueLength:queue.length});}return}
+  if(a==='clearqueue'){queue=activeTrack?[activeTrack]:[];qi=activeTrack?0:-1;save();syncPlayerControls();return go('queue')}
   if(a==='clearhistory'){if(!confirm('Clear all saved listening history from this device?'))return;db.history=[];save();return go('history')}
   if(a==='more')return more(t);
   if(a==='playlist'){const list=db.lists[name(i)];return list?.length&&play(list,0)}
