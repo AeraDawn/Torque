@@ -283,6 +283,7 @@ html:root[data-theme][data-variant] .entity-card-wrap button.entity-card.entity-
 :root[data-theme="frutiger"][data-variant="dark"] .entity-card-wrap{background:var(--surface);border-color:var(--line)}
 :root[data-theme][data-variant="amoled"] .entity-card-wrap{background:linear-gradient(145deg,color-mix(in srgb,var(--hi) 20%,#000),#000 78%);border-color:var(--line)}
 #playAlbum[hidden]{display:none}
+.row img[src=""]{opacity:0}
 .lib-tabs{display:flex;gap:6px;margin:0 0 16px;border-bottom:1px solid var(--line)}
 :root[data-theme] .lib-tabs button{flex:0 1 140px;min-height:44px;justify-content:center;border:0;border-bottom:3px solid transparent;border-radius:10px 10px 0 0;background:transparent!important;box-shadow:none!important;color:var(--mute);font-weight:700}
 :root[data-theme] .lib-tabs button[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--hi)}
@@ -366,15 +367,17 @@ function toggleAutoNext(){prefs.autoNext=!prefs.autoNext;save();syncPlayerContro
 function toggleMute(){audio.muted=!audio.muted;if(fadingOut)fadingOut.muted=audio.muted;syncPlayerControls();save();}
 const encode=encodeURIComponent;
 const videoIdPattern=/^[A-Za-z0-9_-]{11}$/;
-const APP_VERSION = '1.2.0';
+const APP_VERSION = '1.3.0';
 const STORAGE_KEY='torque';
 const LEGACY_STORAGE_KEY='crate';
+const HISTORY_MAX=5000;
+let historyShown=100;
 const blank=()=>({lib:[],favs:[],albums:[],artists:[],lists:{},recent:[],history:[]});
 function rememberRecentTrack(track){
   if(!track?.id||!videoIdPattern.test(track.id))return;
   const playedAt=new Date().toISOString();
   const history=Array.isArray(db.history)?db.history:[];
-  db.history=[{...track,playedAt},...history].slice(0,500);
+  db.history=[{...track,playedAt},...history].slice(0,HISTORY_MAX);
   const recent=Array.isArray(db.recent)?db.recent:[];
   if(recent[0]?.id!==track.id)db.recent=[track,...recent.filter(item=>item?.id!==track.id)].slice(0,12);
   save();
@@ -506,7 +509,7 @@ function restore(){
       addLog('info','Repaired albums previously stored in the artist library.',{moved:misplacedAlbums.length});
     }
     if(!Array.isArray(db.history))db.history=[];
-    db.history=db.history.slice(0,500);
+    db.history=db.history.slice(0,HISTORY_MAX);
   }catch(error){
     console.warn('Could not restore Torque data:',error);
     legacyMigrationPending=false;
@@ -639,7 +642,7 @@ async function fillTracks(records,me,group=''){
 const views={
   history:async()=>{
     const entries=Array.isArray(db.history)?db.history:[];
-    return '<div class="history-heading"><div><p class="eyebrow">YOUR LISTENING</p><h1>History</h1><p class="muted">Saved on this device · '+entries.length+' of 500 plays retained</p></div>'+(entries.length?'<button data-do="clearhistory" class="history-clear" type="button"><span class="material-symbols-rounded" aria-hidden="true">delete_sweep</span> Clear history</button>':'')+'</div>'+historyRows(entries);
+    return '<div class="history-heading"><div><p class="eyebrow">YOUR LISTENING</p><h1>History</h1><p class="muted">Saved on this device · '+entries.length+' of '+HISTORY_MAX+' plays retained</p></div>'+(entries.length?'<button data-do="clearhistory" class="history-clear" type="button"><span class="material-symbols-rounded" aria-hidden="true">delete_sweep</span> Clear history</button>':'')+'</div>'+historyRows(entries.slice(0,historyShown))+(entries.length>historyShown?'<button type="button" data-do="morehistory">Show more</button>':'');
   },
   home:async()=>{
     const me=seq;
@@ -736,7 +739,7 @@ const views={
       '<div class="log-filters"><button class="active" data-do="logfilter" data-filter="all">All · '+counts.all+'</button><button data-do="logfilter" data-filter="playback">Playback · '+counts.playback+'</button><button data-do="logfilter" data-filter="network">Network · '+counts.network+'</button><button data-do="logfilter" data-filter="errors">Errors · '+counts.errors+'</button></div>'+
       '<div class="log-panel" id="logEntries">'+(entryHtml||'<p class="muted" style="padding:14px">No events yet. Try a search or start a track, then refresh this page.</p>')+'</div>';
   },
-  settings:async()=>`<h1>Settings</h1><section class="settings-section"><h2>About Torque</h2><div class="setting"><span class="setting-copy"><strong>Version</strong><small>Build currently deployed from the main branch.</small></span><strong>v${APP_VERSION}</strong></div></section><section class="settings-section"><h2>Your data</h2><div class="setting"><span class="setting-copy"><strong>Backup</strong><small>Move your library, playlists and settings to another address or device.</small></span><span><button type="button" id="exportData">Export</button> <button type="button" id="importData">Import</button><input type="file" id="importFile" accept=".json,application/json" hidden></span></div></section><section class="settings-section"><h2>Appearance</h2><label class="setting"><span class="setting-copy"><strong>Theme</strong><small>Choose the visual style.</small></span><select id="prefTheme"><option value="classic">Classic</option><option value="midnight">Midnight</option><option value="ocean">Ocean</option><option value="sunset">Sunset</option><option value="forest">Forest</option><option value="frutiger">Frutiger Aero</option></select></label><label class="setting"><span class="setting-copy"><strong>Appearance</strong><small>Each theme supports all three variants.</small></span><select id="prefVariant"><option value="light">Light</option><option value="dark">Dark</option><option value="amoled">AMOLED</option></select></label><label class="setting" id="accentSetting"><span class="setting-copy"><strong>Accent color</strong><small>Custom accent for themes that support it.</small></span><select id="prefAccent"><option value="violet">Violet</option><option value="blue">Blue</option><option value="pink">Pink</option><option value="green">Green</option><option value="orange">Orange</option></select></label><label class="setting"><span class="setting-copy"><strong>List density</strong><small>Comfortable or compact rows.</small></span><select id="prefDensity"><option value="comfortable">Comfortable</option><option value="compact">Compact</option></select></label><label class="setting"><span class="setting-copy"><strong>Motion effects</strong><small>Allow animated themes and interface transitions.</small></span><input id="prefMotion" type="checkbox"></label></section><section class="settings-section"><h2>Playback</h2><label class="setting"><span class="setting-copy"><strong>Skip creator sponsorships</strong><small>Community-submitted sponsor segments; not YouTube-served ads.</small></span><input id="settingsSponsors" type="checkbox" ${skipSponsors?'checked':''}></label><label class="setting"><span class="setting-copy"><strong>Automatically play next</strong><small>Continue through the queue.</small></span><input id="prefAutoNext" type="checkbox"></label><label class="setting"><span class="setting-copy"><strong>Repeat mode</strong><small>Off, repeat the queue, or repeat the current track.</small></span><select id="prefRepeatMode"><option value="off">Off</option><option value="all">Repeat queue</option><option value="one">Repeat track</option></select></label><label class="setting"><span class="setting-copy"><strong>Shuffle queue</strong><small>Choose a random next track.</small></span><input id="prefShuffle" type="checkbox"></label><label class="setting"><span class="setting-copy"><strong>Show track durations</strong><small>Show duration in result and library rows.</small></span><input id="prefDuration" type="checkbox"></label></section><section class="settings-section"><h2>Search</h2><label class="setting"><span class="setting-copy"><strong>Visible results</strong><small>Maximum results shown in each section.</small></span><select id="prefLimit"><option value="10">10</option><option value="20">20</option><option value="30">30</option></select></label></section><section class="settings-section"><h2>Storage</h2><label class="setting"><span class="setting-copy"><strong>Confirm before clearing</strong><small>Ask before clearing your local library.</small></span><input id="prefConfirm" type="checkbox"></label><p class="setting-note">Your library, favorites, playlists, listening history and preferences stay in this browser. Listening history keeps up to 500 playback sessions. No account required.</p><button id="resetPrefs"><span class="material-symbols-rounded" aria-hidden="true">restart_alt</span> Reset settings</button></section><section class="settings-section" id="licenses"><h2>Licenses</h2><p class="setting-note">Third-party software, fonts, metadata and media used by Torque.</p><div class="setting"><span class="setting-copy"><strong>Deezer</strong><small>Album, artist and track information and artwork.</small></span><a href="https://developers.deezer.com/termsofuse" target="_blank" rel="noopener">Terms</a></div><div class="setting"><span class="setting-copy"><strong>Frutiger Aero animated water</strong><small>“Water Surface 1 — Free Footage” by VFX FOOTAGE · Creative Commons Attribution 3.0 Unported (CC BY 3.0).</small></span><a href="https://commons.wikimedia.org/wiki/File:Water_Surface_1_--FREE_FOOTAGE--.webm" target="_blank" rel="noopener">Source &amp; license</a></div><div class="setting"><span class="setting-copy"><strong>Bricolage Grotesque</strong><small>Google Fonts · SIL Open Font License 1.1.</small></span><a href="https://fonts.google.com/specimen/Bricolage+Grotesque" target="_blank" rel="noopener">Font details</a></div><div class="setting"><span class="setting-copy"><strong>Material Symbols Rounded</strong><small>Google Fonts · Apache License 2.0.</small></span><a href="https://fonts.google.com/icons" target="_blank" rel="noopener">Icon library</a></div><p class="setting-note">The water clip is fetched directly from Wikimedia Commons only while Frutiger Aero motion is enabled. External services and public instances retain their own terms and policies.</p></section>`
+  settings:async()=>`<h1>Settings</h1><section class="settings-section"><h2>About Torque</h2><div class="setting"><span class="setting-copy"><strong>Version</strong><small>Build currently deployed from the main branch.</small></span><strong>v${APP_VERSION}</strong></div></section><section class="settings-section"><h2>Your data</h2><div class="setting"><span class="setting-copy"><strong>Backup</strong><small>Move your library, playlists and settings to another address or device.</small></span><span><button type="button" id="exportData">Export</button> <button type="button" id="importData">Import</button><input type="file" id="importFile" accept=".json,application/json" hidden></span></div><div class="setting"><span class="setting-copy"><strong>Last.fm history</strong><small>Add plays from a CSV or JSON export, such as one from <a href="https://lastfmstats.com" target="_blank" rel="noopener">lastfmstats.com</a>.</small></span><span><button type="button" id="importHistory">Import file</button><input type="file" id="historyFile" accept=".csv,.json,.txt,text/csv,application/json" hidden></span></div></section><section class="settings-section"><h2>Appearance</h2><label class="setting"><span class="setting-copy"><strong>Theme</strong><small>Choose the visual style.</small></span><select id="prefTheme"><option value="classic">Classic</option><option value="midnight">Midnight</option><option value="ocean">Ocean</option><option value="sunset">Sunset</option><option value="forest">Forest</option><option value="frutiger">Frutiger Aero</option></select></label><label class="setting"><span class="setting-copy"><strong>Appearance</strong><small>Each theme supports all three variants.</small></span><select id="prefVariant"><option value="light">Light</option><option value="dark">Dark</option><option value="amoled">AMOLED</option></select></label><label class="setting" id="accentSetting"><span class="setting-copy"><strong>Accent color</strong><small>Custom accent for themes that support it.</small></span><select id="prefAccent"><option value="violet">Violet</option><option value="blue">Blue</option><option value="pink">Pink</option><option value="green">Green</option><option value="orange">Orange</option></select></label><label class="setting"><span class="setting-copy"><strong>List density</strong><small>Comfortable or compact rows.</small></span><select id="prefDensity"><option value="comfortable">Comfortable</option><option value="compact">Compact</option></select></label><label class="setting"><span class="setting-copy"><strong>Motion effects</strong><small>Allow animated themes and interface transitions.</small></span><input id="prefMotion" type="checkbox"></label></section><section class="settings-section"><h2>Playback</h2><label class="setting"><span class="setting-copy"><strong>Skip creator sponsorships</strong><small>Community-submitted sponsor segments; not YouTube-served ads.</small></span><input id="settingsSponsors" type="checkbox" ${skipSponsors?'checked':''}></label><label class="setting"><span class="setting-copy"><strong>Automatically play next</strong><small>Continue through the queue.</small></span><input id="prefAutoNext" type="checkbox"></label><label class="setting"><span class="setting-copy"><strong>Repeat mode</strong><small>Off, repeat the queue, or repeat the current track.</small></span><select id="prefRepeatMode"><option value="off">Off</option><option value="all">Repeat queue</option><option value="one">Repeat track</option></select></label><label class="setting"><span class="setting-copy"><strong>Shuffle queue</strong><small>Choose a random next track.</small></span><input id="prefShuffle" type="checkbox"></label><label class="setting"><span class="setting-copy"><strong>Show track durations</strong><small>Show duration in result and library rows.</small></span><input id="prefDuration" type="checkbox"></label></section><section class="settings-section"><h2>Search</h2><label class="setting"><span class="setting-copy"><strong>Visible results</strong><small>Maximum results shown in each section.</small></span><select id="prefLimit"><option value="10">10</option><option value="20">20</option><option value="30">30</option></select></label></section><section class="settings-section"><h2>Storage</h2><label class="setting"><span class="setting-copy"><strong>Confirm before clearing</strong><small>Ask before clearing your local library.</small></span><input id="prefConfirm" type="checkbox"></label><p class="setting-note">Your library, favorites, playlists, listening history and preferences stay in this browser. Listening history keeps up to 500 playback sessions. No account required.</p><button id="resetPrefs"><span class="material-symbols-rounded" aria-hidden="true">restart_alt</span> Reset settings</button></section><section class="settings-section" id="licenses"><h2>Licenses</h2><p class="setting-note">Third-party software, fonts, metadata and media used by Torque.</p><div class="setting"><span class="setting-copy"><strong>Deezer</strong><small>Album, artist and track information and artwork.</small></span><a href="https://developers.deezer.com/termsofuse" target="_blank" rel="noopener">Terms</a></div><div class="setting"><span class="setting-copy"><strong>Frutiger Aero animated water</strong><small>“Water Surface 1 — Free Footage” by VFX FOOTAGE · Creative Commons Attribution 3.0 Unported (CC BY 3.0).</small></span><a href="https://commons.wikimedia.org/wiki/File:Water_Surface_1_--FREE_FOOTAGE--.webm" target="_blank" rel="noopener">Source &amp; license</a></div><div class="setting"><span class="setting-copy"><strong>Bricolage Grotesque</strong><small>Google Fonts · SIL Open Font License 1.1.</small></span><a href="https://fonts.google.com/specimen/Bricolage+Grotesque" target="_blank" rel="noopener">Font details</a></div><div class="setting"><span class="setting-copy"><strong>Material Symbols Rounded</strong><small>Google Fonts · Apache License 2.0.</small></span><a href="https://fonts.google.com/icons" target="_blank" rel="noopener">Icon library</a></div><p class="setting-note">The water clip is fetched directly from Wikimedia Commons only while Frutiger Aero motion is enabled. External services and public instances retain their own terms and policies.</p></section>`
 };
 async function go(v='home',x){view=v;arg=x;const me=++seq;$('#main').innerHTML='<div class="loading-view" role="status" aria-live="polite" aria-label="Loading Torque"><div class="loading-mark" aria-hidden="true"></div><div class="loading-label">Loading…</div><div class="loading-bars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div></div>';try{shown=[];afterRender=null;if(v==='home'&&x)$('#main').innerHTML='<form id="searchForm" role="search">'+searchBox(x)+'</form><p class="muted" role="status">Searching…</p>';const h=await views[v]();if(me===seq){$('#main').innerHTML=h;if(v==='settings'){const values={prefTheme:prefs.theme,prefVariant:prefs.variant,prefAccent:prefs.accent,prefDensity:prefs.density,prefMotion:prefs.motion,prefAutoNext:prefs.autoNext,prefRepeatMode:prefs.repeatMode,prefShuffle:prefs.shuffle,prefDuration:prefs.showDuration,prefLimit:String(prefs.resultLimit),prefConfirm:prefs.confirmClear};for(const [id,value] of Object.entries(values)){const el=$('#'+id);if(el){if(el.type==='checkbox')el.checked=!!value;else el.value=String(value)}}}
   document.querySelectorAll('nav [data-v].nav-icon').forEach(n=>n.toggleAttribute('aria-current',n.dataset.v===view));
@@ -810,6 +813,57 @@ async function catalogArtist(id){
   const [artist,top,albums]=await Promise.all([deezer('artist/'+key),deezer('artist/'+key+'/top?limit=12'),deezer('artist/'+key+'/albums?limit=30')]);
   return {...dzArtist(artist),recordings:(top.data||[]).map(t=>dzTrack(t)),albums:(albums.data||[]).map(a=>dzAlbum(a,artist.name))};
 }
+// ---- Last.fm history import, from an exported CSV or JSON file.
+function parseCsv(text){
+  const first=text.slice(0,text.search(/\r?\n|$/)),sep=[';','\t',','].find(c=>first.includes(c))||',';
+  const rows=[];let row=[],cell='',quoted=false;
+  for(let i=0;i<text.length;i++){
+    const c=text[i];
+    if(quoted){if(c!=='"')cell+=c;else if(text[i+1]==='"'){cell+='"';i++}else quoted=false}
+    else if(c==='"'&&!cell)quoted=true;
+    else if(c===sep){row.push(cell);cell=''}
+    else if(c==='\n'){row.push(cell.replace(/\r$/,''));rows.push(row);row=[];cell=''}
+    else cell+=c;
+  }
+  if(cell||row.length){row.push(cell);rows.push(row)}
+  return rows;
+}
+function scrobbleDate(value){
+  const text=String(value??'').trim();if(!text)return null;
+  let ms;
+  if(/^\d+$/.test(text))ms=Number(text)*(text.length>11?1:1000);
+  else{const clean=text.replace(',','');ms=Date.parse(/Z$|[+-]\d\d:?\d\d$|T\d/.test(clean)?clean:clean+' UTC')}
+  return Number.isFinite(ms)&&ms>0?new Date(ms).toISOString():null;
+}
+function parseScrobbles(text){
+  text=text.replace(/^\uFEFF/,'').trim();let records;
+  if(/^[\[{]/.test(text)){
+    const data=JSON.parse(text),name=v=>typeof v==='object'&&v?v['#text']||v.name:v;
+    records=[data.scrobbles||data.recenttracks?.track||data].flat(3).map(r=>({artist:name(r?.artist),track:name(r?.track)||r?.name||r?.title,date:r?.date?.uts||name(r?.date)||r?.uts||r?.timestamp||r?.utc_time}));
+  }else{
+    const rows=parseCsv(text),head=(rows[0]||[]).map(h=>h.trim().toLowerCase().replace(/#.*/,''));
+    const col=(...names)=>head.findIndex(h=>names.includes(h));
+    let a=col('artist'),t=col('track','name','title','song'),d=col('uts','date','utc_time','timestamp');
+    if(a<0||t<0){a=0;t=2;d=3}else rows.shift(); // no header: artist, album, track, date
+    records=rows.map(r=>({artist:r[a],track:r[t],date:r[d]}));
+  }
+  return records.map(r=>({id:'',t:String(r.track||'').trim(),a:String(r.artist||'').trim(),art:'',playedAt:scrobbleDate(r.date)})).filter(r=>r.t&&r.a&&r.playedAt);
+}
+async function importHistory(file){
+  try{
+    const plays=parseScrobbles(await file.text());
+    if(!plays.length)throw Error('No dated plays were found in that file.');
+    const key=p=>String(p.playedAt).slice(0,16)+'|'+p.a.toLowerCase()+'|'+p.t.toLowerCase();
+    const seen=new Set(db.history.map(key)),fresh=plays.filter(p=>!seen.has(key(p))&&seen.add(key(p)));
+    const merged=[...db.history,...fresh].sort((x,y)=>String(y.playedAt||'').localeCompare(String(x.playedAt||'')));
+    const dropped=Math.max(0,merged.length-HISTORY_MAX);
+    db.history=merged.slice(0,HISTORY_MAX);save();
+    alert('Added '+fresh.length+' new plays.'+(dropped?' The oldest '+dropped+' were left out: Torque keeps '+HISTORY_MAX+'.':''));
+    historyShown=100;go('history');
+  }catch(error){alert('Could not import: '+error.message)}
+}
+document.addEventListener('change',e=>{if(e.target.id==='historyFile'&&e.target.files[0]){importHistory(e.target.files[0]);e.target.value=''}});
+document.addEventListener('click',e=>{if(e.target.closest('#importHistory'))$('#historyFile').click()});
 // ---- Backup: saved music belongs to one web address, so this is how it moves between them.
 function exportData(){
   save();
@@ -1143,6 +1197,14 @@ document.onclick=async e=>{
   if(a==='play'){const group=el.dataset.queueGroup;const at=group==='currentQueue'?queue.indexOf(t):-1;if(at>=0){qi=at;save();syncPlayerControls();return start(queue[qi])}return group?play(rowGroups[group]||[],Number(el.dataset.listI)||0):play(t?[t]:[],0)}
   if(a==='enqueue'){if(t){queue.push(t);save();syncPlayerControls();addLog('info','Track added to queue.',{track:t.t,queueLength:queue.length});}return}
   if(a==='clearqueue'){queue=activeTrack?[activeTrack]:[];qi=activeTrack?0:-1;save();syncPlayerControls();return go('queue')}
+  if(a==='morehistory'){historyShown+=100;const y=scrollY;await go('history');scrollTo(0,y);return}
+  // Imported plays have no video yet: find one the first time they are used.
+  if((a==='play'||a==='enqueue')&&t&&!videoIdPattern.test(t.id)){
+    const found=await findInvidiousVideo({title:t.t,artist:t.a});
+    if(!found){alert('No playable match found for “'+t.t+'”.');return}
+    db.history.forEach(p=>{if(!videoIdPattern.test(p.id)&&p.t===t.t&&p.a===t.a)Object.assign(p,{id:found.id,art:found.art,ms:found.ms,source:found.source})});
+    Object.assign(t,{id:found.id,art:found.art,ms:found.ms,source:found.source});save();
+  }
   if(a==='clearhistory'){if(!confirm('Clear all saved listening history from this device?'))return;db.history=[];save();return go('history')}
   if(a==='more')return more(t);
   if(a==='playlist'){const list=db.lists[name(i)];return list?.length&&play(list,0)}
