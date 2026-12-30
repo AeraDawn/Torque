@@ -2,7 +2,7 @@ import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 const PORT = Number(process.env.PORT || 8787);
 const HOST = process.env.HOST || '0.0.0.0';
-const APP_VERSION = '1.1.40';
+const APP_VERSION = '1.1.42';
 const HTML_PATH = new URL('./index.html', import.meta.url);
 const APPLE_SEARCH_BASE = 'https://itunes.apple.com/';
 const startedAt = Date.now();
@@ -109,7 +109,7 @@ function normalizeTrack(item) {
 }
 function uniqueById(items) { const seen = new Set(); return items.filter(item => item && !seen.has(item.id) && seen.add(item.id)); }
 async function searchApple(query) {
-  const common = { term: query, country: 'US', limit: '15' };
+  const common = { term: query, country: 'US', limit: '30' };
   const requests = [['albums', { ...common, entity: 'album' }], ['artists', { ...common, entity: 'musicArtist' }], ['songs', { ...common, entity: 'song' }]];
   const settled = await Promise.allSettled(requests.map(([, params]) => appleJson('search', params, APPLE_SEARCH_TTL)));
   const result = { albums: [], artists: [], recordings: [], errors: [] };
@@ -117,9 +117,9 @@ async function searchApple(query) {
     const name = requests[index][0];
     if (entry.status === 'rejected') { result.errors.push(name); return; }
     const items = entry.value.results || [];
-    if (name === 'albums') result.albums = uniqueById(items.map(normalizeAlbum)).slice(0, 15);
-    if (name === 'artists') result.artists = uniqueById(items.map(normalizeArtist)).slice(0, 15);
-    if (name === 'songs') result.recordings = uniqueById(items.map(normalizeTrack)).slice(0, 15);
+    if (name === 'albums') result.albums = uniqueById(items.map(normalizeAlbum)).slice(0, 30);
+    if (name === 'artists') result.artists = uniqueById(items.map(normalizeArtist)).slice(0, 30);
+    if (name === 'songs') result.recordings = uniqueById(items.map(normalizeTrack)).slice(0, 30);
   });
   if (result.errors.length) logEvent('warn', 'Apple catalog search returned partial results.', { query, unavailable: result.errors });
   return result;

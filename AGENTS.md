@@ -114,7 +114,7 @@ This file is the persistent project brief for AI assistants and contributors. Re
 ## Current versioning convention
 
 - The version in this document, `package.json`, `server.mjs`, `README.md`, and the UI must agree.
-- Current version: **1.1.40**.
+- Current version: **1.1.42**.
 
 
 ## Piped instance discovery update (v1.1.3)
@@ -389,3 +389,18 @@ This file is the persistent project brief for AI assistants and contributors. Re
 - Search shows artists and albums as soon as Apple responds (horizontal rows on phones), then adds songs as they are matched. Never block the page on video matching.
 - Tapping a song row plays it. Other actions are in the track action sheet.
 - Current version: **1.1.40**.
+
+
+## Desktop layout (1.1.41)
+
+- At 900px and above, navigation is a labelled left sidebar with the current view highlighted. Song rows are borderless until hovered or focused; secondary actions appear then (always visible on touch).
+- Play album sits in the album header.
+- Current version: **1.1.41**.
+
+
+## Crossfade, result limits and outages (1.1.42)
+
+- Auto DJ crossfades with two audio elements where the browser allows volume control; otherwise (iOS) tracks play to the end.
+- Search honours "Visible results" (up to 30).
+- Failing Invidious instances are skipped for a minute and slow ones are raced. Search, artist and album pages add songs progressively.
+- Current version: **1.1.42**.

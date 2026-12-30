@@ -251,6 +251,34 @@ main{padding:12px}h2{margin:20px 0 8px}
 #player.expanded .player-tools{display:flex;grid-area:3/1/4/3;justify-content:space-around;max-width:none}
 #player.expanded .player-volume input{display:none}
 }
+/* Desktop layout (1.1.41): labelled sidebar and a denser track list */
+@media(min-width:900px){
+body{padding-left:212px;padding-bottom:120px}
+:root nav{position:fixed;top:0;bottom:0;left:0;width:212px;flex-direction:column;flex-wrap:nowrap;align-items:stretch;gap:2px;padding:20px 12px 100px;overflow-y:auto;border:0;border-right:1px solid var(--line)}
+:root nav .brand{margin:0 0 18px;padding:4px 12px;justify-content:flex-start;flex:none}
+:root nav button.nav-icon{width:100%;height:40px;flex:none;justify-content:flex-start;gap:12px;padding:0 12px;border-color:transparent;background:transparent!important;box-shadow:none;color:var(--mute)}
+:root nav button.nav-icon::after{content:attr(aria-label);font-size:.95rem;font-weight:600}
+:root nav button.nav-icon:hover{color:var(--ink);border-color:var(--line)}
+:root nav button.nav-icon[aria-current]{color:var(--ink);background:color-mix(in srgb,var(--hi) 20%,transparent)!important}
+#saveStatus{margin:auto 0 0;padding:8px 12px}
+footer#player{padding-inline:24px}
+main{max-width:1160px;padding:24px 32px}
+.home-heading .eyebrow,.home-heading h1{display:none}
+h1{font-size:2rem}
+#main .row{margin:0;padding:6px 10px;border-color:transparent;background:transparent;border-radius:10px}
+#main .row:hover,#main .row:focus-within{background:var(--surface);border-color:var(--line)}
+#main .row.playing{border-color:var(--hi)}
+#main .row img{width:44px;height:44px}
+#main .row [data-do=enqueue],#main .row [data-do=lib]{opacity:0}
+#main .row:is(:hover,:focus-within) [data-do]{opacity:1}
+.entity-grid{grid-template-columns:repeat(auto-fill,minmax(150px,168px))}
+.entity-detail-art{width:168px;height:168px}
+.settings-section,.log-summary,.log-panel{max-width:780px}
+}
+@media(max-width:700px){.entity-detail{flex-wrap:wrap}.entity-detail>div:nth-child(2){flex:1;min-width:0}.entity-detail>button{width:100%;margin-left:0}}
+#playAlbum[hidden]{display:none}
+@media(min-width:900px){:root[data-theme] nav button.nav-icon[aria-current]{box-shadow:inset 3px 0 0 var(--hi)!important}}
+@media(hover:none){#main .row [data-do]{opacity:1!important}}
 </style>
 </head>
 <body>
@@ -307,7 +335,7 @@ function syncPlayerControls(){
   if(shuffle){shuffle.classList.toggle('active',!!prefs.shuffle);shuffle.setAttribute('aria-pressed',String(!!prefs.shuffle));shuffle.setAttribute('aria-label',prefs.shuffle?'Shuffle on':'Shuffle off');shuffle.title=shuffle.getAttribute('aria-label');}
   if(repeat){const mode=prefs.repeatMode||'off';$('#repeatIcon').textContent=mode==='one'?'repeat_one':'repeat';repeat.classList.toggle('active',mode!=='off');repeat.setAttribute('aria-pressed',String(mode!=='off'));repeat.setAttribute('aria-label',mode==='one'?'Repeat track':mode==='all'?'Repeat queue':'Repeat off');repeat.title=repeat.getAttribute('aria-label');}
   if(autoNext){autoNext.classList.toggle('active',!!prefs.autoNext);autoNext.setAttribute('aria-pressed',String(!!prefs.autoNext));autoNext.setAttribute('aria-label',prefs.autoNext?'Autoplay next on':'Autoplay next off');autoNext.title=autoNext.getAttribute('aria-label');}
-  if(mute){const muted=audio.muted||audio.volume===0;$('#muteIcon').textContent=muted?'volume_off':audio.volume<.5?'volume_down':'volume_up';mute.setAttribute('aria-label',muted?'Unmute':'Mute');mute.title=muted?'Unmute':'Mute';}
+  if(mute){const muted=audio.muted||userVolume===0;$('#muteIcon').textContent=muted?'volume_off':userVolume<.5?'volume_down':'volume_up';mute.setAttribute('aria-label',muted?'Unmute':'Mute');mute.title=muted?'Unmute':'Mute';}
   const hasTrack=!!activeTrack;$('#prev').disabled=!hasTrack;$('#next').disabled=!hasTrack;$('#pp').disabled=!hasTrack;
   const fav=$('#playerFav'),favIcon=$('#playerFavIcon');
   const isFav=!!activeTrack&&db.favs.some(item=>item.id===activeTrack.id);
@@ -323,10 +351,10 @@ function stopPlayback(){if(!activeTrack)return;audio.pause();try{audio.currentTi
 function toggleRepeat(){prefs.repeatMode=prefs.repeatMode==='off'?'all':prefs.repeatMode==='all'?'one':'off';save();syncPlayerControls();}
 function toggleShuffle(){prefs.shuffle=!prefs.shuffle;save();syncPlayerControls();}
 function toggleAutoNext(){prefs.autoNext=!prefs.autoNext;save();syncPlayerControls();}
-function toggleMute(){audio.muted=!audio.muted;syncPlayerControls();save();}
+function toggleMute(){audio.muted=!audio.muted;if(fadingOut)fadingOut.muted=audio.muted;syncPlayerControls();save();}
 const encode=encodeURIComponent;
 const videoIdPattern=/^[A-Za-z0-9_-]{11}$/;
-const APP_VERSION = '1.1.40';
+const APP_VERSION = '1.1.42';
 const STORAGE_KEY='torque';
 const LEGACY_STORAGE_KEY='crate';
 const blank=()=>({lib:[],favs:[],albums:[],artists:[],lists:{},recent:[],history:[]});
@@ -439,7 +467,7 @@ function restore(){
       const savedPrefs={...(saved.prefs||{})};delete savedPrefs.searchType;
       if(!savedPrefs.repeatMode)savedPrefs.repeatMode=savedPrefs.repeatTrack?'one':'off';delete savedPrefs.repeatTrack;
       prefs=Object.assign(defaultPrefs(),savedPrefs);
-      if(Number.isFinite(saved.volume))audio.volume=saved.volume;
+      if(Number.isFinite(saved.volume))setVolume(saved.volume);
       audio.muted=!!saved.muted;
       if(Number.isFinite(saved.playbackRate))audio.defaultPlaybackRate=audio.playbackRate=Math.max(.5,Math.min(2,saved.playbackRate));
       if(saved.fade && $('#fade'))$('#fade').value=String(saved.fade);
@@ -474,7 +502,7 @@ function restore(){
   }
 }
 const save=()=>{
-  const payload=JSON.stringify({version:2,db,queue,qi,dj,skipSponsors,prefs,volume:audio.volume,muted:audio.muted,playbackRate:audio.playbackRate,fade:$('#fade')?.value||'8'});
+  const payload=JSON.stringify({version:2,db,queue,qi,dj,skipSponsors,prefs,volume:userVolume,muted:audio.muted,playbackRate:audio.playbackRate,fade:$('#fade')?.value||'8'});
   try{
     if(legacyMigrationPending){
       // Free the old copy only after it has been loaded successfully in memory.
@@ -502,15 +530,27 @@ const save=()=>{
     return false;
   }
 };
-const audio=$('#audioPlayer');
-audio.addEventListener('ended',()=>{addLog('info','Track finished.',logTrackDetails({currentTime:Math.round(audio.currentTime||0),duration:Number.isFinite(audio.duration)?Math.round(audio.duration):null}));handlePlaybackEnded()});
-audio.addEventListener('play',()=>{setPlayerIcon('#pp','pause','Pause');addLog('info','Playback requested.',logTrackDetails({currentTime:Math.round(audio.currentTime||0)}))});
-audio.addEventListener('playing',()=>{autoDjTriggeredFor='';if(activeTrack)$('#now').textContent=activeTrack.t;setPlayerIcon('#pp','pause','Pause');syncPlayerControls();if(playbackSessionSequence&&historyRecordedSession!==playbackSessionSequence){historyRecordedSession=playbackSessionSequence;rememberRecentTrack(activeTrack);}addLog('info','Playback started.',logTrackDetails({currentTime:Math.round(audio.currentTime||0),duration:Number.isFinite(audio.duration)?Math.round(audio.duration):null,readyState:audio.readyState,networkState:audio.networkState}))});
-audio.addEventListener('pause',()=>{setPlayerIcon('#pp','play_arrow','Play');if(activeTrack&&audio.currentSrc)addLog('info','Playback paused.',logTrackDetails({currentTime:Math.round(audio.currentTime||0),duration:Number.isFinite(audio.duration)?Math.round(audio.duration):null}))});
-audio.addEventListener('loadedmetadata',()=>addLog('info','Audio metadata loaded.',logTrackDetails({duration:Number.isFinite(audio.duration)?Math.round(audio.duration):null,readyState:audio.readyState,networkState:audio.networkState})));
-audio.addEventListener('waiting',()=>addLog('warn','Audio is buffering.',logTrackDetails({currentTime:Math.round(audio.currentTime||0),readyState:audio.readyState})));
-audio.addEventListener('stalled',()=>addLog('warn','Audio stream stalled.',logTrackDetails({currentTime:Math.round(audio.currentTime||0),networkState:audio.networkState})));
-audio.addEventListener('error',()=>{
+let audio=$('#audioPlayer');
+const spare=audio.cloneNode();spare.removeAttribute('id');audio.after(spare);
+const players=[audio,spare],onAudio=(type,fn)=>players.forEach(el=>el.addEventListener(type,e=>{if(el===audio)fn(e)}));
+let userVolume=1,fadingOut=null,fadeTimer=null;
+// iOS does not let pages change media volume, so tracks there play to the end instead of fading.
+let canFade=(()=>{const probe=document.createElement('audio');probe.volume=.5;return probe.volume===.5})();
+function setVolume(value){userVolume=Math.max(0,Math.min(1,value));if(!fadingOut)audio.volume=userVolume}
+function endFade(){if(!fadingOut)return;clearInterval(fadeTimer);const out=fadingOut;fadingOut=null;out.pause();out.removeAttribute('src');out.load();audio.volume=userVolume}
+function rampFade(){
+  const out=fadingOut,from=out.volume,began=Date.now(),left=out.duration-out.currentTime;
+  const ms=1000*Math.max(1,Math.min(Number($('#fade').value)||8,Number.isFinite(left)?left:8));
+  fadeTimer=setInterval(()=>{const p=Math.min(1,(Date.now()-began)/ms);out.volume=from*(1-p);audio.volume=userVolume*p;if(p===1)endFade()},100);
+};
+onAudio('ended',()=>{addLog('info','Track finished.',logTrackDetails({currentTime:Math.round(audio.currentTime||0),duration:Number.isFinite(audio.duration)?Math.round(audio.duration):null}));handlePlaybackEnded()});
+onAudio('play',()=>{setPlayerIcon('#pp','pause','Pause');addLog('info','Playback requested.',logTrackDetails({currentTime:Math.round(audio.currentTime||0)}))});
+onAudio('playing',()=>{autoDjTriggeredFor='';if(activeTrack)$('#now').textContent=activeTrack.t;setPlayerIcon('#pp','pause','Pause');syncPlayerControls();if(playbackSessionSequence&&historyRecordedSession!==playbackSessionSequence){historyRecordedSession=playbackSessionSequence;rememberRecentTrack(activeTrack);}addLog('info','Playback started.',logTrackDetails({currentTime:Math.round(audio.currentTime||0),duration:Number.isFinite(audio.duration)?Math.round(audio.duration):null,readyState:audio.readyState,networkState:audio.networkState}))});
+onAudio('pause',()=>{setPlayerIcon('#pp','play_arrow','Play');if(activeTrack&&audio.currentSrc)addLog('info','Playback paused.',logTrackDetails({currentTime:Math.round(audio.currentTime||0),duration:Number.isFinite(audio.duration)?Math.round(audio.duration):null}))});
+onAudio('loadedmetadata',()=>addLog('info','Audio metadata loaded.',logTrackDetails({duration:Number.isFinite(audio.duration)?Math.round(audio.duration):null,readyState:audio.readyState,networkState:audio.networkState})));
+onAudio('waiting',()=>addLog('warn','Audio is buffering.',logTrackDetails({currentTime:Math.round(audio.currentTime||0),readyState:audio.readyState})));
+onAudio('stalled',()=>addLog('warn','Audio stream stalled.',logTrackDetails({currentTime:Math.round(audio.currentTime||0),networkState:audio.networkState})));
+onAudio('error',()=>{
   if(activeTrack){
     const code=audio.error?.code;
     const detail=code===3?'The browser could not decode this audio format.':code===4?'The server returned an unsupported audio format or an invalid stream.':'The audio stream was interrupted.';
@@ -525,13 +565,13 @@ function thumbnailUrl(value){
 }
 const time=seconds=>{seconds=Math.max(0,Math.floor(Number(seconds)||0));return Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0')};
 const rowGroups={};
-function rows(list,extra='',queueGroup=''){
+function rows(list,extra='',queueGroup='',offset=0){
   const tracks=(list||[]).filter(t=>t&&videoIdPattern.test(t.id));
   if(queueGroup)rowGroups[queueGroup]=tracks;
   return tracks.map((t,localIndex)=>{
     const i=shown.push(t)-1,f=db.favs.some(x=>x.id===t.id),l=db.lib.some(x=>x.id===t.id);
     const isPlaying=activeTrack?.id===t.id&&!audio.paused;
-    const queueAttrs=queueGroup?'data-queue-group="'+esc(queueGroup)+'" data-list-i="'+localIndex+'"':'';
+    const queueAttrs=queueGroup?'data-queue-group="'+esc(queueGroup)+'" data-list-i="'+(offset+localIndex)+'"':'';
     return `<div class="row ${isPlaying?'playing':''}"><img src="${esc(t.art)}" alt="" loading="lazy"><div class="grow"><div>${esc(t.t)}</div><small>${esc(t.a)}${prefs.showDuration&&t.ms?' · '+time(t.ms/1000):''}</small></div><div class="row-actions"><button data-do="play" data-i="${i}" ${queueAttrs} aria-label="Play ${esc(t.t)}" title="Play"><span class="material-symbols-rounded" aria-hidden="true">play_arrow</span></button><button data-do="enqueue" data-i="${i}" aria-label="Add to queue" title="Add to queue"><span class="material-symbols-rounded" aria-hidden="true">playlist_add</span></button><button data-do="fav" data-i="${i}" class="${f?'on':''}" aria-label="Favorite" title="Favorite"><span class="material-symbols-rounded" aria-hidden="true">${f?'favorite':'favorite_border'}</span></button><button data-do="lib" data-i="${i}" aria-label="Save to library" title="Save to library"><span class="material-symbols-rounded" aria-hidden="true">${l?'library_add_check':'library_add'}</span></button><button data-do="more" data-i="${i}" aria-label="More actions" title="More actions"><span class="material-symbols-rounded" aria-hidden="true">more_horiz</span></button>${extra.replace('#',i)}</div></div>`;
   }).join('')||'<p class="muted">Nothing here yet. Search songs, albums, and artists, then add music to your library or queue.</p>';
 }
@@ -556,6 +596,17 @@ const entityRows=(items,group='default')=>{
 };
 const searchBox=s=>'<input id="q" type="search" enterkeyhint="search" autocomplete="off" aria-label="Search" placeholder="Songs, albums, artists" value="'+esc(s)+'"><button class="go" type="submit" aria-label="Search"><span class="material-symbols-rounded" aria-hidden="true">search</span></button>';
 let afterRender=null;
+// Match catalog records two at a time, adding rows to #songs as they arrive.
+async function fillTracks(records,me,group=''){
+  const seen=new Set(),all=[];
+  for(let k=0;k<records.length;k+=2){
+    const tracks=await mapMusicRecordsToTracks(records.slice(k,k+2),2);
+    if(me!==seq)return null;
+    const fresh=tracks.filter(t=>!seen.has(t.id)&&seen.add(t.id));
+    if(fresh.length){$('#songs').insertAdjacentHTML('beforeend',rows(fresh,'',group,all.length));all.push(...fresh);if(group)rowGroups[group]=all;}
+  }
+  return all;
+}
 const views={
   history:async()=>{
     const entries=Array.isArray(db.history)?db.history:[];
@@ -569,7 +620,7 @@ const views={
       const result=await apiJson('/api/music/search?'+new URLSearchParams({q:s}));
       if(me!==seq)return '';
       const albums=result.albums||[],artists=result.artists||[],recordings=result.recordings||[];
-      const limit=Math.min(prefs.resultLimit,12),songsFailed=result.errors?.includes('songs');
+      const limit=prefs.resultLimit,songsFailed=result.errors?.includes('songs');
       if(artists.length)h+='<h2>Artists</h2>'+entityRows(artists.slice(0,prefs.resultLimit),'searchArtists');
       if(albums.length)h+='<h2>Albums</h2>'+entityRows(albums.slice(0,prefs.resultLimit),'searchAlbums');
       if(result.errors?.length)h+='<p class="muted">The Apple catalog could not load: '+esc(result.errors.join(', '))+'.</p>';
@@ -577,20 +628,14 @@ const views={
         h+='<h2>Songs</h2><div id="songs"></div><p id="songStatus" class="muted" role="status">Finding playable songs…</p>';
         // Show artists and albums at once, then add songs as they are matched.
         afterRender=async()=>{
-          const seen=new Set();
-          const add=tracks=>{const fresh=tracks.filter(t=>!seen.has(t.id)&&seen.add(t.id));if(fresh.length)$('#songs').insertAdjacentHTML('beforeend',rows(fresh))};
-          if(recordings.length){
-            for(let k=0;k<Math.min(limit,recordings.length);k+=2){
-              const tracks=await mapMusicRecordsToTracks(recordings.slice(k,Math.min(k+2,limit)),2);
-              if(me!==seq)return;
-              add(tracks);
-            }
-          }else{
-            try{const tracks=await searchInvidiousTracks(s,limit);if(me!==seq)return;add(tracks)}
+          let found=[];
+          if(recordings.length){found=await fillTracks(recordings.slice(0,limit),me);if(!found)return;}
+          else{
+            try{found=await searchInvidiousTracks(s,limit);if(me!==seq)return;if(found.length)$('#songs').innerHTML=rows(found)}
             catch(error){addLog('warn','Direct Invidious fallback search failed.',{query:s,error:error?.message||String(error)})}
           }
           if(me!==seq)return;
-          $('#songStatus').textContent=seen.size?'':'No playable songs found. Check Logs, or try again.';
+          $('#songStatus').textContent=found.length?'':'No playable songs found. Check Logs, or try again.';
         };
       }else if(!albums.length&&!artists.length)h+='<p class="muted">No matches. Try a different spelling.</p>';
     }else{
@@ -605,27 +650,34 @@ const views={
   artist:async()=>{
     const me=seq;
     const data=await apiJson('/api/music/artist/'+encode(arg));
-    const tracks=await mapMusicRecordsToTracks(data.recordings||[],12);
+    const records=(data.recordings||[]).slice(0,12);
     if(me!==seq)return '';
     const savedArtist=db.artists.some(item=>String(item.id)===String(data.id));
     const artistMedia=data.art?'<img src="'+esc(data.art)+'" alt="" loading="lazy" onerror="this.hidden=true;this.nextElementSibling.hidden=false"><span hidden class="material-symbols-rounded" aria-hidden="true">person</span>':'<span class="material-symbols-rounded" aria-hidden="true">person</span>';
     let h='<div class="entity-detail"><div class="entity-detail-art">'+artistMedia+'</div><div><p class="eyebrow">ARTIST</p><h1>'+esc(data.title)+'</h1><p class="muted">'+esc([data.type,data.area,data.country,data.disambiguation].filter(Boolean).join(' · '))+'</p></div><button class="go artist-detail-save" data-do="saveentity" data-kind="artist" data-id="'+esc(data.id)+'" data-title="'+esc(data.title)+'" data-artist="'+esc(data.type||'')+'" data-art="'+esc(data.art||'')+'" aria-pressed="'+savedArtist+'"><span class="material-symbols-rounded" aria-hidden="true">'+(savedArtist?'library_add_check':'library_add')+'</span> '+(savedArtist?'In your library':'Add artist to library')+'</button></div>';
     if(data.albums?.length)h+='<h2>Albums</h2>'+entityRows(data.albums,'artistAlbums');
-    if(tracks.length)h+='<h2>Recordings</h2>'+rows(tracks);
-    if(!data.albums?.length&&!tracks.length)h+='<p class="muted">Apple has this artist, but no albums or tracks were returned.</p>';
+    if(records.length){
+      h+='<h2>Recordings</h2><div id="songs"></div><p id="songStatus" class="muted" role="status">Finding playable songs…</p>';
+      afterRender=async()=>{const found=await fillTracks(records,me);if(found)$('#songStatus').textContent=found.length?'':'No playable songs found.'};
+    }
+    if(!data.albums?.length&&!records.length)h+='<p class="muted">Apple has this artist, but no albums or tracks were returned.</p>';
     return h;
   },
   album:async()=>{
     const me=seq;
     const data=await apiJson('/api/music/album/'+encode(arg));
-    const tracks=await mapMusicRecordsToTracks(data.tracks||[],30);
+    const records=(data.tracks||[]).slice(0,30);
+    delete rowGroups.album;
     if(me!==seq)return '';
     const cover=data.art?'<img src="'+esc(data.art)+'" alt="" onerror="this.hidden=true;this.nextElementSibling.hidden=false"><span hidden class="material-symbols-rounded" aria-hidden="true">album</span>':'<span class="material-symbols-rounded" aria-hidden="true">album</span>';
     const savedAlbum=db.albums.some(item=>String(item.id)===String(data.id));
-    let h='<div class="entity-detail"><div class="entity-detail-art">'+cover+'</div><div class="entity-detail-copy"><p class="eyebrow">ALBUM</p><h1>'+esc(data.title)+'</h1><p class="muted">'+esc(data.artist)+(data.year?' · '+esc(data.year):'')+'</p><p class="muted">'+tracks.length+' playable tracks</p></div><button class="go entity-detail-save" data-do="saveentity" data-kind="album" data-id="'+esc(data.id)+'" data-title="'+esc(data.title)+'" data-artist="'+esc(data.artist)+'" data-art="'+esc(data.art||'')+'" data-year="'+esc(data.year||'')+'" aria-pressed="'+savedAlbum+'"><span class="material-symbols-rounded" aria-hidden="true">'+(savedAlbum?'library_add_check':'library_add')+'</span> '+(savedAlbum?'In your library':'Add album to library')+'</button></div>';
-    if(tracks.length)h+='<h2>Tracks</h2>'+rows(tracks,'','album');
-    if(tracks.length)h+='<button class="go" data-do="playalbum"><span class="material-symbols-rounded" aria-hidden="true">play_arrow</span> Play album</button>';
-    else h+='<p class="muted">The album is in the Apple catalog, but Invidious could not find confident playable matches for its tracks.</p>';
+    let h='<div class="entity-detail"><div class="entity-detail-art">'+cover+'</div><div class="entity-detail-copy"><p class="eyebrow">ALBUM</p><h1>'+esc(data.title)+'</h1><p class="muted">'+esc(data.artist)+(data.year?' · '+esc(data.year):'')+'</p><p class="muted" id="songStatus" role="status">Finding playable tracks…</p><button id="playAlbum" class="go" data-do="playalbum" type="button" hidden><span class="material-symbols-rounded" aria-hidden="true">play_arrow</span> Play album</button></div><button class="go entity-detail-save" data-do="saveentity" data-kind="album" data-id="'+esc(data.id)+'" data-title="'+esc(data.title)+'" data-artist="'+esc(data.artist)+'" data-art="'+esc(data.art||'')+'" data-year="'+esc(data.year||'')+'" aria-pressed="'+savedAlbum+'"><span class="material-symbols-rounded" aria-hidden="true">'+(savedAlbum?'library_add_check':'library_add')+'</span> '+(savedAlbum?'In your library':'Add album to library')+'</button></div>';
+    h+='<h2>Tracks</h2><div id="songs"></div>';
+    afterRender=async()=>{
+      const found=await fillTracks(records,me,'album');if(!found)return;
+      $('#songStatus').textContent=found.length?found.length+' playable tracks':'No confident playable matches for this album. Check Logs, or try again.';
+      $('#playAlbum').hidden=!found.length;
+    };
     return h;
   },
   library:async()=>{
@@ -637,7 +689,7 @@ const views={
   },
   favs:async()=>`<h1>Favorites</h1>${rows(db.favs)}`,
   queue:async()=>`<h1>Queue</h1><p class="muted">${queue.length?('Current position '+(qi+1)+' of '+queue.length):'Your queue is empty.'}</p>${rows(queue.slice(Math.max(0,qi)),'','currentQueue')}${queue.length?'<button data-do="clearqueue" class="player-tool" type="button"><span class="material-symbols-rounded" aria-hidden="true">clear_all</span> Clear queue</button>':''}`,
-  lists:async()=>`<h1>Playlists</h1><button data-do="newlist" class="go"><span class="material-symbols-rounded" aria-hidden="true">playlist_add</span> New playlist</button>`+Object.keys(db.lists).map((k,j)=>`<h2>${esc(k)} <button data-do="playlist" data-i="${j}" aria-label="Play playlist" title="Play playlist"><span class="material-symbols-rounded" aria-hidden="true">play_arrow</span></button> <button data-do="dellist" data-i="${j}" aria-label="Delete playlist" title="Delete playlist"><span class="material-symbols-rounded" aria-hidden="true">delete</span></button></h2>${rows(db.lists[k],`<button class="player-tool" data-do="drop" data-i="#" data-l="${j}" aria-label="Remove from playlist" title="Remove from playlist"><span class="material-symbols-rounded" aria-hidden="true">remove_circle</span></button>`,`playlist-${j}`)}`).join(''),
+  lists:async()=>`<h1>Playlists</h1><button data-do="newlist" class="go"><span class="material-symbols-rounded" aria-hidden="true">playlist_add</span> New playlist</button>`+(Object.keys(db.lists).length?'':'<p class="muted">No playlists yet. Make one here, or use a song’s “More actions” button.</p>')+Object.keys(db.lists).map((k,j)=>`<h2>${esc(k)} <button data-do="playlist" data-i="${j}" aria-label="Play playlist" title="Play playlist"><span class="material-symbols-rounded" aria-hidden="true">play_arrow</span></button> <button data-do="dellist" data-i="${j}" aria-label="Delete playlist" title="Delete playlist"><span class="material-symbols-rounded" aria-hidden="true">delete</span></button></h2>${rows(db.lists[k],`<button class="player-tool" data-do="drop" data-i="#" data-l="${j}" aria-label="Remove from playlist" title="Remove from playlist"><span class="material-symbols-rounded" aria-hidden="true">remove_circle</span></button>`,`playlist-${j}`)}`).join(''),
   logs:async()=>{
     let server={logs:[],uptimeSeconds:0,appleCatalog:{requests:0,cacheHits:0,cacheEntries:0}};
     let serverError='';
@@ -681,21 +733,42 @@ const INVIDIOUS_BROWSER_INSTANCES=[
   'https://invidious.tiekoetter.com'
 ];
 let preferredInvidious='';
-async function invidiousBrowserJson(path){
-  const ordered=[preferredInvidious,...INVIDIOUS_BROWSER_INSTANCES].filter((value,index,array)=>value&&array.indexOf(value)===index);
-  const failures=[];
-  for(const base of ordered){
-    try{
-      const response=await fetch(base+path,{method:'GET',mode:'cors',credentials:'omit',cache:'no-store',headers:{'Accept':'application/json'},signal:AbortSignal.timeout(6500)});
-      if(!response.ok){failures.push(base+' HTTP '+response.status);continue;}
-      const data=await response.json();
-      if(data&&typeof data==='object'&&!Array.isArray(data)&&data.error)throw Error(data.error);
-      preferredInvidious=base;
-      return {data,instance:base};
-    }catch(error){failures.push(base+' '+(error?.name==='TypeError'?'CORS/network failure':error?.message||'request failed'));}
-  }
-  addLog('warn','Invidious browser fallback could not reach an instance.',{path,failures});
-  throw Error('No Invidious instance could be reached directly from this browser.');
+const instanceDownUntil=new Map();
+window.addEventListener('online',()=>instanceDownUntil.clear());
+async function askInstance(base,path){
+  let response,data;
+  try{response=await fetch(base+path,{method:'GET',mode:'cors',credentials:'omit',cache:'no-store',headers:{'Accept':'application/json'},signal:AbortSignal.timeout(6500)});}
+  catch(error){throw Object.assign(Error(error?.name==='TypeError'?'CORS/network failure':error?.message||'request failed'),{down:true})}
+  if(!response.ok)throw Object.assign(Error('HTTP '+response.status),{down:response.status>=500||[401,403,429].includes(response.status)});
+  try{data=await response.json()}catch{throw Object.assign(Error('Invalid response'),{down:true})}
+  if(data&&!Array.isArray(data)&&data.error)throw Error(data.error);
+  return data;
+}
+// Instances that just failed are skipped for a minute, and a slow one is raced after 2.5 s,
+// so an outage costs one short wait instead of one per track. "force" is for an explicit Play.
+function invidiousBrowserJson(path,force=false){
+  const all=[preferredInvidious,...INVIDIOUS_BROWSER_INSTANCES].filter((value,index,array)=>value&&array.indexOf(value)===index);
+  const ordered=force?all:all.filter(base=>(instanceDownUntil.get(base)||0)<=Date.now());
+  if(!ordered.length)return Promise.reject(Error('All Invidious instances are unreachable. Try again in a minute.'));
+  return new Promise((resolve,reject)=>{
+    let next=0,pending=0,done=false,timer;const failures=[];
+    const launch=()=>{
+      clearTimeout(timer);if(done||next>=ordered.length)return;
+      const base=ordered[next++];pending++;
+      askInstance(base,path).then(data=>{
+        instanceDownUntil.delete(base);if(done)return;
+        done=true;clearTimeout(timer);preferredInvidious=base;resolve({data,instance:base});
+      },error=>{
+        pending--;if(error.down)instanceDownUntil.set(base,Date.now()+60000);
+        if(done)return;
+        failures.push(base+' '+error.message);
+        if(next<ordered.length)launch();
+        else if(!pending){done=true;addLog('warn','Invidious browser fallback could not reach an instance.',{path,failures});reject(Error('No Invidious instance could be reached directly from this browser.'))}
+      });
+      if(next<ordered.length)timer=setTimeout(launch,2500);
+    };
+    launch();
+  });
 }
 function invidiousSearchItem(item){
   if(item?.type!=='video'||!videoIdPattern.test(item.videoId||''))return null;
@@ -735,7 +808,7 @@ async function findInvidiousVideo(record){
 async function mapMusicRecordsToTracks(records,limit=12){const input=(records||[]).slice(0,Math.max(0,limit)),output=new Array(input.length);let cursor=0;async function worker(){while(true){const i=cursor++;if(i>=input.length)return;output[i]=await findInvidiousVideo(input[i]);}}await Promise.all(Array.from({length:Math.min(2,input.length)},worker));const seen=new Set();return output.filter(track=>track&&!seen.has(track.id)&&seen.add(track.id));}
 async function searchYouTube(query){const params=new URLSearchParams({q:query,type:'video',region:'US'});const {data}=await invidiousBrowserJson('/api/v1/search?'+params);return (Array.isArray(data)?data:[]).map(invidiousSearchItem).filter(Boolean).map(item=>({id:item.id,t:item.title,a:item.artist,art:item.art,ms:item.ms,provider:'Invidious'}));}
 async function resolveInvidiousAudio(videoId){
-  const {data,instance}=await invidiousBrowserJson('/api/v1/videos/'+encodeURIComponent(videoId)+'?local=true');
+  const {data,instance}=await invidiousBrowserJson('/api/v1/videos/'+encodeURIComponent(videoId)+'?local=true',true);
   const formats=Array.isArray(data.adaptiveFormats)?data.adaptiveFormats:[];
   const playable=formats.filter(format=>format?.url&&(format.type||'').toLowerCase().startsWith('audio/'));
   playable.sort((left,right)=>{
@@ -772,12 +845,23 @@ async function loadSponsorSegments(t){
 }
 let playToken=0,stepping=false;
 const shufflePlayed=new WeakSet();
-async function start(t){
+async function start(t,fade){
   if(!t||!videoIdPattern.test(t.id))return;
   // The latest request wins: an earlier, slower lookup must not take over.
   const token=++playToken;
   busy=true;
+  endFade();
   shufflePlayed.add(t);
+  let ready=null;
+  if(fade&&canFade&&!audio.paused){
+    // Keep the current track playing until the next stream address is known.
+    ready=await resolveInvidiousAudio(t.id).catch(()=>null);
+    if(token!==playToken)return;
+    if(ready&&!audio.paused&&!audio.ended){
+      fadingOut=audio;audio=players.find(el=>el!==fadingOut);
+      audio.muted=fadingOut.muted;audio.defaultPlaybackRate=audio.playbackRate=fadingOut.playbackRate;audio.volume=0;
+    }
+  }
   try{
     addLog('info','Play requested.',{track:t.t,artist:t.a,videoId:t.id,queuePosition:qi+1,queueLength:queue.length});
     activeTrack=t;
@@ -795,7 +879,7 @@ async function start(t){
     audio.pause();
     audio.removeAttribute('src');
     audio.load();
-    const resolved=await resolveInvidiousAudio(t.id);
+    const resolved=ready||await resolveInvidiousAudio(t.id);
     if(token!==playToken)return;
     playbackProvider=resolved.provider||'Unknown';
     const safeHost=(()=>{try{return new URL(resolved.url).hostname}catch{return 'unknown'}})();
@@ -803,10 +887,17 @@ async function start(t){
     audio.src=resolved.url;
     audio.load();
     await audio.play();
+    if(token===playToken&&fadingOut)rampFade();
     updateProgress();
   }catch(e){
     // Superseded by a newer request, or paused while still loading.
     if(token!==playToken||e?.name==='AbortError')return;
+    if(fadingOut&&e?.name==='NotAllowedError'){
+      // This browser will not start a second player: go back to the first and stop fading.
+      const first=fadingOut;fadingOut=null;clearInterval(fadeTimer);audio=first;audio.volume=userVolume;canFade=false;
+      return start(t);
+    }
+    endFade();
     const message=e?.name==='NotSupportedError'
       ?'Audio source was rejected by the browser. The browser could not load the direct audio stream. The instance or audio host may be unavailable or blocked. Open Logs for details.'
       :e?.name==='NotAllowedError'
@@ -819,6 +910,7 @@ async function start(t){
 }
 function togglePlay(){
   if(!activeTrack)return;
+  endFade();
   // No source yet: either still resolving, or resolution failed and Play should retry.
   if(!audio.getAttribute('src')){if(!busy)start(activeTrack);return}
   if(audio.error){start(activeTrack);return}
@@ -831,7 +923,7 @@ async function relatedTracks(t){
   const have=new Set(queue.map(x=>x.id));
   return results.filter(x=>!have.has(x.id)).slice(0,8);
 }
-async function step(dir){
+async function step(dir,fade){
   if(!queue.length||stepping)return;
   stepping=true;
   try{
@@ -855,16 +947,17 @@ async function step(dir){
     }else if(dir>0&&next>=queue.length&&prefs.repeatMode==='all')next=0;
     if(next<0||!queue[next])return;
     qi=next;save();syncPlayerControls();
-    start(queue[qi]);
+    start(queue[qi],fade);
   }finally{stepping=false}
 }
 async function handlePlaybackEnded(){
+  if(busy)return; // the next track is already on its way
   if(prefs.repeatMode==='one'&&activeTrack){skippedSponsorSegments.clear();audio.currentTime=0;audio.play().catch(error=>addLog('error','Repeat playback failed.',{error:error?.message||String(error)}));return;}
   if(prefs.repeatMode==='all'||prefs.autoNext||dj)await step(1);
   syncPlayerControls();
 }
 let autoDjTriggeredFor = '';
-audio.addEventListener('timeupdate',()=>{
+onAudio('timeupdate',()=>{
   updateProgress();
   if(skipSponsors&&activeTrack&&sponsorVideoId===activeTrack.id){
     const current=audio.currentTime||0;
@@ -879,15 +972,15 @@ audio.addEventListener('timeupdate',()=>{
       return;
     }
   }
-  if(!dj||busy||prefs.repeatMode==='one'||audio.paused||!Number.isFinite(audio.duration))return;
+  if(!dj||!canFade||busy||prefs.repeatMode==='one'||audio.paused||!Number.isFinite(audio.duration))return;
   const left=audio.duration-audio.currentTime;
   const threshold=Math.max(3,Number($('#fade').value)||8);
-  if(left>0&&left<=threshold&&autoDjTriggeredFor!==activeTrack?.id){
+  if(left>0&&left<=threshold+3&&autoDjTriggeredFor!==activeTrack?.id){
     autoDjTriggeredFor=activeTrack?.id||'';
-    step(1);
+    step(1,true);
   }
 });
-audio.addEventListener('play',()=>{autoDjTriggeredFor='';});
+onAudio('play',()=>{autoDjTriggeredFor='';});
 
 
 const toggle=(key,t)=>{const i=db[key].findIndex(x=>x.id===t.id);i<0?db[key].push(t):db[key].splice(i,1);save()};
@@ -961,15 +1054,15 @@ document.onkeydown=e=>{
   if(e.code==='Space'&&e.target.closest('button,summary,a'))return;
   if(e.code==='Space'){e.preventDefault();togglePlay();return}
   if(e.key==='ArrowLeft'||e.key==='ArrowRight'){if(Number.isFinite(audio.duration)){audio.currentTime=Math.max(0,Math.min(audio.duration,audio.currentTime+(e.key==='ArrowLeft'?-5:5)));updateProgress()}return}
-  if(e.key==='ArrowUp'||e.key==='ArrowDown'){e.preventDefault();audio.volume=Math.max(0,Math.min(1,audio.volume+(e.key==='ArrowUp'?.05:-.05)));audio.muted=false;$('#volume').value=String(audio.volume);syncPlayerControls();save();return}
+  if(e.key==='ArrowUp'||e.key==='ArrowDown'){e.preventDefault();setVolume(userVolume+(e.key==='ArrowUp'?.05:-.05));audio.muted=false;$('#volume').value=String(userVolume);syncPlayerControls();save();return}
   if(e.key.toLowerCase()==='m'){toggleMute();return}
   if(e.key.toLowerCase()==='n'){step(1);return}
   if(e.key.toLowerCase()==='p'){step(-1);return}
 };
-$('#clearData').onclick=()=>{if(prefs.confirmClear&&!confirm('Clear this browser’s Torque library, favorites, playlists, and settings?'))return;addLog('info','Playback stopped: local data cleared.',logTrackDetails({currentTime:Math.round(audio.currentTime||0)}));localStorage.removeItem(STORAGE_KEY);localStorage.removeItem(LEGACY_STORAGE_KEY);db=blank();queue=[];qi=-1;dj=false;prefs=defaultPrefs();skipSponsors=true;sponsorFetchToken++;sponsorSegments=[];playToken++;busy=false;legacyMigrationPending=false;legacyBackupRaw=null;audio.volume=1;audio.muted=false;audio.defaultPlaybackRate=audio.playbackRate=1;$('#volume').value='1';$('#speed').value='1';$('#fade').value='8';applyPrefs();audio.pause();audio.removeAttribute('src');audio.load();activeTrack=null;playbackProvider='Unknown';setDjLabel();$('#now').textContent='Pick a track to start';$('#artist').textContent='Choose something to play';$('#artist').disabled=true;$('#playerArt').removeAttribute('src');setPlayerIcon('#pp','play_arrow','Play');save();syncPlayerControls();go('home')};
+$('#clearData').onclick=()=>{if(prefs.confirmClear&&!confirm('Clear this browser’s Torque library, favorites, playlists, and settings?'))return;addLog('info','Playback stopped: local data cleared.',logTrackDetails({currentTime:Math.round(audio.currentTime||0)}));localStorage.removeItem(STORAGE_KEY);localStorage.removeItem(LEGACY_STORAGE_KEY);db=blank();queue=[];qi=-1;dj=false;prefs=defaultPrefs();skipSponsors=true;sponsorFetchToken++;sponsorSegments=[];playToken++;busy=false;legacyMigrationPending=false;legacyBackupRaw=null;endFade();setVolume(1);audio.muted=false;audio.defaultPlaybackRate=audio.playbackRate=1;$('#volume').value='1';$('#speed').value='1';$('#fade').value='8';applyPrefs();audio.pause();audio.removeAttribute('src');audio.load();activeTrack=null;playbackProvider='Unknown';setDjLabel();$('#now').textContent='Pick a track to start';$('#artist').textContent='Choose something to play';$('#artist').disabled=true;$('#playerArt').removeAttribute('src');setPlayerIcon('#pp','play_arrow','Play');save();syncPlayerControls();go('home')};
 $('#next').onclick=()=>step(1);
 $('#prev').onclick=()=>{if(!activeTrack)return;if(audio.currentTime>5){audio.currentTime=0;updateProgress();return}step(-1)};
-$('#volume').oninput=e=>{audio.volume=Math.max(0,Math.min(1,Number(e.target.value)||0));audio.muted=false;syncPlayerControls()};
+$('#volume').oninput=e=>{setVolume(Number(e.target.value)||0);audio.muted=false;syncPlayerControls()};
 $('#volume').onchange=save;
 $('#mute').onclick=toggleMute;
 $('#pp').onclick=togglePlay;
@@ -999,7 +1092,7 @@ document.addEventListener('change',e=>{
 restore();
 applyPrefs();
 if(legacyMigrationPending||historyMigrationPending||libraryMigrationPending)save();
-$('#volume').value=String(audio.volume);
+$('#volume').value=String(userVolume);
 $('#speed').value=String(audio.playbackRate);
 setDjLabel();syncPlayerControls();
 setPlayerIcon('#pp',audio.paused?'play_arrow':'pause',audio.paused?'Play':'Pause');
