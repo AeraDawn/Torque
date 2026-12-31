@@ -274,7 +274,6 @@ h1{font-size:2rem}
 #main .row:is(:hover,:focus-within) [data-do]{opacity:1}
 .entity-grid{grid-template-columns:repeat(auto-fill,minmax(150px,168px))}
 .entity-detail-art{width:168px;height:168px}
-.settings-section,.log-summary,.log-panel{max-width:780px}
 }
 @media(max-width:700px){.entity-detail{flex-wrap:wrap}.entity-detail>div:nth-child(2){flex:1;min-width:0}.entity-detail>button{width:100%;margin-left:0}}
 /* The whole card carries the gradient: the inner button stops above the save strip (1.1.44) */
@@ -582,7 +581,6 @@ main[data-view="lists"] .mini-list{margin-top:12px}
 html:root[data-l-libtabs="chips"] main[data-view="library"] .lib-tabs{border:0;gap:8px}
 html:root[data-l-libtabs="chips"][data-theme] main[data-view="library"] .lib-tabs.lib-tabs button{flex:none!important;border:0;border-radius:999px;min-height:36px;padding:0 16px;background:color-mix(in srgb,var(--ink) 9%,transparent)!important;color:var(--ink)}
 html:root[data-l-libtabs="chips"][data-theme] main[data-view="library"] .lib-tabs.lib-tabs button[aria-selected="true"]{background:var(--ink)!important;color:var(--bg);text-shadow:none}
-.fine-tune{margin-top:12px}.fine-tune>summary{cursor:pointer;font-weight:700;padding:10px 0;color:var(--ink)}
 /* Mixes and Auto DJ (2.2.0) */
 .dj-banner{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:16px 18px;margin-bottom:8px;border:1px solid var(--line);border-radius:14px;background:linear-gradient(100deg,color-mix(in srgb,var(--hi) 26%,var(--surface)),var(--surface) 75%)}.dj-banner :is(strong,small){display:block}.dj-banner .go{flex:none}
 .mix-art.mix-art{background:linear-gradient(140deg,color-mix(in srgb,var(--hi) 62%,var(--card)),var(--card));color:var(--ink);font-size:52px}
@@ -661,6 +659,34 @@ html,main#main{scrollbar-width:none}html::-webkit-scrollbar,main#main::-webkit-s
 }
 /* Firefox has no detailed styling, so it gets a thin bar in the same colours. */
 @supports not selector(::-webkit-scrollbar){@media(pointer:fine){:is(nav,#nowPanel,.panel-next,#sheet,.home-chips,.lib-tabs,pre,textarea,footer){scrollbar-width:thin;scrollbar-color:var(--bar) transparent}}}
+/* Settings: section menu beside full-width groups of cards (2.3.3) */
+.settings{container-type:inline-size}
+.settings-head{display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin-bottom:14px}.settings-head h1{margin:0 auto 0 0}
+.settings-head input{flex:0 1 300px;height:42px;border-radius:999px;padding:0 18px}
+.settings-menu{display:flex;gap:8px;overflow-x:auto;padding-bottom:10px;margin-bottom:8px;scrollbar-width:none}
+.settings-menu::-webkit-scrollbar{display:none}
+html:root[data-theme][data-variant] .settings-menu.settings-menu button{flex:none;display:inline-flex;align-items:center;justify-content:flex-start;gap:10px;min-height:40px;padding:0 15px;border:0;border-radius:999px;background:color-mix(in srgb,var(--ink) 8%,transparent)!important;box-shadow:none!important;color:var(--ink);font-weight:600;text-align:left}
+html:root[data-theme][data-variant] .settings-menu.settings-menu button:hover{background:color-mix(in srgb,var(--ink) 14%,transparent)!important}
+html:root[data-theme][data-variant] .settings-menu.settings-menu button[aria-selected="true"]{background:color-mix(in srgb,var(--hi) 26%,transparent)!important}
+.settings.finding .settings-menu button[aria-selected="true"]{opacity:.6}
+.set-title{font-size:1.35rem;margin:4px 0 14px}.set-page[hidden],.settings [hidden]{display:none!important}.settings.finding .set-page{margin-bottom:26px}
+.set-cards{columns:2 400px;column-gap:16px}.set-cards .settings-section{break-inside:avoid;margin:0 0 16px;max-width:none;width:auto}.set-cards .wide{column-span:all}
+.settings-section h3{margin:0 0 6px;font-size:1.02rem}.settings-section .setting{padding:11px 0;margin:0;border:0}.settings-section .setting+.setting{border-top:1px solid var(--line)}
+.settings-section h2+.setting-note,.settings-section h3+.setting-note{margin:0 0 12px;color:var(--mute)}
+.setting-pair{display:inline-flex;align-items:center;gap:12px;flex:none}.setting-pair select{width:110px;min-width:0;max-width:none}
+.setting input[type="color"]{width:52px;height:36px;padding:3px;flex:none;cursor:pointer}
+.set-cards .preset-grid{grid-template-columns:repeat(auto-fill,minmax(124px,1fr))}.set-cards .preset-grid button{padding-inline:8px;white-space:nowrap}
+.set-page .preset-grid+.setting{margin-top:12px}
+@container (min-width:820px){
+.settings-body{display:grid;grid-template-columns:212px minmax(0,1fr);gap:28px;align-items:start}
+.settings-menu{flex-direction:column;gap:4px;margin:0;padding:0;position:sticky;top:calc(var(--top,0px) + var(--ptop,0px) + 20px)}
+html:root[data-theme][data-variant] .settings-menu.settings-menu button{border-radius:10px;width:100%;background:transparent!important}
+html:root[data-theme][data-variant] .settings-menu.settings-menu button:hover{background:color-mix(in srgb,var(--ink) 9%,transparent)!important}
+html:root[data-theme][data-variant] .settings-menu.settings-menu button[aria-selected="true"]{background:color-mix(in srgb,var(--hi) 24%,transparent)!important}
+}
+html:root[data-l-surface="panels"] .settings-menu{top:0}
+@media(min-width:900px){html:root main#main[data-view="settings"]{max-width:none}}
+@media(max-width:700px){.settings-head input{flex:1 1 100%}}
 #playAlbum[hidden]{display:none}
 .range-tabs{margin:20px 0 0}:root[data-theme] .range-tabs button{flex:1 1 0;max-width:120px;padding-inline:4px}
 .rank{flex:none;min-width:2.5ch;text-align:right;color:var(--mute)}
@@ -771,7 +797,7 @@ const hasVideo=t=>videoIdPattern.test(t?.id||'');
 const same=(a,b)=>!!a&&!!b&&(!!a.id&&a.id===b.id||!!a.catalogTrackId&&a.catalogTrackId===b.catalogTrackId||(!hasVideo(a)||!hasVideo(b))&&a.t===b.t&&a.a===b.a&&(!a.catalogTrackId||!b.catalogTrackId));
 const trackOf=record=>({id:'dz:'+record.id,catalogTrackId:record.id,t:record.title,a:record.artist,album:record.album||'',art:record.art||'',ms:record.ms||0,artistId:record.artistId||0,explicit:!!record.explicit,source:'Deezer',provider:'Invidious'});
 const recordOf=t=>({id:t.catalogTrackId||'',title:t.t,artist:t.a,album:t.album||'',art:t.art||'',ms:t.ms||0});
-const APP_VERSION = '2.3.2';
+const APP_VERSION = '2.3.3';
 const STORAGE_KEY='torque';
 const LEGACY_STORAGE_KEY='crate';
 let historyShown=100,historyTab='recent';
@@ -919,7 +945,6 @@ function topSections(){
   return tabs+homePair(section(prefs.homeArtists&&homeShows('artists'),'artist','Top artists'),section(prefs.homeAlbums&&homeShows('albums'),'album','Top albums'));
 }
 const HOME_SECTIONS=[['homeRecent','Recently played'],['homeRecentAlbums','Recently played albums'],['homeArtists','Top artists'],['homeAlbums','Top albums'],['homeFavs','Favorites'],['homeLib','Library']];
-const homeSettings=()=>'<section class="settings-section"><h2>Home page</h2>'+HOME_SECTIONS.map(([key,label])=>'<label class="setting"><span class="setting-copy"><strong>'+label+'</strong></span><input type="checkbox" data-home="'+key+'"'+(prefs[key]?' checked':'')+'></label>').join('')+'</section>';
 document.addEventListener('change',e=>{const key=e.target.dataset?.home;if(key){prefs[key]=e.target.checked;save()}});
 // History has no artist pictures or (for imports) covers, so look them up on Deezer.
 async function catalogMatch(kind,title,artist){
@@ -1242,25 +1267,73 @@ function applyPreset(name,part=''){
 function lookSelect([key,label,choices]){
   const options=choices.split(',').map(c=>c.split(':')),base=fromPresets()[key],mine=prefs.own[key];
   return '<label class="setting"><span class="setting-copy"><strong>'+label+'</strong></span><select data-look="'+key+'">'+
-    (partOf[key]?'<option value="">Follow preset: '+options.find(([v])=>v===base)[1]+'</option>':'')+
+    (partOf[key]?'<option value="">'+options.find(([v])=>v===base)[1]+' (preset)</option>':'')+
     options.map(([v,name])=>'<option value="'+v+'"'+((mine??(partOf[key]?'':base))===v?' selected':'')+'>'+name+'</option>').join('')+'</select></label>';
 }
-let openParts=new Set();
-function lookSettings(){
+// ---- settings pages. Options are grouped into cards; anything not listed lands in "Other".
+const SETTINGS_PAGES=[['appearance','palette','Appearance'],['layout','dashboard','Layout'],['home','home','Home screen'],['library','library_music','Library'],['player','play_circle','Player'],['playback','tune','Playback'],['data','database','Your data'],['about','info','About']];
+let settingsTab='appearance';
+const LOOK_CARDS={
+  nav:[['Menu',['menu','navPos','navLabels','sideList']],['Search and top bar',['topbar','searchPos']],['Page',['surface','nowPanel','width']],['On phones',['tabLabels']]],
+  pages:[['Cards',['browseStyle','cardSize','artistShape']],['Album and artist pages',['headerAlign','albumLayout','backdrop']],['Song lists',['rowClick','rowActions','trackTable','trackNumbers','trackArt','dividers']],['Search results',['searchTop']]],
+  player:[['On desktop',['playerPos','playerLayout','progress','player']],['Look',['playerArt','playShape']],['On phones',['miniPlayer','nowView']]],
+  home:[['Page',['homeTitle','homeChips','homeTop','homeColumns','shelves']]],
+  library:[['Library page',['libMixed','libTabs']],['Cards or lists',['libAlbums','libArtists','libSongs','favsStyle','listsStyle']]]
+};
+const setCard=(title,body,wide)=>'<section class="settings-section'+(wide?' wide':'')+'"><h3>'+title+'</h3>'+body+'</section>';
+const presetButton=(key,label,chosen,part)=>'<button type="button" data-preset="'+key+'" data-part="'+part+'" aria-pressed="'+(chosen===key)+'">'+label+'</button>';
+const presetButtons=(chosen,part)=>'<div class="preset-grid">'+Object.entries(PRESETS).map(([key,[label]])=>presetButton(key,label,chosen,part)).join('')+(!part&&prefs.custom?presetButton('custom','Custom',chosen,''):'')+'</div>';
+function presetCard(){
   const kept=Object.keys(prefs.own).filter(key=>partOf[key]&&(prefs.active==='custom'||CARD_KEYS.includes(key))).length;
-  const button=(key,label,chosen,part)=>'<button type="button" data-preset="'+key+'" data-part="'+part+'" aria-pressed="'+(chosen===key)+'">'+label+'</button>';
-  const buttons=(chosen,part)=>'<div class="preset-grid">'+Object.entries(PRESETS).map(([key,[label]])=>button(key,label,chosen,part)).join('')+(!part&&prefs.custom?button('custom','Custom',chosen,''):'')+'</div>';
-  return '<section class="settings-section"><h2>Layout preset</h2><p class="muted">Changing anything below turns the layout into your own Custom preset. Your theme, colours and card or list choices stay with every preset.</p>'+buttons(prefs.active,'')+
-      (kept?'<div class="setting"><span class="setting-copy"><strong>'+(prefs.active==='custom'?'Your changes':'Your card and list choices')+'</strong><small>'+kept+' set by you.</small></span><button type="button" id="clearOwn">Clear them</button></div>':'')+'</section>'+
-    PARTS.map(([part,title])=>'<section class="settings-section"><h2>'+title+'</h2>'+buttons(prefs.parts[part],part)+'<details class="fine-tune" data-part="'+part+'"'+(openParts.has(part)?' open':'')+'><summary>Fine-tune</summary>'+LOOK.find(group=>group[2]===part)[1].map(lookSelect).join('')+'</details></section>').join('')+
-    '<section class="settings-section"><h2>Colours and type</h2>'+LOOK[0][1].map(lookSelect).join('')+'<div class="setting"><span class="setting-copy"><strong>Custom accent colour</strong></span><span><input type="color" id="accentColor" aria-label="Custom accent colour" value="'+(prefs.accentColor||'#a78bfa')+'"> <button type="button" id="accentReset">Reset</button></span></div></section>';
+  return setCard('Whole app','<p class="setting-note">Changing any layout option makes your own Custom preset. Your theme, colours and card or list choices stay with every preset.</p>'+presetButtons(prefs.active,'')+
+    (kept?'<div class="setting"><span class="setting-copy"><strong>'+(prefs.active==='custom'?'Your changes':'Your card and list choices')+'</strong><small>'+kept+' set by you.</small></span><button type="button" id="clearOwn">Clear them</button></div>':''),true);
 }
+const PART_TITLES={nav:'Menus and pages',pages:'Albums, artists and songs',home:'Style',library:'Style',player:'Style'};
+const partCard=part=>setCard(PART_TITLES[part],'<p class="setting-note">Use a different preset for just this part.</p>'+presetButtons(prefs.parts[part],part),true);
+function partCards(part){
+  const entries=new Map(LOOK.find(group=>group[2]===part)[1].map(entry=>[entry[0],entry])),cards=[];
+  for(const [title,keys] of LOOK_CARDS[part]){
+    cards.push(setCard(title,keys.filter(key=>entries.has(key)).map(key=>lookSelect(entries.get(key))).join('')));
+    keys.forEach(key=>entries.delete(key));
+  }
+  if(part==='home')Object.values(HOME_STYLES).forEach(key=>entries.delete(key)); // shown beside each section
+  if(entries.size)cards.push(setCard('Other',[...entries.values()].map(lookSelect).join('')));
+  return cards.join('');
+}
+const HOME_STYLES={homeRecent:'recentStyle',homeRecentAlbums:'recentAlbumsStyle',homeArtists:'artistsStyle',homeAlbums:'albumsStyle',homeFavs:'homeFavsStyle',homeLib:'homeLibStyle'};
+function homeSectionsCard(){
+  const now=look();
+  return setCard('Sections',HOME_SECTIONS.map(([key,label])=>'<div class="setting"><label class="setting-copy" for="show-'+key+'"><strong>'+label+'</strong></label><span class="setting-pair"><select data-look="'+HOME_STYLES[key]+'" aria-label="'+label+' as cards or a list">'+['list','cards'].map(v=>'<option value="'+v+'"'+(now[HOME_STYLES[key]]===v?' selected':'')+'>'+(v==='list'?'List':'Cards')+'</option>').join('')+'</select><input type="checkbox" id="show-'+key+'" data-home="'+key+'" aria-label="Show '+label+'"'+(prefs[key]?' checked':'')+'></span></div>').join(''));
+}
+const ACCENT_PICK=()=>'<div class="setting"><span class="setting-copy"><strong>Custom accent colour</strong><small>Replaces the theme’s accent.</small></span><span class="setting-pair"><input type="color" id="accentColor" aria-label="Custom accent colour" value="'+(prefs.accentColor||'#a78bfa')+'"> <button type="button" id="accentReset">Reset</button></span></div>';
+function showSettingsTab(tab){
+  settingsTab=tab;$('#settingsFind').value='';findSetting('');
+  document.querySelectorAll('.settings-menu [data-tab]').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.tab===tab)));
+  document.querySelector('.settings-menu [aria-selected="true"]')?.scrollIntoView({block:'nearest',inline:'nearest'});
+  setPageY(0);
+}
+// Typing searches every section at once; clearing the box returns to the open section.
+function findSetting(text){
+  const words=text.toLowerCase().split(/\s+/).filter(Boolean);let any=false;
+  document.querySelector('.settings').classList.toggle('finding',!!words.length);
+  document.querySelectorAll('.set-page').forEach(page=>{
+    let hits=0;const title=page.querySelector('.set-title').textContent;
+    page.querySelectorAll('.settings-section').forEach(card=>{
+      const heading=title+' '+card.querySelector('h2,h3').textContent,match=t=>words.every(w=>t.toLowerCase().includes(w)),whole=match(heading);let shown=0;
+      card.querySelectorAll('.setting').forEach(row=>{const on=!words.length||whole||match(heading+' '+row.textContent);row.hidden=!on;shown+=on});
+      if(!card.querySelector('.setting')||card.querySelector('.preset-grid'))shown+=!words.length||match(heading+' '+card.textContent);
+      card.hidden=!!words.length&&!shown;hits+=!card.hidden;
+    });
+    page.hidden=words.length?!hits:page.dataset.page!==settingsTab;any=any||hits>0;
+  });
+  $('#settingsNone').hidden=any;
+}
+document.addEventListener('input',e=>{if(e.target.id==='settingsFind')findSetting(e.target.value)});
 function showActivePreset(){
-  const grid=$('#main .preset-grid');if(!grid)return;
+  const grid=$('#main .preset-grid:has([data-part=""])');if(!grid)return;
   if(!grid.querySelector('[data-preset="custom"]'))grid.insertAdjacentHTML('beforeend','<button type="button" data-preset="custom" data-part="">Custom</button>');
   grid.querySelectorAll('[data-preset]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.preset===prefs.active)));
 }
-document.addEventListener('toggle',e=>{const part=e.target.dataset?.part;if(part&&e.target.matches('.fine-tune'))openParts[e.target.open?'add':'delete'](part)},true);
 document.addEventListener('change',e=>{
   const key=e.target.dataset?.look;
   if(key){const own={...prefs.own};if(e.target.value)own[key]=e.target.value;else delete own[key];prefs.own=own;if(partOf[key]){markCustom();showActivePreset()}applyLook();save()}
@@ -1662,7 +1735,21 @@ const views={
       '<div class="log-filters"><button class="active" data-do="logfilter" data-filter="all">All · '+counts.all+'</button><button data-do="logfilter" data-filter="playback">Playback · '+counts.playback+'</button><button data-do="logfilter" data-filter="network">Network · '+counts.network+'</button><button data-do="logfilter" data-filter="errors">Errors · '+counts.errors+'</button></div>'+
       '<div class="log-panel" id="logEntries">'+(entryHtml||'<p class="muted" style="padding:14px">No events yet. Try a search or start a track, then refresh this page.</p>')+'</div>';
   },
-  settings:async()=>`<h1>Settings</h1><section class="settings-section"><h2>About Torque</h2><div class="setting"><span class="setting-copy"><strong>Version</strong><small>Build currently deployed from the main branch.</small></span><strong>v${APP_VERSION}</strong></div></section><section class="settings-section"><h2>Your data</h2><div class="setting"><span class="setting-copy"><strong>Logs</strong><small>What the app has been doing, for finding problems.</small></span><button type="button" data-v="logs">Open logs</button></div><div class="setting"><span class="setting-copy"><strong>Clear data</strong><small>Erase everything Torque has saved in this browser.</small></span><button type="button" id="clearData2">Clear data</button></div><div class="setting"><span class="setting-copy"><strong>Backup</strong><small>Move your library, playlists and settings to another address or device.</small></span><span><button type="button" id="exportData">Export</button> <button type="button" id="importData">Import</button><input type="file" id="importFile" accept=".json,application/json" hidden></span></div><div class="setting"><span class="setting-copy"><strong>Last.fm history</strong><small>Add plays from a CSV or JSON export, such as one from <a href="https://lastfmstats.com" target="_blank" rel="noopener">lastfmstats.com</a>.</small></span><span><button type="button" id="importHistory">Import file</button><input type="file" id="historyFile" accept=".csv,.json,.txt,text/csv,application/json" hidden></span></div></section><section class="settings-section"><h2>Appearance</h2><label class="setting"><span class="setting-copy"><strong>Theme</strong><small>Choose the visual style.</small></span><select id="prefTheme"><option value="classic">Classic</option><option value="midnight">Midnight</option><option value="ocean">Ocean</option><option value="sunset">Sunset</option><option value="forest">Forest</option><option value="frutiger">Frutiger Aero</option></select></label><label class="setting"><span class="setting-copy"><strong>Appearance</strong><small>Each theme supports all three variants.</small></span><select id="prefVariant"><option value="light">Light</option><option value="dark">Dark</option><option value="amoled">AMOLED</option></select></label><label class="setting" id="accentSetting"><span class="setting-copy"><strong>Accent color</strong><small>Custom accent for themes that support it.</small></span><select id="prefAccent"><option value="violet">Violet</option><option value="blue">Blue</option><option value="pink">Pink</option><option value="green">Green</option><option value="orange">Orange</option></select></label><label class="setting"><span class="setting-copy"><strong>List density</strong><small>Comfortable or compact rows.</small></span><select id="prefDensity"><option value="comfortable">Comfortable</option><option value="compact">Compact</option></select></label><label class="setting"><span class="setting-copy"><strong>Motion effects</strong><small>Allow animated themes and interface transitions.</small></span><input id="prefMotion" type="checkbox"></label></section>${lookSettings()}${homeSettings()}<section class="settings-section"><h2>Playback</h2><label class="setting"><span class="setting-copy"><strong>Prefer explicit versions</strong><small>Pick explicit releases and uncensored videos over clean or radio edits, when both exist.</small></span><input type="checkbox" data-home="explicit"${prefs.explicit?' checked':''}></label><label class="setting"><span class="setting-copy"><strong>Skip creator sponsorships</strong><small>Community-submitted sponsor segments; not YouTube-served ads.</small></span><input id="settingsSponsors" type="checkbox" ${skipSponsors?'checked':''}></label><label class="setting"><span class="setting-copy"><strong>Automatically play next</strong><small>Continue through the queue.</small></span><input id="prefAutoNext" type="checkbox"></label><label class="setting"><span class="setting-copy"><strong>Repeat mode</strong><small>Off, repeat the queue, or repeat the current track.</small></span><select id="prefRepeatMode"><option value="off">Off</option><option value="all">Repeat queue</option><option value="one">Repeat track</option></select></label><label class="setting"><span class="setting-copy"><strong>Shuffle queue</strong><small>Choose a random next track.</small></span><input id="prefShuffle" type="checkbox"></label><label class="setting"><span class="setting-copy"><strong>Show track durations</strong><small>Show duration in result and library rows.</small></span><input id="prefDuration" type="checkbox"></label></section><section class="settings-section"><h2>Search</h2><label class="setting"><span class="setting-copy"><strong>Visible results</strong><small>Maximum results shown in each section.</small></span><select id="prefLimit"><option value="10">10</option><option value="20">20</option><option value="30">30</option></select></label></section><section class="settings-section"><h2>Storage</h2><label class="setting"><span class="setting-copy"><strong>Confirm before clearing</strong><small>Ask before clearing your local library.</small></span><input id="prefConfirm" type="checkbox"></label><p class="setting-note">Your library, favorites, playlists, listening history and preferences stay in this browser. Listening history keeps up to 500 playback sessions. No account required.</p><button id="resetPrefs"><span class="material-symbols-rounded" aria-hidden="true">restart_alt</span> Reset settings</button></section><section class="settings-section" id="licenses"><h2>Licenses</h2><p class="setting-note">Third-party software, fonts, metadata and media used by Torque.</p><div class="setting"><span class="setting-copy"><strong>Deezer</strong><small>Album, artist and track information and artwork.</small></span><a href="https://developers.deezer.com/termsofuse" target="_blank" rel="noopener">Terms</a></div><div class="setting"><span class="setting-copy"><strong>Frutiger Aero animated water</strong><small>“Water Surface 1 — Free Footage” by VFX FOOTAGE · Creative Commons Attribution 3.0 Unported (CC BY 3.0).</small></span><a href="https://commons.wikimedia.org/wiki/File:Water_Surface_1_--FREE_FOOTAGE--.webm" target="_blank" rel="noopener">Source &amp; license</a></div><div class="setting"><span class="setting-copy"><strong>Bricolage Grotesque</strong><small>Google Fonts · SIL Open Font License 1.1.</small></span><a href="https://fonts.google.com/specimen/Bricolage+Grotesque" target="_blank" rel="noopener">Font details</a></div><div class="setting"><span class="setting-copy"><strong>Material Symbols Rounded</strong><small>Google Fonts · Apache License 2.0.</small></span><a href="https://fonts.google.com/icons" target="_blank" rel="noopener">Icon library</a></div><p class="setting-note">The water clip is fetched directly from Wikimedia Commons only while Frutiger Aero motion is enabled. External services and public instances retain their own terms and policies.</p></section>`
+  settings:async()=>{
+    const look0=LOOK[0][1].reduce((all,entry)=>({...all,[entry[0]]:lookSelect(entry)}),{});
+    const pages={
+      appearance:setCard('Theme',`<label class="setting"><span class="setting-copy"><strong>Theme</strong><small>Choose the visual style.</small></span><select id="prefTheme"><option value="classic">Classic</option><option value="midnight">Midnight</option><option value="ocean">Ocean</option><option value="sunset">Sunset</option><option value="forest">Forest</option><option value="frutiger">Frutiger Aero</option></select></label><label class="setting"><span class="setting-copy"><strong>Appearance</strong><small>Each theme supports all three variants.</small></span><select id="prefVariant"><option value="light">Light</option><option value="dark">Dark</option><option value="amoled">AMOLED</option></select></label><label class="setting" id="accentSetting"><span class="setting-copy"><strong>Accent colour</strong><small>Custom accent for themes that support it.</small></span><select id="prefAccent"><option value="violet">Violet</option><option value="blue">Blue</option><option value="pink">Pink</option><option value="green">Green</option><option value="orange">Orange</option></select></label>`+look0.palette+ACCENT_PICK())+setCard('Text and shape',look0.font+look0.textSize+look0.corners+`<label class="setting"><span class="setting-copy"><strong>List density</strong><small>Comfortable or compact rows.</small></span><select id="prefDensity"><option value="comfortable">Comfortable</option><option value="compact">Compact</option></select></label>`)+setCard('Motion',`<label class="setting"><span class="setting-copy"><strong>Motion effects</strong><small>Allow animated themes and interface transitions.</small></span><input id="prefMotion" type="checkbox"></label>`),
+      layout:presetCard()+partCard('nav')+partCards('nav')+partCard('pages')+partCards('pages'),
+      home:partCard('home')+homeSectionsCard()+partCards('home'),
+      library:partCard('library')+partCards('library'),
+      player:partCard('player')+partCards('player'),
+      playback:setCard('Queue',`<label class="setting"><span class="setting-copy"><strong>Automatically play next</strong><small>Continue through the queue.</small></span><input id="prefAutoNext" type="checkbox"></label><label class="setting"><span class="setting-copy"><strong>Repeat mode</strong><small>Off, repeat the queue, or repeat the current track.</small></span><select id="prefRepeatMode"><option value="off">Off</option><option value="all">Repeat queue</option><option value="one">Repeat track</option></select></label><label class="setting"><span class="setting-copy"><strong>Shuffle queue</strong><small>Choose a random next track.</small></span><input id="prefShuffle" type="checkbox"></label>`)+setCard('Songs',`<label class="setting"><span class="setting-copy"><strong>Prefer explicit versions</strong><small>Pick explicit releases and uncensored videos over clean or radio edits, when both exist.</small></span><input type="checkbox" data-home="explicit"${prefs.explicit?' checked':''}></label><label class="setting"><span class="setting-copy"><strong>Skip creator sponsorships</strong><small>Community-submitted sponsor segments; not YouTube-served ads.</small></span><input id="settingsSponsors" type="checkbox" ${skipSponsors?'checked':''}></label><label class="setting"><span class="setting-copy"><strong>Show track durations</strong><small>Show duration in result and library rows.</small></span><input id="prefDuration" type="checkbox"></label>`)+setCard('Search',`<label class="setting"><span class="setting-copy"><strong>Visible results</strong><small>Maximum results shown in each section.</small></span><select id="prefLimit"><option value="10">10</option><option value="20">20</option><option value="30">30</option></select></label>`),
+      data:setCard('Backup',`<div class="setting"><span class="setting-copy"><strong>Backup</strong><small>Move your library, playlists and settings to another address or device.</small></span><span><button type="button" id="exportData">Export</button> <button type="button" id="importData">Import</button><input type="file" id="importFile" accept=".json,application/json" hidden></span></div>`)+setCard('Listening history',`<div class="setting"><span class="setting-copy"><strong>Last.fm history</strong><small>Add plays from a CSV or JSON export, such as one from <a href="https://lastfmstats.com" target="_blank" rel="noopener">lastfmstats.com</a>.</small></span><span><button type="button" id="importHistory">Import file</button><input type="file" id="historyFile" accept=".csv,.json,.txt,text/csv,application/json" hidden></span></div>`)+setCard('Reset',`<label class="setting"><span class="setting-copy"><strong>Confirm before clearing</strong><small>Ask before clearing your local library.</small></span><input id="prefConfirm" type="checkbox"></label><div class="setting"><span class="setting-copy"><strong>Clear data</strong><small>Erase everything Torque has saved in this browser.</small></span><button type="button" id="clearData2">Clear data</button></div><div class="setting"><span class="setting-copy"><strong>Reset settings</strong><small>Put every setting back. Your music stays.</small></span><button type="button" id="resetPrefs">Reset</button></div>`)+setCard('Where it is kept','<p class="setting-note">Your library, favorites, playlists, listening history and settings stay in this browser. No account is needed, but clearing the browser’s data removes them, so export a backup now and then.</p>'),
+      about:setCard('Torque',`<div class="setting"><span class="setting-copy"><strong>Version</strong><small>The version running in this tab.</small></span><strong>v${APP_VERSION}</strong></div><div class="setting"><span class="setting-copy"><strong>Logs</strong><small>What the app has been doing, for finding problems.</small></span><button type="button" data-v="logs">Open logs</button></div>`)+`<section class="settings-section" id="licenses"><h2>Licenses</h2><p class="setting-note">Third-party software, fonts, metadata and media used by Torque.</p><div class="setting"><span class="setting-copy"><strong>Deezer</strong><small>Album, artist and track information and artwork.</small></span><a href="https://developers.deezer.com/termsofuse" target="_blank" rel="noopener">Terms</a></div><div class="setting"><span class="setting-copy"><strong>Frutiger Aero animated water</strong><small>“Water Surface 1 — Free Footage” by VFX FOOTAGE · Creative Commons Attribution 3.0 Unported (CC BY 3.0).</small></span><a href="https://commons.wikimedia.org/wiki/File:Water_Surface_1_--FREE_FOOTAGE--.webm" target="_blank" rel="noopener">Source &amp; license</a></div><div class="setting"><span class="setting-copy"><strong>Bricolage Grotesque</strong><small>Google Fonts · SIL Open Font License 1.1.</small></span><a href="https://fonts.google.com/specimen/Bricolage+Grotesque" target="_blank" rel="noopener">Font details</a></div><div class="setting"><span class="setting-copy"><strong>Material Symbols Rounded</strong><small>Google Fonts · Apache License 2.0.</small></span><a href="https://fonts.google.com/icons" target="_blank" rel="noopener">Icon library</a></div><p class="setting-note">The water clip is fetched directly from Wikimedia Commons only while Frutiger Aero motion is enabled. External services and public instances retain their own terms and policies.</p></section>`
+    };
+    return '<div class="settings"><header class="settings-head"><h1>Settings</h1><input id="settingsFind" type="search" autocomplete="off" aria-label="Find a setting" placeholder="Find a setting"></header><div class="settings-body"><div class="settings-menu" role="tablist" aria-label="Settings sections">'+SETTINGS_PAGES.map(([key,icon,label])=>'<button type="button" role="tab" data-do="settab" data-tab="'+key+'" aria-selected="'+(key===settingsTab)+'"><span class="material-symbols-rounded" aria-hidden="true">'+icon+'</span>'+label+'</button>').join('')+'</div><div class="settings-pages">'+
+      SETTINGS_PAGES.map(([key,,label])=>'<div class="set-page" role="tabpanel" data-page="'+key+'"'+(key===settingsTab?'':' hidden')+'><h2 class="set-title">'+label+'</h2><div class="set-cards">'+pages[key]+'</div></div>').join('')+'<p id="settingsNone" class="muted" hidden>No setting matches that.</p></div></div></div>';
+  }
 };
 let fromHistory=false,typing=false,typeTimer=null;
 // Results follow what is typed in the top search box.
@@ -2463,6 +2550,7 @@ document.onclick=async e=>{
   if(a==='sidefilter'||a==='libfilter'){sideFilter=sideFilter===el.dataset.tab?'':el.dataset.tab;if(view==='library'&&look().libMixed==='mixed')return go('library');renderSideList();markMenu();return}
   if(a==='playcard')return playCard(el.closest('.entity-card-wrap,.mini-wrap').querySelector('.entity-card,.mini-row'));
   if(a==='closepanel'){if(document.documentElement.hasAttribute('data-nowpage'))setNowPage(false);else togglePanel();return}
+  if(a==='settab')return showSettingsTab(el.dataset.tab);
   if(a==='homechip'){homeFilter=el.dataset.tab;return go('home')}
   if(v){
     // The library heading folds the library sidebar away; elsewhere it opens the library page.

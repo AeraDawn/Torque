@@ -111,7 +111,7 @@ This file is the persistent project brief for AI assistants and contributors. Re
 ## Current versioning convention
 
 - The version in this document, `package.json`, `server.mjs`, `README.md`, and the UI must agree.
-- Current version: **2.3.2**.
+- Current version: **2.3.3**.
 
 
 ## Piped instance discovery update (v1.1.3)
@@ -488,3 +488,6 @@ This file is the persistent project brief for AI assistants and contributors. Re
 
 - Scrollbars (2.3.2): the page scrollbar is drawn by the app (`#pageBar`); other scrolling areas are styled to match with `--bar`/`--bar-on`. Give any new scrolling area the same styling. Touch screens keep native scrollbars.
 - Current version: **2.3.2**.
+
+- Settings (2.3.3): eight sections (`SETTINGS_PAGES`) with grouped cards at full width and a search box. Put each new option in the fitting card (`LOOK_CARDS` for layout options); never go back to one long page.
+- Current version: **2.3.3**.
