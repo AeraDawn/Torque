@@ -381,8 +381,10 @@ html:root nav button.nav-icon::after{white-space:nowrap}
 @media(min-width:701px){html:root[data-l-cardsize="small"] .entity-grid{grid-template-columns:repeat(auto-fill,minmax(110px,128px))}html:root[data-l-cardsize="large"] .entity-grid{grid-template-columns:repeat(auto-fill,minmax(200px,224px))}}
 @media(max-width:700px){html:root[data-l-cardsize="small"] .entity-card-wrap{flex-basis:96px}html:root[data-l-cardsize="large"] .entity-card-wrap{flex-basis:170px}}
 html:root[data-l-artistshape="square"] :is(.is-artist .entity-card,.entity-card[data-kind="artist"],.mini-row[data-kind="artist"],.hero-artist) :is(img.hero-art,img:not(.hero-bg),.entity-placeholder){border-radius:8px!important}
-html:root[data-l-shelves="scroll"] .entity-grid{display:flex!important;overflow-x:auto!important}html:root[data-l-shelves="scroll"] .entity-grid>*{flex:0 0 150px}
-html:root[data-l-shelves="grid"] .entity-grid{display:grid!important;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));overflow:visible!important}
+html:root{--cw:150px}html:root[data-l-cardsize="small"]{--cw:116px}html:root[data-l-cardsize="large"]{--cw:196px}
+html:root[data-l-shelves="scroll"] main:not([data-view="library"],[data-view="lists"],[data-view="favs"]) .entity-grid{display:flex!important;overflow-x:auto!important}html:root[data-l-shelves="scroll"] main:not([data-view="library"],[data-view="lists"],[data-view="favs"]) .entity-grid>*{flex:0 0 var(--cw)}
+html:root[data-l-shelves="grid"] .entity-grid,html:root main:is([data-view="library"],[data-view="lists"],[data-view="favs"]) .entity-grid{display:grid!important;grid-template-columns:repeat(auto-fill,minmax(var(--cw),1fr));overflow:visible!important}
+@media(max-width:700px){html:root{--cw:132px}html:root[data-l-cardsize="small"]{--cw:96px}html:root[data-l-cardsize="large"]{--cw:160px}}
 @media(min-width:701px){html:root[data-l-headeralign="center"] .hero{flex-direction:column;align-items:center;text-align:center}html:root[data-l-headeralign="center"] .hero-meta{justify-content:center}html:root[data-l-headeralign="center"] .hero-actions{justify-content:center}}
 html:root[data-l-backdrop="none"] .hero-bg{display:none}html:root[data-l-backdrop="tint"] .hero-bg{display:none}html:root[data-l-backdrop="tint"] .hero{background:linear-gradient(color-mix(in srgb,var(--hi) 32%,transparent),transparent)}
 html:root[data-l-trackart="hide"] #main .row img{display:none}
@@ -559,6 +561,29 @@ html:root[data-l-nowview="full"] #expand{order:9}html:root[data-l-nowview="full"
 html:root[data-l-nowview="full"] #player.expanded .player-tools{width:100%}
 }
 @media(min-width:701px) and (max-width:899px){#navExtra{display:contents}html:root[data-l-menu="torque"] #navExtra{display:none}}
+/* Albums and artists as a list (2.2.0) */
+.entity-list .entity-card-wrap.entity-card-wrap{display:flex;flex-direction:row;align-items:center;padding:0!important;border-radius:10px}
+html:root[data-theme][data-variant] .entity-list .entity-card-wrap button.entity-card.entity-card{display:grid;grid-template-columns:52px minmax(0,1fr);grid-template-rows:auto auto;column-gap:14px;align-content:center;flex:1;min-width:0;padding:6px 8px!important}
+html:root[data-theme][data-variant] .entity-list .entity-card.entity-card :is(img,.entity-placeholder:not([hidden])){grid-row:1/3;width:52px;height:52px;margin:0;box-shadow:none;border-radius:6px;display:grid;place-items:center;font-size:26px}
+html:root[data-theme][data-variant] .entity-list .is-artist .entity-card.entity-card :is(img,.entity-placeholder){border-radius:50%}
+html:root[data-theme] .entity-list .entity-card :is(img,.entity-placeholder)[hidden]{display:none!important}
+.entity-list .entity-card.entity-card :is(strong,small){text-align:left!important;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.entity-list .entity-card strong{align-self:end}.entity-list .entity-card-footer{padding-right:8px!important}
+.list-tools{display:flex;flex-wrap:wrap;gap:8px}
+main[data-view="lists"] .mini-list{margin-top:12px}
+html:root[data-l-libtabs="chips"] main[data-view="library"] .lib-tabs{border:0;gap:8px}
+html:root[data-l-libtabs="chips"][data-theme] main[data-view="library"] .lib-tabs.lib-tabs button{flex:none!important;border:0;border-radius:999px;min-height:36px;padding:0 16px;background:color-mix(in srgb,var(--ink) 9%,transparent)!important;color:var(--ink)}
+html:root[data-l-libtabs="chips"][data-theme] main[data-view="library"] .lib-tabs.lib-tabs button[aria-selected="true"]{background:var(--ink)!important;color:var(--bg);text-shadow:none}
+.fine-tune{margin-top:12px}.fine-tune>summary{cursor:pointer;font-weight:700;padding:10px 0;color:var(--ink)}
+/* Mixes and Auto DJ (2.2.0) */
+.dj-banner{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:16px 18px;margin-bottom:8px;border:1px solid var(--line);border-radius:14px;background:linear-gradient(100deg,color-mix(in srgb,var(--hi) 26%,var(--surface)),var(--surface) 75%)}.dj-banner :is(strong,small){display:block}.dj-banner .go{flex:none}
+.mix-art.mix-art{background:linear-gradient(140deg,color-mix(in srgb,var(--hi) 62%,var(--card)),var(--card));color:var(--ink);font-size:52px}
+.genre-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+html:root[data-theme][data-variant] .genre-grid.genre-grid button.genre{position:relative;height:92px;padding:0;overflow:hidden;border:0;border-radius:12px;display:block}
+.genre img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.genre span{position:absolute;inset:auto 0 0;padding:22px 12px 9px;text-align:left;font-weight:800;color:#fff;text-shadow:none;background:linear-gradient(transparent,#000c)}
+.mix-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-bottom:14px}.mix-fields label{display:grid;gap:5px;color:var(--mute);font-size:.86rem}.mix-fields :is(input,select){width:100%;min-width:0}
+#dj.active{color:var(--hi);background:color-mix(in srgb,var(--hi) 16%,transparent)}
+.hero-actions{flex-wrap:wrap}
+#toast{position:fixed;left:50%;bottom:150px;z-index:40;max-width:min(440px,calc(100vw - 32px));padding:12px 18px;border-radius:12px;background:var(--ink);color:var(--bg);font-weight:600;transform:translate(-50%,12px);opacity:0;pointer-events:none;transition:opacity .2s,transform .2s}#toast.show{opacity:1;transform:translate(-50%,0)}
 #playAlbum[hidden]{display:none}
 .range-tabs{margin:20px 0 0}:root[data-theme] .range-tabs button{flex:1 1 0;max-width:120px;padding-inline:4px}
 .rank{flex:none;min-width:2.5ch;text-align:right;color:var(--mute)}
@@ -616,10 +641,10 @@ html:root[data-l-nowview="full"] #player.expanded .player-tools{width:100%}
       <button id="queueToggle" class="player-icon-button" type="button" aria-label="Open queue" title="Open queue"><span class="material-symbols-rounded" aria-hidden="true">queue_music</span></button>
       <div class="player-volume"><button id="mute" class="player-icon-button" type="button" aria-label="Mute" title="Mute"><span id="muteIcon" class="material-symbols-rounded" aria-hidden="true">volume_up</span></button><input id="volume" type="range" min="0" max="1" step="0.01" value="1" aria-label="Volume" title="Volume"></div>
       <label class="player-speed" title="Playback speed"><select id="speed" aria-label="Playback speed"><option value="0.75">0.75×</option><option value="1" selected>1×</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option><option value="1.75">1.75×</option><option value="2">2×</option></select></label>
+      <button id="dj" class="player-icon-button" type="button" aria-label="Auto DJ off" title="Auto DJ off" aria-pressed="false"><span class="material-symbols-rounded" aria-hidden="true">auto_awesome</span></button>
       <details id="djMenu" class="dj-menu">
-        <summary id="djMenuToggle" class="player-icon-button" aria-label="Automation controls" title="Automation controls"><span class="material-symbols-rounded" aria-hidden="true">tune</span></summary>
+        <summary id="djMenuToggle" class="player-icon-button" aria-label="Playback options" title="Playback options"><span class="material-symbols-rounded" aria-hidden="true">tune</span></summary>
         <div class="dj-popover">
-          <button id="dj" class="player-icon-button" type="button" aria-label="Auto DJ off" title="Auto DJ off" aria-pressed="false"><span class="material-symbols-rounded" aria-hidden="true">auto_awesome</span></button>
           <button id="autoNext" class="player-icon-button" type="button" aria-label="Autoplay next on" title="Autoplay next on" aria-pressed="true"><span class="material-symbols-rounded" aria-hidden="true">playlist_play</span></button>
           <select id="fade" aria-label="Auto DJ transition duration" title="Transition duration"><option value="3">3s</option><option value="8" selected>8s</option><option value="12">12s</option></select>
         </div>
@@ -629,6 +654,7 @@ html:root[data-l-nowview="full"] #player.expanded .player-tools{width:100%}
 </footer>
 <!-- Read by the Web Scrobbler extension's Navidrome connector: keep these class names. -->
 <div id="nowFeed" class="music-player-panel" hidden><span class="songTitle"></span><span class="songArtist"></span><span class="current-time"></span><span class="duration"></span><i id="feedState" class="img-rotate-pause"></i></div>
+<div id="toast" role="status" aria-live="polite"></div>
 <dialog id="sheet" aria-label="Track actions"></dialog>
 </div>
 
@@ -654,7 +680,7 @@ function syncPlayerControls(){
   if(lib){lib.disabled=!hasTrack;lib.classList.toggle('active',isInLibrary);lib.setAttribute('aria-pressed',String(isInLibrary));lib.setAttribute('aria-label',isInLibrary?'Remove from library':'Add to library');lib.title=lib.getAttribute('aria-label');}
   if(libIcon)libIcon.textContent=isInLibrary?'library_add_check':'library_add';
 }
-function setDjLabel(){const button=$('#dj');if(button){button.classList.toggle('active',dj);button.setAttribute('aria-pressed',String(dj));button.setAttribute('aria-label',dj?'Auto DJ on':'Auto DJ off');button.title=button.getAttribute('aria-label');}}
+function setDjLabel(){const button=$('#dj');if(button){button.classList.toggle('active',dj);button.setAttribute('aria-pressed',String(dj));button.setAttribute('aria-label',dj?'Auto DJ on':'Auto DJ off');button.title=dj?'Auto DJ on: adds similar songs as you listen':'Auto DJ: adds similar songs as you listen';}}
 function stopPlayback(){if(!activeTrack)return;audio.pause();try{audio.currentTime=0}catch{}updateProgress();addLog('info','Playback stopped.',logTrackDetails({currentTime:0}));}
 function toggleRepeat(){prefs.repeatMode=prefs.repeatMode==='off'?'all':prefs.repeatMode==='all'?'one':'off';save();syncPlayerControls();}
 function toggleShuffle(){prefs.shuffle=!prefs.shuffle;save();syncPlayerControls();}
@@ -665,9 +691,9 @@ const videoIdPattern=/^[A-Za-z0-9_-]{11}$/;
 // Songs are listed without a video (id "dz:<Deezer id>"); one is found when the song is first played.
 const hasVideo=t=>videoIdPattern.test(t?.id||'');
 const same=(a,b)=>!!a&&!!b&&(!!a.id&&a.id===b.id||!!a.catalogTrackId&&a.catalogTrackId===b.catalogTrackId||(!hasVideo(a)||!hasVideo(b))&&a.t===b.t&&a.a===b.a&&(!a.catalogTrackId||!b.catalogTrackId));
-const trackOf=record=>({id:'dz:'+record.id,catalogTrackId:record.id,t:record.title,a:record.artist,album:record.album||'',art:record.art||'',ms:record.ms||0,explicit:!!record.explicit,source:'Deezer',provider:'Invidious'});
+const trackOf=record=>({id:'dz:'+record.id,catalogTrackId:record.id,t:record.title,a:record.artist,album:record.album||'',art:record.art||'',ms:record.ms||0,artistId:record.artistId||0,explicit:!!record.explicit,source:'Deezer',provider:'Invidious'});
 const recordOf=t=>({id:t.catalogTrackId||'',title:t.t,artist:t.a,album:t.album||'',art:t.art||'',ms:t.ms||0});
-const APP_VERSION = '2.1.0';
+const APP_VERSION = '2.2.0';
 const STORAGE_KEY='torque';
 const LEGACY_STORAGE_KEY='crate';
 let historyShown=100,historyTab='recent';
@@ -753,14 +779,18 @@ function homeCard(kind,item,lines,asList){
     '<span class="mini-text"><strong>'+esc(title)+'</strong>'+lines.map(line=>'<small>'+esc(line)+'</small>').join('')+'</span></button></article>';
 }
 const homeGroup=(kind,items,lines,style)=>'<div class="'+(style==='cards'?'entity-grid':'mini-list')+' top-grid">'+items.map(item=>homeCard(kind,item,lines(item),style!=='cards')).join('')+'</div>';
+// Songs as rows or as cards.
+function songList(list,style,group){
+  if(style!=='cards')return rows(list,'',group||'');
+  rowGroups[group]=list;
+  return '<div class="entity-grid">'+list.map((track,n)=>{
+    const i=shown.push(track)-1,from=group?' data-queue-group="'+group+'" data-list-i="'+n+'"':'';
+    return '<article class="entity-card-wrap"><button type="button" class="entity-card" data-do="play" data-i="'+i+'"'+from+'>'+(track.art?'<img src="'+esc(track.art)+'" alt="" loading="lazy">':'<span class="entity-placeholder material-symbols-rounded" aria-hidden="true">music_note</span>')+'<strong>'+esc(track.t)+'</strong><small>'+esc(track.a)+'</small></button><div><button type="button" class="entity-save" data-do="more" data-i="'+i+'" aria-label="More actions"><span class="material-symbols-rounded" aria-hidden="true">more_horiz</span></button></div></article>';
+  }).join('')+'</div>';
+}
 function recentTracks(){
   const list=(db.recent||[]).slice(0,10);if(!prefs.homeRecent||!list.length)return '';
-  const head='<h2>Recently played</h2>';
-  if(look().recentStyle!=='cards')return head+rows(list);
-  return head+'<div class="entity-grid">'+list.map(track=>{
-    const i=shown.push(track)-1;
-    return '<article class="entity-card-wrap"><button type="button" class="entity-card" data-do="play" data-i="'+i+'">'+(track.art?'<img src="'+esc(track.art)+'" alt="" loading="lazy">':'<span class="entity-placeholder material-symbols-rounded" aria-hidden="true">music_note</span>')+'<strong>'+esc(track.t)+'</strong><small>'+esc(track.a)+'</small></button><div><button type="button" class="entity-save" data-do="more" data-i="'+i+'" aria-label="More actions"><span class="material-symbols-rounded" aria-hidden="true">more_horiz</span></button></div></article>';
-  }).join('')+'</div>';
+  return '<h2>Recently played</h2>'+songList(list,look().recentStyle,'recent');
 }
 function recentAlbums(){
   if(!prefs.homeRecentAlbums)return '';
@@ -821,7 +851,7 @@ async function catalogMatch(kind,title,artist){
   return (prefs.explicit&&matches.find(item=>item.explicit_lyrics))||matches[0];
 }
 async function fillTopArt(me){
-  for(const card of document.querySelectorAll('.top-grid [data-do="topopen"]')){
+  for(const card of document.querySelectorAll('.top-grid :is([data-do="topopen"],[data-do="openmix"])')){
     const {kind,title,artist}=card.dataset;
     try{
       if(!card.querySelector('.entity-placeholder'))continue;
@@ -874,7 +904,7 @@ function historyRows(entries){
     return `<div class="row history-row"><img src="${esc(track.art)}" alt="" loading="lazy"><div class="grow"><div>${esc(track.t)}</div><small>${esc(track.a)}${track.ms?' · '+time(track.ms/1000):''} · ${playLabel(plays('tracks',track.a,track.t))}</small><small class="history-played">${esc(formatHistoryTime(track.playedAt))}</small></div><div class="row-actions"><button data-do="play" data-i="${i}" aria-label="Play ${esc(track.t)}" title="Play"><span class="material-symbols-rounded" aria-hidden="true">play_arrow</span></button><button data-do="enqueue" data-i="${i}" aria-label="Add to queue" title="Add to queue"><span class="material-symbols-rounded" aria-hidden="true">playlist_add</span></button><button data-do="more" data-i="${i}" aria-label="More actions" title="More actions"><span class="material-symbols-rounded" aria-hidden="true">more_horiz</span></button></div></div>`;
   }).join('')||'<p class="muted">Your listening history will appear here after tracks start playing.</p>';
 }
-const defaultPrefs=()=>({theme:'classic',variant:'dark',accent:'violet',density:'comfortable',motion:true,autoNext:true,repeatMode:'off',shuffle:false,showDuration:true,confirmClear:true,resultLimit:30,homeRecent:true,homeRecentAlbums:true,homeArtists:true,homeAlbums:true,homeFavs:true,homeLib:true,topRange:'all',preset:'torque',look:{},explicit:false});
+const defaultPrefs=()=>({theme:'classic',variant:'dark',accent:'violet',density:'comfortable',motion:true,autoNext:true,repeatMode:'off',shuffle:false,showDuration:true,confirmClear:true,resultLimit:30,homeRecent:true,homeRecentAlbums:true,homeArtists:true,homeAlbums:true,homeFavs:true,homeLib:true,topRange:'all',explicit:false,parts:null,own:{}});
 let prefs=defaultPrefs();
 const systemThemeQuery=window.matchMedia('(prefers-color-scheme: light)');
 const reducedMotionQuery=window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -900,43 +930,67 @@ function syncFrutigerMotion(){
   }
 }
 // ---- layout and style options. Each is a data-l-* attribute that the CSS reads.
+// The third entry is the part of the app a group belongs to; without one it is never set by a preset.
 const LOOK=[
   ['Colours and type',[['palette','Colour palette','theme:Use theme,spotify:Green on black,apple:Red,ytmusic:Red on black,tidal:Aqua on black,deezer:Purple,amazon:Teal on navy'],['font','Font','system:System,grotesk:Geometric,rounded:Rounded,serif:Serif,mono:Monospace'],['textSize','Text size','normal:Normal,small:Small,large:Large'],['corners','Corners','soft:Soft,square:Square,round:Very round']]],
-  ['Navigation and page',[['menu','Menu contents','torque:Torque,spotify:Spotify,apple:Apple Music,ytmusic:YouTube Music,tidal:Tidal,deezer:Deezer,amazon:Amazon Music'],['navPos','Desktop menu','side:Sidebar,top:Across the top'],['navLabels','Sidebar names','show:Icons and names,hide:Icons only'],['sideList','Sidebar list','none:None,playlists:Playlists,library:Library with artwork'],['topbar','Top bar','none:None,center:Search in the middle,left:Search on the left,wide:Wide search,end:Arrows and search'],['searchPos','Search box without a top bar','page:On the page,nav:In the menu'],['surface','Page style','flat:One surface,panels:Separate rounded panels'],['nowPanel','Now playing panel','hide:Hide,show:Show on wide screens'],['width','Page width','normal:Normal,narrow:Narrow,full:Full width']]],
-  ['Phone layout',[['tabLabels','Tab names','hide:Icons only,show:Icons and names'],['miniPlayer','Mini player','docked:Docked,floating:Floating card'],['nowView','Opened player','sheet:Small panel,full:Full screen']]],
-  ['Cards and headers',[['cardSize','Card size','medium:Medium,small:Small,large:Large'],['artistShape','Artist pictures','circle:Circles,square:Squares'],['shelves','Card rows','auto:Scroll on phones,scroll:Always scroll,grid:Always grid'],['headerAlign','Album and artist header','left:Side by side,center:Centred'],['albumLayout','Album page','banner:Banner above songs,split:Two columns'],['backdrop','Header backdrop','blur:Blurred artwork,tint:Accent tint,none:None']]],
-  ['Song lists',[['rowActions','Song buttons on desktop','all:All buttons,compact:Play and menu'],['trackArt','Artwork in lists','show:Show,hide:Hide'],['trackNumbers','Album track numbers','show:Show,hide:Hide'],['trackTable','Song columns on desktop','simple:Simple rows,table:Title album time'],['dividers','Row separation','none:None,lines:Lines,zebra:Stripes']]],
-  ['Player',[['playerPos','Desktop position','bottom:Bottom,top:Top'],['playerLayout','Desktop arrangement','classic:Song left controls middle,left:Controls left song middle'],['progress','Progress bar','under:With the controls,edge:Along the edge'],['player','Desktop style','docked:Docked bar,floating:Floating card'],['playerArt','Player artwork','show:Show,hide:Hide'],['playShape','Play button','circle:Circle,square:Rounded square,pill:Pill']]],
-  ['Home layout',[['homeTitle','Page title','hide:Hide,show:Show'],['homeChips','Filter buttons','hide:Hide,show:Show'],['homeTop','Top section','none:None,tiles:Shortcut tiles,picks:Quick picks,feature:Large featured albums'],['homeColumns','Sections on desktop','pair:Side by side,stack:One per row'],['recentStyle','Recently played','list:List,cards:Cards'],['recentAlbumsStyle','Recently played albums','list:List,cards:Cards'],['artistsStyle','Top artists','list:List,cards:Cards'],['albumsStyle','Top albums','list:List,cards:Cards']]]
+  ['Menus and pages',[['menu','Menu contents','torque:Torque,spotify:Spotify,apple:Apple Music,ytmusic:YouTube Music,tidal:Tidal,deezer:Deezer,amazon:Amazon Music'],['navPos','Desktop menu','side:Sidebar,top:Across the top'],['navLabels','Sidebar names','show:Icons and names,hide:Icons only'],['sideList','Sidebar list','none:None,playlists:Playlists,library:Library with artwork'],['topbar','Top bar','none:None,center:Search in the middle,left:Search on the left,wide:Wide search,end:Arrows and search'],['searchPos','Search box without a top bar','page:On the page,nav:In the menu'],['surface','Page style','flat:One surface,panels:Separate rounded panels'],['nowPanel','Now playing panel','hide:Hide,show:Show on wide screens'],['width','Page width','normal:Normal,narrow:Narrow,full:Full width'],['tabLabels','Phone tab names','hide:Icons only,show:Icons and names']],'nav'],
+  ['Player',[['playerPos','Desktop position','bottom:Bottom,top:Top'],['playerLayout','Desktop arrangement','classic:Controls in the middle,left:Controls on the left'],['progress','Progress bar','under:With the controls,edge:Along the edge'],['player','Desktop style','docked:Docked bar,floating:Floating card'],['playerArt','Artwork','show:Show,hide:Hide'],['playShape','Play button','circle:Circle,square:Rounded square,pill:Pill'],['miniPlayer','Phone mini player','docked:Docked,floating:Floating card'],['nowView','Phone player when opened','sheet:Small panel,full:Full screen']],'player'],
+  ['Home',[['homeTitle','Page title','hide:Hide,show:Show'],['homeChips','Filter buttons','hide:Hide,show:Show'],['homeTop','Top section','none:None,tiles:Shortcut tiles,picks:Quick picks,feature:Large featured albums'],['homeColumns','Sections on desktop','pair:Side by side,stack:One per row'],['recentStyle','Recently played','list:List,cards:Cards'],['recentAlbumsStyle','Recently played albums','list:List,cards:Cards'],['artistsStyle','Top artists','list:List,cards:Cards'],['albumsStyle','Top albums','list:List,cards:Cards'],['homeFavsStyle','Favorites','list:List,cards:Cards'],['homeLibStyle','Library songs','list:List,cards:Cards'],['shelves','Card rows','auto:Scroll on phones,scroll:Always scroll,grid:Always grid']],'home'],
+  ['Library',[['libAlbums','Albums','cards:Cards,list:List'],['libArtists','Artists','cards:Cards,list:List'],['libSongs','Songs','list:List,cards:Cards'],['favsStyle','Favorites','list:List,cards:Cards'],['listsStyle','Playlists','open:Songs shown,cards:Cards,list:List'],['libTabs','Section buttons','tabs:Tabs,chips:Rounded buttons']],'library'],
+  ['Pages',[['browseStyle','Albums and artists in search and Explore','cards:Cards,list:List'],['cardSize','Card size','medium:Medium,small:Small,large:Large'],['artistShape','Artist pictures','circle:Circles,square:Squares'],['headerAlign','Album and artist header','left:Side by side,center:Centred'],['albumLayout','Album page','banner:Banner above songs,split:Two columns'],['backdrop','Header backdrop','blur:Blurred artwork,tint:Accent tint,none:None'],['rowActions','Song buttons on desktop','all:All buttons,compact:Play and menu'],['trackArt','Artwork in song lists','show:Show,hide:Hide'],['trackNumbers','Album track numbers','show:Show,hide:Hide'],['trackTable','Song columns on desktop','simple:Simple rows,table:Title album time'],['dividers','Row separation','none:None,lines:Lines,zebra:Stripes']],'pages']
 ];
 const LOOK_DEFAULTS=Object.fromEntries(LOOK.flatMap(([,items])=>items.map(([key,,choices])=>[key,choices.split(':')[0]])));
-const look=()=>({...LOOK_DEFAULTS,...prefs.look});
+// Each part of the app follows its own preset. Anything the listener picks by hand (prefs.own)
+// always wins, whichever presets are chosen.
+const PARTS=[
+  ['nav','Menus and pages'],['player','Player'],['home','Home screen'],['library','Library, favorites and playlists'],['pages','Albums, artists and song lists']
+];
+const partOf=Object.fromEntries(LOOK.flatMap(([,items,part])=>part?items.map(([key])=>[key,part]):[]));
+let presetValues={},presetKey='';
+function fromPresets(){
+  const parts=prefs.parts||{},key=PARTS.map(([part])=>parts[part]).join();
+  if(key!==presetKey){
+    presetKey=key;presetValues={...LOOK_DEFAULTS};
+    for(const [part] of PARTS)for(const [name,value] of Object.entries(PRESETS[parts[part]]?.[1]||{}))if(partOf[name]===part)presetValues[name]=value;
+  }
+  return presetValues;
+}
+const look=()=>({...fromPresets(),...prefs.own});
 // Presets rearrange the app like each service. They never touch the theme, colours, font,
 // text size or corners: those stay as the listener chose them.
-const KEEP_LOOK=['palette','font','textSize','corners'];
-const CARD_HOME={recentStyle:'cards',recentAlbumsStyle:'cards',artistsStyle:'cards',albumsStyle:'cards',homeColumns:'stack',shelves:'scroll'};
+const CARD_HOME={recentStyle:'cards',recentAlbumsStyle:'cards',artistsStyle:'cards',albumsStyle:'cards',homeFavsStyle:'cards',homeLibStyle:'cards',homeColumns:'stack',shelves:'scroll',listsStyle:'cards'};
 const PHONE_FULL={tabLabels:'show',nowView:'full'};
 const PRESETS={
   torque:['Torque',{}],
-  spotify:['Spotify',{...CARD_HOME,...PHONE_FULL,menu:'spotify',topbar:'center',sideList:'library',surface:'panels',nowPanel:'show',width:'full',homeTop:'tiles',homeChips:'show',rowActions:'compact',trackTable:'table',miniPlayer:'floating'}],
+  spotify:['Spotify',{...CARD_HOME,...PHONE_FULL,menu:'spotify',topbar:'center',sideList:'library',surface:'panels',nowPanel:'show',width:'full',homeTop:'tiles',homeChips:'show',rowActions:'compact',trackTable:'table',miniPlayer:'floating',libAlbums:'list',libArtists:'list',listsStyle:'list',libTabs:'chips'}],
   apple:['Apple Music',{...CARD_HOME,...PHONE_FULL,menu:'apple',searchPos:'nav',sideList:'playlists',playerPos:'top',playerLayout:'left',width:'full',homeTitle:'show',homeTop:'feature',backdrop:'none',rowActions:'compact',trackTable:'table',dividers:'lines',playShape:'pill',miniPlayer:'floating'}],
-  ytmusic:['YouTube Music',{...CARD_HOME,...PHONE_FULL,menu:'ytmusic',topbar:'left',sideList:'playlists',playerLayout:'left',progress:'edge',homeChips:'show',homeTop:'picks',albumLayout:'split',headerAlign:'center',rowActions:'compact'}],
+  ytmusic:['YouTube Music',{...CARD_HOME,...PHONE_FULL,menu:'ytmusic',topbar:'left',sideList:'playlists',playerLayout:'left',progress:'edge',homeChips:'show',homeTop:'picks',albumLayout:'split',headerAlign:'center',rowActions:'compact',libTabs:'chips'}],
   tidal:['Tidal',{...CARD_HOME,...PHONE_FULL,menu:'tidal',topbar:'end',sideList:'playlists',width:'full',trackTable:'table',playShape:'pill',rowActions:'compact',cardSize:'large'}],
   deezer:['Deezer',{...CARD_HOME,...PHONE_FULL,menu:'deezer',topbar:'wide',sideList:'playlists',playerLayout:'left',homeTop:'picks',trackTable:'table',dividers:'lines',miniPlayer:'floating'}],
   amazon:['Amazon Music',{...CARD_HOME,...PHONE_FULL,menu:'amazon',navPos:'top',searchPos:'nav',progress:'edge',width:'full',homeTop:'feature',cardSize:'large',rowActions:'compact',trackTable:'table',playShape:'circle'}]
 };
-const presetLook=name=>({...Object.fromEntries(KEEP_LOOK.filter(key=>prefs.look?.[key]).map(key=>[key,prefs.look[key]])),...PRESETS[name][1]});
+// Bring settings saved by earlier versions into the form above.
+function upgradeLook(){
+  if(prefs.parts)return;
+  const old=prefs.look||{},preset=PRESETS[prefs.preset]?prefs.preset:'torque',base=PRESETS[old.menu]?old.menu:preset;
+  prefs.parts=Object.fromEntries(PARTS.map(([part])=>[part,base]));
+  prefs.own={};
+  // 2.0 presets also set the colours; those were the preset's choice, not the listener's.
+  const byPreset=!old.menu&&preset!=='torque';
+  if(!byPreset)for(const [key,value] of Object.entries(old))if(key in LOOK_DEFAULTS&&value!==fromPresets()[key])prefs.own[key]=value;
+  delete prefs.look;delete prefs.preset;
+}
 // ---- menus: [view, icon, label, library tab]. "narrow" items only show below desktop width.
 const HOME=['home','home','Home'],SEARCH=['search','search','Search'],SET=['settings','settings','Settings'],HIST=['history','history','Listening history'],FAVS=['favs','favorite','Favorites'],LISTS=['lists','playlist_play','Playlists'],
-  ALBUMS=['library','album','Albums','albums'],SONGS=['library','music_note','Songs','songs'],ARTISTS=['library','artist','Artists','artists'],LIB=['library','library_music','Library'],EXPLORE=['explore','explore','Explore'];
+  ALBUMS=['library','album','Albums','albums'],SONGS=['library','music_note','Songs','songs'],ARTISTS=['library','artist','Artists','artists'],LIB=['library','library_music','Library'],EXPLORE=['explore','explore','Explore'],MIX=['mixes','auto_awesome','Mixes'];
 const MENUS={
-  torque:{groups:[['',[['home','search','Search'],LIB,FAVS,HIST,LISTS,SET,['logs','receipt_long','Logs']]]],tabs:[['home','search','Search'],LIB,FAVS,HIST,LISTS],extra:[SET,['logs','receipt_long','Logs']]},
-  spotify:{groups:[['',[['library','library_music','Your Library']]]],tabs:[HOME,SEARCH,['library','library_music','Your Library'],LISTS],extra:[FAVS,HIST,SET]},
-  apple:{groups:[['',[HOME,['explore','grid_view','New']]],['Library',[['history','schedule','Recently played'],ARTISTS,ALBUMS,SONGS,FAVS]]],tabs:[HOME,['explore','grid_view','New'],LIB,SEARCH],extra:[FAVS,HIST,SET]},
-  ytmusic:{groups:[['',[HOME,EXPLORE,LIB]]],tabs:[HOME,EXPLORE,LIB],extra:[SEARCH,HIST,SET],create:true},
-  tidal:{groups:[['',[HOME,EXPLORE]],['My collection',[LISTS,ALBUMS,['library','music_note','Tracks','songs'],ARTISTS,HIST]]],tabs:[HOME,EXPLORE,SEARCH,['library','favorite','Collection']],extra:[FAVS,HIST,SET]},
-  deezer:{groups:[['',[HOME,EXPLORE]],['Favorites',[['favs','favorite','Favorite tracks'],LISTS,ALBUMS,ARTISTS,HIST]]],tabs:[HOME,EXPLORE,['library','favorite','Favorites'],SEARCH],extra:[HIST,SET]},
-  amazon:{groups:[['',[HOME,EXPLORE,LIB,FAVS,LISTS,HIST]]],tabs:[HOME,['search','search','Find'],LIB],extra:[FAVS,HIST,SET]}
+  torque:{groups:[['',[['home','search','Search'],LIB,FAVS,HIST,LISTS,MIX,SET,['logs','receipt_long','Logs']]]],tabs:[['home','search','Search'],LIB,FAVS,HIST,LISTS],extra:[MIX,SET,['logs','receipt_long','Logs']]},
+  spotify:{groups:[['',[MIX,['library','library_music','Your Library']]]],tabs:[HOME,SEARCH,['library','library_music','Your Library'],LISTS],extra:[MIX,FAVS,HIST,SET]},
+  apple:{groups:[['',[HOME,['explore','grid_view','New'],MIX]],['Library',[['history','schedule','Recently played'],ARTISTS,ALBUMS,SONGS,FAVS]]],tabs:[HOME,['explore','grid_view','New'],LIB,SEARCH],extra:[MIX,FAVS,HIST,SET]},
+  ytmusic:{groups:[['',[HOME,EXPLORE,LIB,MIX]]],tabs:[HOME,EXPLORE,LIB],extra:[SEARCH,MIX,HIST,SET],create:true},
+  tidal:{groups:[['',[HOME,EXPLORE,MIX]],['My collection',[LISTS,ALBUMS,['library','music_note','Tracks','songs'],ARTISTS,HIST]]],tabs:[HOME,EXPLORE,SEARCH,['library','favorite','Collection']],extra:[MIX,FAVS,HIST,SET]},
+  deezer:{groups:[['',[HOME,EXPLORE,MIX]],['Favorites',[['favs','favorite','Favorite tracks'],LISTS,ALBUMS,ARTISTS,HIST]]],tabs:[HOME,EXPLORE,['library','favorite','Favorites'],SEARCH],extra:[MIX,HIST,SET]},
+  amazon:{groups:[['',[HOME,EXPLORE,MIX,LIB,FAVS,LISTS,HIST]]],tabs:[HOME,['search','search','Find'],LIB],extra:[MIX,FAVS,HIST,SET]}
 };
 const menu=()=>MENUS[look().menu]||MENUS.torque;
 const menuButton=([v,icon,label,tab])=>'<button type="button" class="nav-icon" data-v="'+v+'"'+(tab?' data-lib="'+tab+'"':'')+' aria-label="'+label+'" title="'+label+'"><span class="material-symbols-rounded" aria-hidden="true">'+icon+'</span></button>';
@@ -1021,30 +1075,41 @@ document.head.insertAdjacentHTML('beforeend','<style>'+Object.entries(PALETTES).
 }).join('')).join('')+'</style>');
 function applyLook(){
   const root=document.documentElement;
-  // Presets chosen before 2.1 also changed the colours: swap them for the new layout.
-  if(prefs.preset!=='torque'&&PRESETS[prefs.preset]&&!prefs.look?.menu){prefs.look={};prefs.look=presetLook(prefs.preset)}
+  upgradeLook();
   for(const [key,value] of Object.entries(look()))root.setAttribute('data-l-'+key.toLowerCase(),value);
   if(prefs.accentColor)root.style.setProperty('--hi',prefs.accentColor,'important');else root.style.removeProperty('--hi');
   setExpanded(false);renderMenu();panelKey='';updateNowPanel();
 }
-function applyPreset(name){
-  prefs.look=presetLook(name);prefs.preset=name;
+function applyPreset(name,part=''){
+  upgradeLook();
+  prefs.parts=part?{...prefs.parts,[part]:name}:Object.fromEntries(PARTS.map(([key])=>[key,name]));
   applyPrefs();save();
 }
-function lookSettings(){
-  const value=look();
-  return '<section class="settings-section"><h2>Layout presets</h2><p class="muted">Rearranges the menus, player, home page and song lists like another service. Your theme and colours stay as they are.</p><div class="preset-grid">'+Object.entries(PRESETS).map(([key,[label]])=>'<button type="button" data-preset="'+key+'" aria-pressed="'+(prefs.preset===key)+'">'+label+'</button>').join('')+'</div></section>'+
-    LOOK.map(([title,items])=>'<section class="settings-section"><h2>'+title+'</h2>'+items.map(([key,label,choices])=>'<label class="setting"><span class="setting-copy"><strong>'+label+'</strong></span><select data-look="'+key+'">'+choices.split(',').map(c=>{const [v,name]=c.split(':');return '<option value="'+v+'"'+(value[key]===v?' selected':'')+'>'+name+'</option>'}).join('')+'</select></label>').join('')+
-      (title==='Colours and type'?'<div class="setting"><span class="setting-copy"><strong>Custom accent colour</strong></span><span><input type="color" id="accentColor" aria-label="Custom accent colour" value="'+(prefs.accentColor||'#a78bfa')+'"> <button type="button" id="accentReset">Reset</button></span></div>':'')+'</section>').join('');
+function lookSelect([key,label,choices]){
+  const options=choices.split(',').map(c=>c.split(':')),base=fromPresets()[key],mine=prefs.own[key];
+  return '<label class="setting"><span class="setting-copy"><strong>'+label+'</strong></span><select data-look="'+key+'">'+
+    (partOf[key]?'<option value="">Follow preset: '+options.find(([v])=>v===base)[1]+'</option>':'')+
+    options.map(([v,name])=>'<option value="'+v+'"'+((mine??(partOf[key]?'':base))===v?' selected':'')+'>'+name+'</option>').join('')+'</select></label>';
 }
+let openParts=new Set();
+function lookSettings(){
+  const all=PARTS.every(([part])=>prefs.parts[part]===prefs.parts.nav)&&prefs.parts.nav,changes=Object.keys(prefs.own).filter(key=>partOf[key]).length;
+  const buttons=(chosen,part)=>'<div class="preset-grid">'+Object.entries(PRESETS).map(([key,[label]])=>'<button type="button" data-preset="'+key+'" data-part="'+part+'" aria-pressed="'+(chosen===key)+'">'+label+'</button>').join('')+'</div>';
+  return '<section class="settings-section"><h2>Layout presets</h2><p class="muted">Make the whole app work like another service, or mix them below. Your theme, colours and anything you set yourself stay as they are.</p>'+buttons(all,'')+
+      (changes?'<div class="setting"><span class="setting-copy"><strong>Your own layout choices</strong><small>'+changes+' set by you, used with every preset.</small></span><button type="button" id="clearOwn">Clear them</button></div>':'')+'</section>'+
+    PARTS.map(([part,title])=>'<section class="settings-section"><h2>'+title+'</h2>'+buttons(prefs.parts[part],part)+'<details class="fine-tune" data-part="'+part+'"'+(openParts.has(part)?' open':'')+'><summary>Fine-tune</summary>'+LOOK.find(group=>group[2]===part)[1].map(lookSelect).join('')+'</details></section>').join('')+
+    '<section class="settings-section"><h2>Colours and type</h2>'+LOOK[0][1].map(lookSelect).join('')+'<div class="setting"><span class="setting-copy"><strong>Custom accent colour</strong></span><span><input type="color" id="accentColor" aria-label="Custom accent colour" value="'+(prefs.accentColor||'#a78bfa')+'"> <button type="button" id="accentReset">Reset</button></span></div></section>';
+}
+document.addEventListener('toggle',e=>{const part=e.target.dataset?.part;if(part&&e.target.matches('.fine-tune'))openParts[e.target.open?'add':'delete'](part)},true);
 document.addEventListener('change',e=>{
   const key=e.target.dataset?.look;
-  if(key){prefs.look={...prefs.look,[key]:e.target.value};prefs.preset='custom';applyLook();save();document.querySelectorAll('[data-preset]').forEach(b=>b.setAttribute('aria-pressed','false'))}
+  if(key){const own={...prefs.own};if(e.target.value)own[key]=e.target.value;else delete own[key];prefs.own=own;applyLook();save()}
   if(e.target.id==='accentColor'){prefs.accentColor=e.target.value;applyLook();save()}
 });
 document.addEventListener('click',async e=>{
-  const preset=e.target.closest('[data-preset]')?.dataset.preset;
-  if(preset){applyPreset(preset);const y=pageY();await go('settings');setPageY(y)}
+  const chosen=e.target.closest('[data-preset]')?.dataset,clear=e.target.closest('#clearOwn');
+  if(clear){prefs.own=Object.fromEntries(Object.entries(prefs.own).filter(([key])=>!partOf[key]));applyLook();save()}
+  if(chosen||clear){if(chosen)applyPreset(chosen.preset,chosen.part);const y=pageY();await go('settings');setPageY(y)}
   if(e.target.closest('#accentReset')){prefs.accentColor='';applyLook();save()}
 });
 function applyPrefs(){
@@ -1188,7 +1253,7 @@ function rampFade(){
 };
 onAudio('ended',()=>{addLog('info','Track finished.',logTrackDetails({currentTime:Math.round(audio.currentTime||0),duration:Number.isFinite(audio.duration)?Math.round(audio.duration):null}));handlePlaybackEnded()});
 onAudio('play',()=>{setPlayerIcon('#pp','pause','Pause');addLog('info','Playback requested.',logTrackDetails({currentTime:Math.round(audio.currentTime||0)}))});
-onAudio('playing',()=>{misses=0;autoDjTriggeredFor='';if(activeTrack)$('#now').textContent=activeTrack.t;setPlayerIcon('#pp','pause','Pause');syncPlayerControls();if(playbackSessionSequence&&historyRecordedSession!==playbackSessionSequence){historyRecordedSession=playbackSessionSequence;rememberRecentTrack(activeTrack);}addLog('info','Playback started.',logTrackDetails({currentTime:Math.round(audio.currentTime||0),duration:Number.isFinite(audio.duration)?Math.round(audio.duration):null,readyState:audio.readyState,networkState:audio.networkState}))});
+onAudio('playing',()=>{misses=0;djTopUp();autoDjTriggeredFor='';if(activeTrack)$('#now').textContent=activeTrack.t;setPlayerIcon('#pp','pause','Pause');syncPlayerControls();if(playbackSessionSequence&&historyRecordedSession!==playbackSessionSequence){historyRecordedSession=playbackSessionSequence;rememberRecentTrack(activeTrack);}addLog('info','Playback started.',logTrackDetails({currentTime:Math.round(audio.currentTime||0),duration:Number.isFinite(audio.duration)?Math.round(audio.duration):null,readyState:audio.readyState,networkState:audio.networkState}))});
 onAudio('pause',()=>{setPlayerIcon('#pp','play_arrow','Play');if(activeTrack&&audio.currentSrc)addLog('info','Playback paused.',logTrackDetails({currentTime:Math.round(audio.currentTime||0),duration:Number.isFinite(audio.duration)?Math.round(audio.duration):null}))});
 onAudio('loadedmetadata',()=>addLog('info','Audio metadata loaded.',logTrackDetails({duration:Number.isFinite(audio.duration)?Math.round(audio.duration):null,readyState:audio.readyState,networkState:audio.networkState})));
 onAudio('waiting',()=>addLog('warn','Audio is buffering.',logTrackDetails({currentTime:Math.round(audio.currentTime||0),readyState:audio.readyState})));
@@ -1229,7 +1294,8 @@ function entityKindForGroup(group,item){
 const entityRows=(items,group='default')=>{
   entityShown[group]=items||[];
   if(!entityShown[group].length)return '<p class="muted">Nothing saved here yet.</p>';
-  return '<div class="entity-grid">'+entityShown[group].map((item,i)=>{
+  const l=look(),style=group==='libraryAlbums'?l.libAlbums:group==='libraryArtists'?l.libArtists:l.browseStyle;
+  return '<div class="'+(style==='list'?'entity-list':'entity-grid')+'">'+entityShown[group].map((item,i)=>{
     const kind=entityKindForGroup(group,item);
     const icon=kind==='artist'?'person':'album';
     const media=item.art?'<img src="'+esc(item.art)+'" alt="" loading="lazy" onerror="this.hidden=true;this.nextElementSibling.hidden=false"><span hidden class="entity-placeholder material-symbols-rounded" aria-hidden="true">'+icon+'</span>':'<span class="entity-placeholder material-symbols-rounded" aria-hidden="true">'+icon+'</span>';
@@ -1325,8 +1391,8 @@ const views={
       h+=topSections();
       const me=seq;afterRender=()=>{fillTopArt(me)};
       if(!recent.length&&!counts.artists.size)h+='<section class="home-empty"><span class="material-symbols-rounded" aria-hidden="true">history</span><h2>Your listening starts here</h2><p class="muted">Search for a song, album, or artist. Your recent plays will show up here.</p></section>';
-      if(prefs.homeFavs&&homeShows('songs')&&db.favs.length)h+='<h2>Your favorites</h2>'+rows(db.favs.slice(0,8));
-      if(prefs.homeLib&&homeShows('songs')&&db.lib.length)h+='<h2>In your library</h2>'+rows(db.lib.slice(0,8));
+      if(prefs.homeFavs&&homeShows('songs')&&db.favs.length)h+='<h2>Your favorites</h2>'+songList(db.favs.slice(0,8),look().homeFavsStyle,'homeFavs');
+      if(prefs.homeLib&&homeShows('songs')&&db.lib.length)h+='<h2>In your library</h2>'+songList(db.lib.slice(0,8),look().homeLibStyle,'homeLib');
     }
     return h;
   },
@@ -1353,6 +1419,8 @@ const views={
     const h=albumSide(heroHeader('album',data.art,'Album',data.title,artist+'<span>'+esc(facts)+'</span>')+heroActions(records.length,saveButton('album',data,'Album')))+trackSection('',records,'albumlist');
     return h;
   },
+  mixes:mixesPage,
+  mix:mixPage,
   playlist:async()=>{
     if(!Object.hasOwn(db.lists,arg))return views.lists();
     const list=db.lists[arg],j=Object.keys(db.lists).indexOf(arg),total=list.reduce((sum,t)=>sum+(t.ms||0),0);
@@ -1384,14 +1452,25 @@ const views={
     let h='<div class="history-heading"><div><p class="eyebrow">YOUR COLLECTION</p><h1>Library</h1></div></div>';
     h+='<div class="lib-tabs" role="tablist" aria-label="Library sections">'+['albums','songs','artists'].map(tab=>'<button type="button" role="tab" data-do="libtab" data-tab="'+tab+'" aria-selected="'+(tab===libTab)+'">'+tab[0].toUpperCase()+tab.slice(1)+'</button>').join('')+(look().menu==='torque'?'':'<button type="button" role="tab" data-v="lists">Playlists</button><button type="button" role="tab" data-v="favs">Favorites</button>')+'</div>';
     // An empty tab stays blank: no placeholder message.
-    if(libTab==='songs'){if(db.lib.length)h+=rows([...db.lib].sort((a,b)=>String(a.t||'').localeCompare(String(b.t||''))))}
+    if(libTab==='songs'){if(db.lib.length)h+=songList([...db.lib].sort((a,b)=>String(a.t||'').localeCompare(String(b.t||''))),look().libSongs,'libSongs')}
     else if(libTab==='artists'){if(db.artists.length)h+=entityRows(db.artists,'libraryArtists')}
     else if(db.albums.length)h+=entityRows(db.albums,'libraryAlbums');
     return h;
   },
-  favs:async()=>`<h1>Favorites</h1>${rows(db.favs)}`,
+  favs:async()=>'<h1>Favorites</h1>'+(db.favs.length?songList(db.favs,look().favsStyle,'favs'):rows([])),
   queue:async()=>`<h1>Queue</h1><p class="muted">${queue.length?('Current position '+(qi+1)+' of '+queue.length):'Your queue is empty.'}</p>${rows(queue.slice(Math.max(0,qi)),'','currentQueue')}${queue.length?'<button data-do="clearqueue" class="player-tool" type="button"><span class="material-symbols-rounded" aria-hidden="true">clear_all</span> Clear queue</button>':''}`,
-  lists:async()=>`<h1>Playlists</h1><button data-do="newlist" class="go"><span class="material-symbols-rounded" aria-hidden="true">playlist_add</span> New playlist</button>`+(Object.keys(db.lists).length?'':'<p class="muted">No playlists yet. Make one here, or use a song’s “More actions” button.</p>')+Object.keys(db.lists).map((k,j)=>`<h2><button class="list-link" type="button" data-v="playlist" data-x="${esc(k)}">${esc(k)}</button> <button data-do="playlist" data-i="${j}" aria-label="Play playlist" title="Play playlist"><span class="material-symbols-rounded" aria-hidden="true">play_arrow</span></button> <button data-do="dellist" data-i="${j}" aria-label="Delete playlist" title="Delete playlist"><span class="material-symbols-rounded" aria-hidden="true">delete</span></button></h2>${rows(db.lists[k],`<button class="player-tool" data-do="drop" data-i="#" data-l="${j}" aria-label="Remove from playlist" title="Remove from playlist"><span class="material-symbols-rounded" aria-hidden="true">remove_circle</span></button>`,`playlist-${j}`)}`).join(''),
+  lists:async()=>{
+    const style=look().listsStyle,names=Object.keys(db.lists);
+    if(style==='open'||!names.length)return views.openLists();
+    const add='<button data-do="newlist" class="go"><span class="material-symbols-rounded" aria-hidden="true">playlist_add</span> New playlist</button> <button data-v="mixes" type="button"><span class="material-symbols-rounded" aria-hidden="true">auto_awesome</span> Make a mix</button>';
+    return '<h1>Playlists</h1><p class="list-tools">'+add+'</p>'+(style==='list'?'<div class="mini-list">':'<div class="entity-grid">')+names.map(name=>{
+      const list=db.lists[name],art=list.find(t=>t.art)?.art,open='data-v="playlist" data-x="'+esc(name)+'"';
+      const media=art?'<img src="'+esc(art)+'" alt="" loading="lazy">':'<span class="entity-placeholder material-symbols-rounded" aria-hidden="true">queue_music</span>';
+      return style==='list'?'<article class="mini-wrap"><button type="button" class="mini-row" '+open+'>'+media+'<span class="mini-text"><strong>'+esc(name)+'</strong><small>'+songCount(list.length)+'</small></span></button></article>'
+        :'<article class="entity-card-wrap"><button type="button" class="entity-card" '+open+'>'+media+'<strong>'+esc(name)+'</strong><small>'+songCount(list.length)+'</small></button></article>';
+    }).join('')+'</div>';
+  },
+  openLists:async()=>`<h1>Playlists</h1><button data-do="newlist" class="go"><span class="material-symbols-rounded" aria-hidden="true">playlist_add</span> New playlist</button>`+(Object.keys(db.lists).length?'':'<p class="muted">No playlists yet. Make one here, or use a song’s “More actions” button.</p>')+Object.keys(db.lists).map((k,j)=>`<h2><button class="list-link" type="button" data-v="playlist" data-x="${esc(k)}">${esc(k)}</button> <button data-do="playlist" data-i="${j}" aria-label="Play playlist" title="Play playlist"><span class="material-symbols-rounded" aria-hidden="true">play_arrow</span></button> <button data-do="dellist" data-i="${j}" aria-label="Delete playlist" title="Delete playlist"><span class="material-symbols-rounded" aria-hidden="true">delete</span></button></h2>${rows(db.lists[k],`<button class="player-tool" data-do="drop" data-i="#" data-l="${j}" aria-label="Remove from playlist" title="Remove from playlist"><span class="material-symbols-rounded" aria-hidden="true">remove_circle</span></button>`,`playlist-${j}`)}`).join(''),
   logs:async()=>{
     const entries=[...clientLogs].sort((a,b)=>String(b.time).localeCompare(String(a.time)));
     const counts={all:entries.length,errors:entries.filter(x=>x.level==='error').length,playback:entries.filter(x=>logCategory(x)==='playback').length,network:entries.filter(x=>logCategory(x)==='network').length};
@@ -1416,7 +1495,7 @@ async function go(v='home',x){
   if(!fromHistory&&(history.state?.v!==v||history.state?.x!==x))history[history.state?'pushState':'replaceState']({v,x},'');
   fromHistory=false;
   if(look().nowView==='full')setExpanded(false);
-  view=v;arg=x;markMenu();if(v==='home'||v==='search')$('#topQ').value=x||'';
+  view=v;arg=x;$('#main').dataset.view=v;markMenu();if(v==='home'||v==='search')$('#topQ').value=x||'';
   const me=++seq;$('#main').innerHTML='<div class="loading-view" role="status" aria-live="polite" aria-label="Loading Torque"><div class="loading-mark" aria-hidden="true"></div><div class="loading-label">Loading…</div><div class="loading-bars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div></div>';try{shown=[];afterRender=null;if(v==='home'&&x)$('#main').innerHTML='<form id="searchForm" role="search">'+searchBox(x)+'</form><p class="muted" role="status">Searching…</p>';const h=await views[v]();if(me===seq){$('#main').innerHTML=h;if(v==='settings'){const values={prefTheme:prefs.theme,prefVariant:prefs.variant,prefAccent:prefs.accent,prefDensity:prefs.density,prefMotion:prefs.motion,prefAutoNext:prefs.autoNext,prefRepeatMode:prefs.repeatMode,prefShuffle:prefs.shuffle,prefDuration:prefs.showDuration,prefLimit:String(prefs.resultLimit),prefConfirm:prefs.confirmClear};for(const [id,value] of Object.entries(values)){const el=$('#'+id);if(el){if(el.type==='checkbox')el.checked=!!value;else el.value=String(value)}}}
   renderSideList();markMenu();addShelfArrows();
   const after=afterRender;afterRender=null;
@@ -1456,7 +1535,7 @@ function deezer(path,ttl=6*3600000){
 // "dz" marks Deezer ids, so they can never be mistaken for ids saved from the old Deezer catalog.
 const dzAlbum=(a,artist='')=>({id:'dz'+a.id,kind:'album',title:a.title||'Untitled album',artist:a.artist?.name||artist,year:String(a.release_date||'').slice(0,4),type:a.record_type||'album',artistId:a.artist?.id?'dz'+a.artist.id:'',explicit:!!a.explicit_lyrics,art:a.cover_big||a.cover_medium||''});
 const dzArtist=a=>({id:'dz'+a.id,kind:'artist',title:a.name||'Unknown artist',artist:'Artist',type:'',art:a.picture_big||a.picture_medium||''});
-const dzTrack=(t,album)=>({explicit:!!t.explicit_lyrics,id:String(t.id),title:t.title,artist:t.artist?.name||'Unknown artist',ms:(Number(t.duration)||0)*1000,art:t.album?.cover_big||album?.cover_big||'',album:t.album?.title||album?.title||''});
+const dzTrack=(t,album)=>({artistId:t.artist?.id||0,explicit:!!t.explicit_lyrics,id:String(t.id),title:t.title,artist:t.artist?.name||'Unknown artist',ms:(Number(t.duration)||0)*1000,art:t.album?.cover_big||album?.cover_big||'',album:t.album?.title||album?.title||''});
 // Keep one copy of releases listed twice (clean and explicit), choosing the explicit one.
 function preferVersions(list){
   const kind=list[0]?.kind;
@@ -1677,7 +1756,6 @@ function forgetMatch(videoId){
   musicVideoMatchCache.clear();
   historyTx('readwrite',store=>{const read=store.getAll();read.onsuccess=()=>read.result.forEach(entry=>{if(entry.track.id===videoId)store.delete(entry.k)})},'matches').catch(()=>{});
 }
-async function searchYouTube(query){const params=new URLSearchParams({q:query,type:'video',region:'US'});const {data}=await invidiousBrowserJson('/api/v1/search?'+params);return (Array.isArray(data)?data:[]).map(invidiousSearchItem).filter(Boolean).map(item=>({id:item.id,t:item.title,a:item.artist,art:item.art,ms:item.ms,provider:'Invidious'}));}
 async function resolveInvidiousAudio(videoId){
   const {data,instance}=await invidiousBrowserJson('/api/v1/videos/'+encodeURIComponent(videoId)+'?local=true',true);
   const formats=Array.isArray(data.adaptiveFormats)?data.adaptiveFormats:[];
@@ -1844,11 +1922,150 @@ function togglePlay(){
   if(audio.paused)audio.play().catch(e=>{if(e?.name==='AbortError')return;addLog('error','Play button request rejected.',logTrackDetails({name:e?.name||'Error',error:e?.message||String(e)}));$('#now').textContent=e.message});else audio.pause();
 }
 function play(list,i){list.forEach(t=>shufflePlayed.delete(t));queue=[...list];qi=i;save();syncPlayerControls();start(queue[i]);}
-async function relatedTracks(t){
-  const term=[t.a,t.t,'similar music'].filter(Boolean).join(' ');
-  const results=await searchYouTube(term);
-  const have=new Set(queue.map(x=>x.id));
-  return results.filter(x=>!have.has(x.id)).slice(0,8);
+// ---- Auto DJ: keeps a few similar songs lined up, from Deezer's artist mixes.
+const shuffled=list=>{const a=[...list];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const trackKey=t=>statKey(t.a,normalizeMatchText(t.t));
+const settledList=async calls=>(await Promise.allSettled(calls)).flatMap(r=>r.status==='fulfilled'?r.value?.data||[]:[]);
+const deezerTracks=list=>list.filter(t=>t?.title&&t.readable!==false).map(t=>trackOf(dzTrack(t)));
+// Songs by an artist and by artists like them.
+async function artistMix(name,id){
+  const artist=id?{id}:await catalogMatch('artist',name,name);if(!artist)return [];
+  const [radio,related]=await Promise.allSettled([deezer('artist/'+artist.id+'/radio?limit=40',600000),deezer('artist/'+artist.id+'/related?limit=20')]);
+  const songs=radio.value?.data||[],similar=shuffled(related.value?.data||[]).slice(0,songs.length>=20?3:8);
+  const tops=await settledList(similar.map(a=>deezer('artist/'+a.id+'/top?limit=10')));
+  return deezerTracks([...songs,...tops]);
+}
+// No repeats, a limit per artist, and never the same artist twice in a row if it can be helped.
+function arrange(list,count,perArtist=3){
+  const seen=new Set(),artists=new Map(),pool=[],spare=[];
+  for(const t of shuffled(list)){
+    const key=trackKey(t),by=statKey(t.a);
+    if(seen.has(key))continue;
+    seen.add(key);
+    if((artists.get(by)||0)>=perArtist){spare.push(t);continue}
+    artists.set(by,(artists.get(by)||0)+1);pool.push(t);
+  }
+  // Too few artists to fill it: ease the limit rather than come up short.
+  pool.push(...spare.slice(0,Math.max(0,count-pool.length)));
+  const out=[];
+  while(pool.length&&out.length<count){
+    const at=pool.findIndex(t=>statKey(t.a)!==statKey(out.at(-1)?.a));
+    out.push(pool.splice(Math.max(0,at),1)[0]);
+  }
+  return out;
+}
+const savedSongs=()=>[...db.favs,...db.lib,...Object.values(db.lists).flat(),...byPlays(counts.tracks).slice(0,200).map(({t,a,id,art,ms,album})=>({t,a,id,art,ms,album}))];
+async function djPick(count){
+  const queued=new Set(queue.map(trackKey)),recent=new Set(db.history.slice(0,60).map(trackKey)),picks=[];
+  const base=activeTrack||queue[qi],seeds=new Map();
+  for(const t of [base,...shuffled(queue.slice(Math.max(0,qi-4),qi))])if(t){const name=scrobbleNames(t)?.artist||t.a;if(name&&!seeds.has(name))seeds.set(name,t.artistId)}
+  const take=(songs,avoidRecent=true)=>{
+    const wanted=songs.filter(t=>!queued.has(trackKey(t))&&!(avoidRecent&&recent.has(trackKey(t))));
+    for(const t of arrange(wanted,count-picks.length,2)){queued.add(trackKey(t));picks.push(t)}
+  };
+  const mixes=async list=>(await Promise.allSettled(list.map(([name,id])=>artistMix(name,id)))).flatMap(r=>r.value||[]);
+  const similar=await mixes([...seeds].slice(0,3));
+  take(similar);
+  // Not enough: artists the listener plays most, then their own songs, then recent ones again.
+  if(picks.length<3)take(await mixes(shuffled(byPlays(counts.artists).slice(0,10)).slice(0,2).map(item=>[item.a])));
+  if(picks.length<3)take(savedSongs());
+  if(picks.length<3)take([...similar,...savedSongs()],false);
+  return picks;
+}
+let djWork=null;
+const songsLeft=()=>prefs.shuffle?queue.filter(t=>t!==queue[qi]&&!shufflePlayed.has(t)).length:queue.length-1-qi;
+function djTopUp(){
+  if(!dj||!queue.length||songsLeft()>=3)return Promise.resolve();
+  return djWork||=(async()=>{
+    const original=queue;
+    try{
+      const picks=await djPick(8);
+      if(!dj||queue!==original)return; // turned off, or something else was played meanwhile
+      if(!picks.length){notify('Auto DJ could not find similar songs right now.');return}
+      queue.push(...picks);save();syncPlayerControls();
+      addLog('info','Auto DJ added songs.',{count:picks.length,after:activeTrack?.t});
+      if(view==='queue'){const y=pageY();await go('queue');setPageY(y)}
+    }catch(error){addLog('warn','Auto DJ lookup failed.',{error:error?.message||String(error)})}
+    finally{djWork=null}
+  })();
+}
+async function toggleDj(on=!dj){
+  dj=on;setDjLabel();save();
+  if(!dj){notify('Auto DJ is off.');return}
+  if(activeTrack&&queue.length){notify('Auto DJ is on. Similar songs will keep playing.');await djTopUp();return}
+  notify('Auto DJ is starting…');
+  try{const mix=await buildMix('for:my');if(dj&&!activeTrack&&mix.tracks.length)play(mix.tracks,0);else if(!mix.tracks.length)notify('Play a song first, so Auto DJ knows where to start.')}
+  catch(error){addLog('warn','Auto DJ could not start.',{error:error?.message});notify('Auto DJ could not reach the music catalog.')}
+}
+let toastTimer=null;
+function notify(text){const box=$('#toast');box.textContent=text;box.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>box.classList.remove('show'),3500)}
+// ---- Mixes: playlists made on the spot. A mix is named by a short code such as "genre:132:Pop".
+const mixCache=new Map();
+const daysAgo=days=>new Date(Date.now()-days*86400000).toISOString();
+function playedSince(days){const target=emptyCounts(),since=daysAgo(days);for(const p of db.history)if(p.playedAt>=since)countPlay(target,p);return target}
+const asTracks=items=>items.map(({t,a,id,art,ms,album})=>({t,a,id,art,ms,album}));
+async function genreSongs(id){
+  const [artists,stations]=await Promise.allSettled([deezer('genre/'+id+'/artists'),deezer('genre/'+id+'/radios')]);
+  return deezerTracks(await settledList([
+    ...shuffled(stations.value?.data||[]).slice(0,3).map(r=>deezer('radio/'+r.id+'/tracks?limit=40',600000)),
+    ...shuffled(artists.value?.data||[]).slice(0,14).map(a=>deezer('artist/'+a.id+'/top?limit=10'))]));
+}
+async function buildMix(code){
+  const [kind,id,...rest]=code.split(':'),name=rest.join(':');
+  const favorites=()=>{const lately=byPlays(playedSince(90).artists);return (lately.length>=3?lately:byPlays(counts.artists)).slice(0,6).map(item=>item.a)};
+  if(kind==='genre')return {title:name+' mix',note:'Popular and lesser-played '+name,tracks:arrange(await genreSongs(id),50)};
+  if(kind==='station')return {title:name,note:'Deezer station',tracks:arrange(deezerTracks((await deezer('radio/'+id+'/tracks?limit=50',600000)).data||[]),50,5)};
+  if(kind==='artist'){const artist=code.slice(7);return {title:artist+' mix',note:'Songs by '+artist+' and similar artists',tracks:arrange(await artistMix(artist),40,6)}}
+  if(kind==='custom'){
+    const want=JSON.parse(code.slice(7));
+    const parts=await Promise.allSettled([...want.g.map(genreSongs),...want.a.map(artistMix)]);
+    let pool=parts.flatMap(r=>r.value||[]);
+    const own=new Set(savedSongs().map(trackKey));
+    if(want.k==='new')pool=pool.filter(t=>!own.has(trackKey(t)));
+    if(want.k==='known'){const names=new Set(pool.map(t=>statKey(t.a)));pool=savedSongs().filter(t=>names.has(statKey(t.a)))}
+    return {title:want.t||'My custom mix',note:want.s,tracks:arrange(pool,want.n,Math.max(3,Math.ceil(want.n/12)))};
+  }
+  if(id==='heavy')return {title:'On repeat',note:'What you played most in the last 30 days',tracks:asTracks(byPlays(playedSince(30).tracks).slice(0,40))};
+  if(id==='again'){
+    const lately=playedSince(45).tracks;
+    return {title:'Play it again',note:'Songs you used to play, but not lately',tracks:arrange(asTracks(byPlays(counts.tracks).filter(item=>item.plays>1&&!lately.has(statKey(item.a,item.t))).slice(0,150)),40)};
+  }
+  const seeds=favorites(),pools=(await Promise.allSettled(seeds.map(artistMix))).flatMap(r=>r.value||[]);
+  if(id==='discover')return {title:'Discover',note:'Artists you have not played yet, close to the ones you like',tracks:arrange(pools.filter(t=>!counts.artists.has(statKey(t.a))),40,2)};
+  let tracks=arrange([...pools,...shuffled(savedSongs()).slice(0,30)],50);
+  if(!tracks.length)tracks=deezerTracks((await deezer('chart/0/tracks?limit=50')).data||[]);
+  return {title:'My mix',note:seeds.length?'Based on '+seeds.slice(0,3).join(', '):'Popular right now',tracks};
+}
+const mixCard=(code,title,note,art,icon='auto_awesome')=>'<article class="entity-card-wrap"><button type="button" class="entity-card" data-v="mix" data-x="'+esc(code)+'">'+(art?'<img src="'+esc(art)+'" alt="" loading="lazy">':'<span class="entity-placeholder mix-art material-symbols-rounded" aria-hidden="true">'+icon+'</span>')+'<strong>'+esc(title)+'</strong><small>'+esc(note)+'</small></button></article>';
+async function mixesPage(){
+  const me=seq,[genres,groups]=await Promise.allSettled([deezer('genre'),deezer('radio/genres')]);
+  if(me!==seq)return '';
+  const genreList=(genres.value?.data||[]).filter(g=>Number(g.id)>0&&g.name),top=byPlays(counts.artists).slice(0,8);
+  let h='<h1>Mixes</h1><section class="dj-banner"><div><strong>Auto DJ</strong><small>Keeps similar songs coming after whatever you play.</small></div><button type="button" class="go" data-do="djswitch">'+(dj?'Turn off':activeTrack?'Turn on':'Start listening')+'</button></section>';
+  if(top.length){
+    h+='<h2>Made for you</h2><div class="entity-grid">'+mixCard('for:my','My mix','Favorites and similar songs')+mixCard('for:discover','Discover','New artists for you','','travel_explore')+mixCard('for:heavy','On repeat','Your last 30 days','','repeat')+mixCard('for:again','Play it again','Not played lately','','history')+'</div>';
+    h+='<h2>Artist mixes</h2><div class="entity-grid top-grid">'+top.map(item=>'<article class="entity-card-wrap is-artist"><button type="button" class="entity-card" data-do="openmix" data-kind="artist" data-title="'+esc(item.a)+'" data-artist="'+esc(item.a)+'" data-mix="'+esc('artist:'+item.a)+'"><span class="entity-placeholder material-symbols-rounded" aria-hidden="true">person</span><strong>'+esc(item.a)+'</strong><small>And similar artists</small></button></article>').join('')+'</div>';
+    afterRender=()=>{fillTopArt(me)};
+  }
+  if(genreList.length){
+    const pick=n=>'<select name="g'+n+'" aria-label="Genre '+n+'"><option value="">'+(n===1?'Choose a genre':'Add another (optional)')+'</option>'+genreList.map(g=>'<option value="'+g.id+'">'+esc(g.name)+'</option>').join('')+'</select>';
+    h+='<h2>Genres</h2><div class="genre-grid">'+genreList.map(g=>'<button type="button" class="genre" data-v="mix" data-x="'+esc('genre:'+g.id+':'+g.name)+'">'+(g.picture_medium?'<img src="'+esc(g.picture_medium)+'" alt="" loading="lazy">':'')+'<span>'+esc(g.name)+'</span></button>').join('')+'</div>'+
+      '<h2>Build your own</h2><form id="mixForm" class="settings-section"><div class="mix-fields"><label>Genres '+pick(1)+'</label><label>and '+pick(2)+'</label><label>and '+pick(3)+'</label><label>Artists like <input name="a" autocomplete="off" placeholder="Separate names with commas"></label><label>Songs <select name="n"><option>25</option><option selected>50</option><option>100</option></select></label><label>Include <select name="k"><option value="any">Everything</option><option value="new">Only songs new to me</option><option value="known">Only songs I know</option></select></label><label>Name <input name="t" autocomplete="off" maxlength="60" placeholder="My custom mix"></label></div><button class="go" type="submit">Make this mix</button></form>';
+  }
+  for(const group of groups.value?.data||[])if(group.radios?.length)h+='<h2>'+esc(group.title)+' stations</h2><div class="entity-grid">'+group.radios.slice(0,12).map(r=>mixCard('station:'+r.id+':'+r.title,r.title,'Station',r.picture_medium,'radio')).join('')+'</div>';
+  if(!genreList.length)h+='<p class="muted">Genres could not be loaded from Deezer right now.</p><button type="button" data-do="retryview">Try again</button>';
+  return h;
+}
+async function mixPage(){
+  const me=seq,code=String(arg||'');
+  if(!mixCache.has(code))mixCache.set(code,buildMix(code).catch(error=>{mixCache.delete(code);throw error}));
+  const mix=await mixCache.get(code);if(me!==seq)return '';
+  if(mixCache.size>30)mixCache.delete(mixCache.keys().next().value);
+  if(!mix.tracks.length){mixCache.delete(code);return '<h1>'+esc(mix.title)+'</h1><p class="muted">There is not enough to make this mix yet. '+(code.startsWith('for:')?'Play some more music and come back.':'Try different choices.')+'</p><button type="button" data-v="mixes">Back to mixes</button>'}
+  delete rowGroups.album;
+  const total=Math.round(mix.tracks.reduce((sum,t)=>sum+(t.ms||0),0)/60000),facts=[mix.note,songCount(mix.tracks.length),total?total+' min':''].filter(Boolean).join(' · ');
+  const extra='<button type="button" data-do="savemix"><span class="material-symbols-rounded" aria-hidden="true">playlist_add</span>Save as playlist</button><button type="button" data-do="remix"><span class="material-symbols-rounded" aria-hidden="true">refresh</span>New version</button>';
+  return albumSide(heroHeader('album',mix.tracks.find(t=>t.art)?.art||'','Mix',mix.title,'<span>'+esc(facts)+'</span>')+heroActions(mix.tracks.length,extra))+'<div id="songs" class="tracklist popular">'+rows(mix.tracks,'','album')+'</div>';
 }
 async function step(dir,fade){
   if(!queue.length||stepping)return;
@@ -1859,12 +2076,8 @@ async function step(dir,fade){
     const exhausted=()=>shuffling?!unplayed().length:qi>=queue.length-1;
     if(dir>0&&dj&&queue[qi]&&exhausted()){
       const token=playToken,original=queue;
-      try{
-        const related=await relatedTracks(queue[qi]);
-        // The listener picked something else while we were looking.
-        if(token!==playToken||original!==queue)return;
-        queue.push(...related);save();syncPlayerControls();
-      }catch(e){console.warn('Auto DJ lookup failed:',e)}
+      await djTopUp();
+      if(token!==playToken||original!==queue)return;
     }
     let next=qi+dir;
     if(shuffling){
@@ -1955,8 +2168,15 @@ $('.player-track').addEventListener('click',e=>{
 document.addEventListener('keydown',e=>{if(e.key==='Escape')setExpanded(false)});
 document.addEventListener('click',e=>{if(e.target.closest('#clearData2'))$('#clearData').click()});
 $('#navBack').onclick=()=>history.back();$('#navForward').onclick=()=>history.forward();
-$('#navToggle').onclick=()=>{prefs.look={...prefs.look,navLabels:look().navLabels==='hide'?'show':'hide'};applyLook();save()};
+$('#navToggle').onclick=()=>{prefs.own={...prefs.own,navLabels:look().navLabels==='hide'?'show':'hide'};applyLook();save()};
 document.addEventListener('submit',e=>{
+  if(e.target.id==='mixForm'){
+    e.preventDefault();const f=new FormData(e.target),picked=[1,2,3].map(n=>e.target.elements['g'+n]).filter(x=>x.value);
+    const g=[...new Set(picked.map(x=>x.value))],a=String(f.get('a')).split(',').map(x=>x.trim()).filter(Boolean).slice(0,5);
+    if(!g.length&&!a.length){notify('Choose a genre or type an artist first.');return}
+    const label=[...new Set(picked.map(x=>x.selectedOptions[0].textContent)),...a].join(', ');
+    go('mix','custom:'+JSON.stringify({g,a,n:Number(f.get('n')),k:f.get('k'),t:String(f.get('t')).trim(),s:label}));return;
+  }
   const input={searchForm:'#q',topSearch:'#topQ'}[e.target.id];if(!input)return;
   e.preventDefault();const q=$(input);q.blur();go('home',q.value.trim());
 });
@@ -1965,6 +2185,14 @@ document.onclick=async e=>{
   if(el.dataset.do==='libtab'){libTab=el.dataset.tab;await go('library');document.querySelector('.lib-tabs [aria-selected="true"]')?.focus({preventScroll:true});return}
   const {v,x,i,l}=el.dataset,a=el.dataset.do;
   if(a==='playnext'){const n=+el.dataset.n;if(queue[n]){qi=n;save();syncPlayerControls();start(queue[n])}return}
+  if(a==='djswitch'){await toggleDj();if(view==='mixes')await go('mixes');return}
+  if(a==='openmix')return go('mix',el.dataset.mix);
+  if(a==='remix'){mixCache.delete(String(arg));return go('mix',arg)}
+  if(a==='savemix'){
+    const mix=await mixCache.get(String(arg));if(!mix)return;
+    let title=mix.title;for(let n=2;Object.hasOwn(db.lists,title);n++)title=mix.title+' '+n;
+    db.lists[title]=mix.tracks.map(track=>({...track}));save();renderSideList();notify('Saved as “'+title+'”.');return;
+  }
   if(a==='homechip'){homeFilter=el.dataset.tab;return go('home')}
   if(v){if(el.dataset.lib)libTab=el.dataset.lib;return go(v,x)}
   const t=shown[i],name=j=>Object.keys(db.lists)[+j];
@@ -2039,7 +2267,7 @@ $('#repeat').onclick=toggleRepeat;
 $('#autoNext').onclick=toggleAutoNext;
 $('#queueToggle').onclick=()=>go('queue');
 $('#speed').onchange=e=>{audio.defaultPlaybackRate=audio.playbackRate=Number(e.target.value)||1;save()};
-$('#dj').onclick=()=>{dj=!dj;setDjLabel();save()};
+$('#dj').onclick=()=>toggleDj();
 $('#playerFav').onclick=()=>{if(!activeTrack)return;toggle('favs',activeTrack);syncPlayerControls();addLog('info',db.favs.some(item=>same(item,activeTrack))?'Track added to favorites.':'Track removed from favorites.',{track:activeTrack.t});};
 $('#playerLib').onclick=()=>{if(!activeTrack)return;toggle('lib',activeTrack);syncPlayerControls();addLog('info',db.lib.some(item=>same(item,activeTrack))?'Track added to library.':'Track removed from library.',{track:activeTrack.t,libraryEntries:db.lib.length});};
 document.addEventListener('click',e=>{if(!e.target.closest('#djMenu'))$('#djMenu').open=false;});

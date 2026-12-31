@@ -111,7 +111,7 @@ This file is the persistent project brief for AI assistants and contributors. Re
 ## Current versioning convention
 
 - The version in this document, `package.json`, `server.mjs`, `README.md`, and the UI must agree.
-- Current version: **2.1.0**.
+- Current version: **2.2.0**.
 
 
 ## Piped instance discovery update (v1.1.3)
@@ -463,7 +463,14 @@ This file is the persistent project brief for AI assistants and contributors. Re
 
 ## Layout presets (2.1.0)
 
-- Presets rearrange layout and navigation to resemble each service's site and app. They must never change the theme, palette, accent, font, text size or corners (`KEEP_LOOK`).
+- Presets rearrange layout and navigation to resemble each service's site and app. They must never change the theme, palette, accent, font, text size or corners.
 - `MENUS` defines the sidebar groups, phone tabs and header icons per service; `renderMenu()` builds them. Every part of a preset is also its own option in `LOOK`.
 - Views: `playlist`, `search` and `explore` (Deezer charts and new releases). Pages use browser history, so Back works. Use `pageY()`/`setPageY()`, not `scrollY`: the panel layout scrolls `#main`.
 - Current version: **2.1.0**.
+
+## Mixed presets, Mixes and Auto DJ (2.2.0)
+
+- Each part (`PARTS`: menus, player, home, library, pages) has its own preset in `prefs.parts`. Choices made by hand live in `prefs.own` and always win, whichever preset is selected.
+- Auto DJ keeps at least three songs queued using Deezer artist mixes and related artists, without repeats. Never go back to YouTube text searches for similar music.
+- Mixes (`buildMix`): genres, stations, artists, listening history and a custom builder; any mix can be saved as a playlist.
+- Current version: **2.2.0**.
