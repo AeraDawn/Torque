@@ -111,7 +111,7 @@ This file is the persistent project brief for AI assistants and contributors. Re
 ## Current versioning convention
 
 - The version in this document, `package.json`, `server.mjs`, `README.md`, and the UI must agree.
-- Current version: **2.2.0**.
+- Current version: **2.3.0**.
 
 
 ## Piped instance discovery update (v1.1.3)
@@ -474,3 +474,11 @@ This file is the persistent project brief for AI assistants and contributors. Re
 - Auto DJ keeps at least three songs queued using Deezer artist mixes and related artists, without repeats. Never go back to YouTube text searches for similar music.
 - Mixes (`buildMix`): genres, stations, artists, listening history and a custom builder; any mix can be saved as a playlist.
 - Current version: **2.2.0**.
+
+## Spotify default and Custom (2.3.0)
+
+- There is no Torque preset. Spotify is the default for new listeners and replaces Torque in older settings. Editing any layout option or picking a preset for one part switches to **Custom** (`prefs.custom`), which is remembered. Card/list choices (`CARD_KEYS`) stay with every preset.
+- Presets should match each service's layout and behaviour as closely as possible, without copying logos, icons, brand names in the interface or artwork.
+- Desktop: double-click plays (per preset), right-click opens the song menu, covers have a hover play button, the top search updates while typing, and the player artwork opens the now playing page. Search result filters are allowed; there is still one search box.
+- Picking a song queues what follows only in albums and playlists (mixes, favorites and saved songs count as playlists). From recently played, top lists, quick picks, search, history and artist pages, only that song is queued.
+- Current version: **2.3.0**.

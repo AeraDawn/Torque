@@ -398,7 +398,6 @@ html:root[data-l-playshape="pill"][data-theme][data-variant] .hero-actions #play
 #main .row.missing{opacity:.45}
 /* ===== Layout system (2.1.0): menus, top bar, panels, player arrangements ===== */
 #navItems,#navExtra{display:contents}#navList,#topbar,#nowPanel,#tabs,.nav-group,.c-album,.c-time{display:none}
-html:root[data-l-menu="torque"] #navExtra{display:none}
 html:root:not([data-l-menu="torque"]) :is(#saveStatus,#clearData){display:none}
 #topSearch{display:none;position:relative;align-items:center}
 #topSearch>span{position:absolute;left:14px;pointer-events:none;color:var(--mute)}
@@ -427,7 +426,7 @@ html:root[data-theme][data-variant] .tiles button.mini-row.mini-row.mini-row:hov
 html:root[data-theme][data-variant] .picks.picks .row{margin:0;min-width:0;scroll-snap-align:start;border:0!important;background:transparent!important;box-shadow:none!important}
 html:root[data-theme][data-variant] .picks.picks .row:hover{background:color-mix(in srgb,var(--ink) 9%,transparent)!important}
 html:root[data-theme] #main .picks .row .row-actions button:not([data-do="more"]){display:none!important}
-html:root .feature.feature{display:flex!important;overflow-x:auto!important}html:root .feature.feature>*{flex:0 0 250px}
+html:root .feature.feature{display:flex!important;overflow-x:auto!important}html:root .feature.feature>*{flex:0 0 250px!important}
 .entity-grid,.picks{scrollbar-width:none}
 html:root[data-l-hometitle="show"] .home-heading h1{display:block}
 /* ----- desktop ----- */
@@ -533,7 +532,6 @@ html:root[data-l-player="floating"][data-l-playerpos="top"] footer#player{margin
 /* ----- phones ----- */
 @media(max-width:700px){
 #navItems,#saveStatus{display:none}nav #clearData{order:5}
-html:root[data-l-menu="torque"] #navExtra{display:contents}
 #tabs{display:flex;position:fixed;left:0;right:0;bottom:0;height:calc(56px + env(safe-area-inset-bottom));padding-bottom:env(safe-area-inset-bottom);background:linear-gradient(var(--surface),var(--surface)),var(--bg);z-index:9}
 html:root[data-theme][data-variant] #tabs#tabs button.nav-icon{flex:1 1 0;min-width:0;width:auto;height:100%;padding:4px 2px;flex-direction:column;gap:2px;border:0!important;border-top:3px solid transparent!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;text-shadow:none;color:var(--mute)}
 html:root[data-theme][data-variant] #tabs#tabs button.nav-icon[aria-current]{color:var(--hi)!important;border-top-color:var(--hi)!important}
@@ -560,7 +558,18 @@ html:root[data-l-nowview="full"] #player.expanded :is(#prev,#next) span{font-siz
 html:root[data-l-nowview="full"] #expand{order:9}html:root[data-l-nowview="full"] #player.expanded #expand{position:fixed;top:calc(12px + env(safe-area-inset-top));left:12px;z-index:2}
 html:root[data-l-nowview="full"] #player.expanded .player-tools{width:100%}
 }
-@media(min-width:701px) and (max-width:899px){#navExtra{display:contents}html:root[data-l-menu="torque"] #navExtra{display:none}}
+@media(min-width:701px) and (max-width:899px){
+#navExtra{display:contents}#navItems{display:none}nav .brand{margin-right:auto}
+#tabs{display:flex;position:fixed;left:0;right:0;bottom:0;height:calc(56px + env(safe-area-inset-bottom));padding-bottom:env(safe-area-inset-bottom);background:linear-gradient(var(--surface),var(--surface)),var(--bg);z-index:9}
+html:root[data-theme][data-variant] #tabs#tabs button.nav-icon{flex:1 1 0;min-width:0;width:auto;height:100%;padding:4px 2px;flex-direction:column;gap:2px;border:0!important;border-top:3px solid transparent!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;text-shadow:none;color:var(--mute)}
+html:root[data-theme][data-variant] #tabs#tabs button.nav-icon[aria-current]{color:var(--hi)!important;border-top-color:var(--hi)!important}
+html:root[data-l-tablabels="show"] #tabs button::after{content:attr(aria-label);font-size:.68rem;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+html:root[data-l-tablabels="show"][data-theme][data-variant] #tabs#tabs button.nav-icon[aria-current]{border-top-color:transparent!important}
+html:root[data-l-tablabels="show"] #tabs button[aria-current] .material-symbols-rounded{font-variation-settings:'FILL' 1}
+.home-heading :is(.eyebrow,h1){display:none}html:root[data-tabsearch] .home-heading #searchForm:not(.has-query){display:none}
+html:root footer#player{bottom:calc(56px + env(safe-area-inset-bottom))}html:root body{padding-bottom:calc(170px + env(safe-area-inset-bottom))}
+.player-volume input,.player-speed{display:none}.player-shell{grid-template-columns:minmax(0,1fr) minmax(220px,1.1fr) auto}
+}
 /* Albums and artists as a list (2.2.0) */
 .entity-list .entity-card-wrap.entity-card-wrap{display:flex;flex-direction:row;align-items:center;padding:0!important;border-radius:10px}
 html:root[data-theme][data-variant] .entity-list .entity-card-wrap button.entity-card.entity-card{display:grid;grid-template-columns:52px minmax(0,1fr);grid-template-rows:auto auto;column-gap:14px;align-content:center;flex:1;min-width:0;padding:6px 8px!important}
@@ -581,9 +590,60 @@ html:root[data-l-libtabs="chips"][data-theme] main[data-view="library"] .lib-tab
 html:root[data-theme][data-variant] .genre-grid.genre-grid button.genre{position:relative;height:92px;padding:0;overflow:hidden;border:0;border-radius:12px;display:block}
 .genre img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.genre span{position:absolute;inset:auto 0 0;padding:22px 12px 9px;text-align:left;font-weight:800;color:#fff;text-shadow:none;background:linear-gradient(transparent,#000c)}
 .mix-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-bottom:14px}.mix-fields label{display:grid;gap:5px;color:var(--mute);font-size:.86rem}.mix-fields :is(input,select){width:100%;min-width:0}
-#dj.active{color:var(--hi);background:color-mix(in srgb,var(--hi) 16%,transparent)}
+#queueToggle.active{color:var(--hi)}#dj.active{color:var(--hi);background:color-mix(in srgb,var(--hi) 16%,transparent)}
 .hero-actions{flex-wrap:wrap}
 #toast{position:fixed;left:50%;bottom:150px;z-index:40;max-width:min(440px,calc(100vw - 32px));padding:12px 18px;border-radius:12px;background:var(--ink);color:var(--bg);font-weight:600;transform:translate(-50%,12px);opacity:0;pointer-events:none;transition:opacity .2s,transform .2s}#toast.show{opacity:1;transform:translate(-50%,0)}
+/* Desktop behaviour: selection, hover play, column headings, menus (2.3.0) */
+#sheet .sheet-head{display:flex;align-items:center;gap:12px;padding:2px 4px 8px}.sheet-head img{width:46px;height:46px;border-radius:6px;object-fit:cover}.sheet-head>div{min-width:0}
+@media(max-width:700px){#sheet{width:100%;max-width:none;margin:auto 0 0;border-radius:18px 18px 0 0;padding-bottom:calc(14px + env(safe-area-inset-bottom));max-height:82vh}}
+.cover-box,.track-head{display:none}
+.library-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
+.side-chips{display:flex;gap:6px;flex-wrap:wrap;padding:2px 6px 10px}.library-bar .side-chips{padding:0}
+html:root[data-theme][data-variant] .side-chips.side-chips button{border:0!important;border-radius:999px;min-height:32px;padding:0 13px;font-size:.84rem;background:color-mix(in srgb,var(--ink) 9%,transparent)!important;box-shadow:none!important;color:var(--ink)}
+html:root[data-theme][data-variant] .side-chips.side-chips button[aria-pressed="true"]{background:var(--ink)!important;color:var(--bg)!important;text-shadow:none}
+.top-result .entity-card{padding:8px!important}
+html:root[data-theme][data-variant] .top-result.top-result{background:color-mix(in srgb,var(--ink) 7%,transparent)!important;padding:12px!important;border-radius:12px}
+html:root[data-theme][data-variant] .top-result.top-result .entity-card.entity-card :is(img,.entity-placeholder){width:104px;height:104px;margin-bottom:16px}
+.top-result.top-result .entity-card :is(strong,small){text-align:left}.top-result .entity-card strong{font-size:1.9rem;line-height:1.15}
+#main .row.selected{background:color-mix(in srgb,var(--ink) 16%,transparent)!important}
+.panel-close.panel-close{position:absolute;right:8px;top:8px}#nowPanel .panel-now .panel-head{padding-right:40px}
+#playerArt{cursor:pointer}
+@media(min-width:900px){
+#sheet{width:270px;padding:6px;border-radius:10px}#sheet::backdrop{background:transparent}
+html:root[data-theme][data-variant] #sheet#sheet button{min-height:38px;margin:0;padding:0 10px;border:0;border-radius:6px;background:transparent!important;box-shadow:none!important;color:var(--ink);font-weight:500}
+html:root[data-theme][data-variant] #sheet#sheet button:is(:hover,:focus-visible){background:color-mix(in srgb,var(--ink) 11%,transparent)!important}
+#sheet [data-sheet="close"]{display:none!important}
+.player-info{flex:0 1 auto}
+html:root[data-l-rowclick="double"] #main .row{cursor:default;user-select:none}
+html:root[data-l-navlabels="hide"] nav .side-chips{display:none}
+.result-top{display:grid;grid-template-columns:minmax(260px,2fr) 3fr;gap:24px;align-items:start}.result-top h2{margin-top:10px}.result-top .top-songs .row-actions button:not([data-do="play"],[data-do="more"]){display:none!important}
+html:root .top-result.top-result{min-height:236px}
+/* headings over the song columns */
+html:root[data-l-tracktable="table"] .track-head{display:flex;align-items:center;gap:14px;padding:4px 12px 8px;margin-bottom:8px;border-bottom:1px solid var(--line);color:var(--mute);font-size:.84rem}
+.track-head .h-num{flex:none;width:26px;text-align:right}.track-head .h-title{flex:1}.track-head .h-album{flex:0 0 26%}.track-head .h-time{flex:0 0 44px;text-align:right;font-size:18px}
+.track-head::after{content:"";flex:none;width:82px}html:root[data-l-rowactions="compact"] .track-head::after{width:40px}html:root[data-l-rowactions="all"] .track-head::after{width:208px}
+.albumlist .h-album{display:none}
+/* the number becomes a play button */
+}
+@media(min-width:900px) and (hover:hover){
+html:root[data-l-rowactions="compact"][data-l-tracknumbers="show"] .tracklist .row{position:relative}
+html:root[data-l-rowactions="compact"][data-l-tracknumbers="show"] #main .tracklist .row .row-actions [data-do="play"]{position:absolute;left:8px;top:50%;translate:0 -50%;opacity:0!important}
+html:root[data-l-rowactions="compact"][data-l-tracknumbers="show"] #main .tracklist .row:is(:hover,:focus-within) .row-actions [data-do="play"]{opacity:1!important}
+html:root[data-l-rowactions="compact"][data-l-tracknumbers="show"] .tracklist .row:is(:hover,:focus-within)::before{color:transparent}
+.entity-card-wrap{position:relative}.entity-grid .cover-box,.top-result .cover-box{display:block;position:absolute;inset:8px 8px auto;aspect-ratio:1;pointer-events:none}
+html:root[data-theme][data-variant] .cover-play.cover-play.cover-play{position:absolute;right:10px;bottom:10px;width:46px;height:46px;padding:0;border:0;border-radius:50%;display:grid;place-items:center;background:var(--hi)!important;color:var(--bg);box-shadow:0 8px 18px #0007!important;opacity:0;translate:0 8px;transition:opacity .18s,translate .18s}
+.cover-play span{font-size:28px;font-variation-settings:'FILL' 1}
+html:root[data-theme][data-variant] .entity-card-wrap:is(:hover,:focus-within) .cover-play.cover-play.cover-play{opacity:1;translate:0 0;pointer-events:auto}
+.top-result .cover-box.cover-box{inset:auto 16px 16px auto;width:66px}
+}
+/* now playing page */
+@media(min-width:900px){
+html:root[data-nowpage] #nowPanel#nowPanel{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(320px,.9fr);gap:56px;position:fixed;top:var(--ptop);left:0;right:0;bottom:var(--foot);width:auto;padding:48px max(48px,calc((100% - 1240px)/2)) 24px;z-index:12;border:0;border-radius:0;background:linear-gradient(color-mix(in srgb,var(--hi) 24%,var(--bg)),var(--bg) 70%);overflow:hidden}
+html:root[data-nowpage] .panel-now{align-self:center;text-align:center;min-height:0}html:root[data-nowpage] .panel-now .panel-art{width:min(100%,58vh);margin:0 auto 22px;box-shadow:0 24px 60px #0008}
+html:root[data-nowpage] .panel-title{font-size:2rem}html:root[data-nowpage][data-theme][data-variant] .panel-now .panel-artist.panel-artist.panel-artist{margin-inline:auto;text-align:center}
+html:root[data-nowpage] .panel-next{overflow-y:auto;min-height:0;padding-right:8px}
+html:root[data-nowpage] footer#player{z-index:13}html:root[data-nowpage] footer#player{left:0!important}
+}
 #playAlbum[hidden]{display:none}
 .range-tabs{margin:20px 0 0}:root[data-theme] .range-tabs button{flex:1 1 0;max-width:120px;padding-inline:4px}
 .rank{flex:none;min-width:2.5ch;text-align:right;color:var(--mute)}
@@ -606,7 +666,7 @@ html:root[data-theme][data-variant] .genre-grid.genre-grid button.genre{position
   </nav>
   <header id="topbar">
     <button id="navToggle" class="top-icon" type="button" aria-label="Show or hide menu names" title="Menu"><span class="material-symbols-rounded" aria-hidden="true">menu</span></button>
-    <button data-v="home" class="brand top-brand" type="button" aria-label="Torque home" title="Home">TORQUE</button>
+    <button data-v="home" class="brand brand-home top-brand" type="button" aria-label="Torque home" title="Home">TORQUE</button>
     <button id="navBack" class="top-icon" type="button" aria-label="Back" title="Back"><span class="material-symbols-rounded" aria-hidden="true">chevron_left</span></button>
     <button id="navForward" class="top-icon" type="button" aria-label="Forward" title="Forward"><span class="material-symbols-rounded" aria-hidden="true">chevron_right</span></button>
     <span class="top-gap"></span>
@@ -693,7 +753,7 @@ const hasVideo=t=>videoIdPattern.test(t?.id||'');
 const same=(a,b)=>!!a&&!!b&&(!!a.id&&a.id===b.id||!!a.catalogTrackId&&a.catalogTrackId===b.catalogTrackId||(!hasVideo(a)||!hasVideo(b))&&a.t===b.t&&a.a===b.a&&(!a.catalogTrackId||!b.catalogTrackId));
 const trackOf=record=>({id:'dz:'+record.id,catalogTrackId:record.id,t:record.title,a:record.artist,album:record.album||'',art:record.art||'',ms:record.ms||0,artistId:record.artistId||0,explicit:!!record.explicit,source:'Deezer',provider:'Invidious'});
 const recordOf=t=>({id:t.catalogTrackId||'',title:t.t,artist:t.a,album:t.album||'',art:t.art||'',ms:t.ms||0});
-const APP_VERSION = '2.2.0';
+const APP_VERSION = '2.3.0';
 const STORAGE_KEY='torque';
 const LEGACY_STORAGE_KEY='crate';
 let historyShown=100,historyTab='recent';
@@ -803,7 +863,7 @@ function recentAlbums(){
   return found.size?'<h2>Recently played albums</h2>'+homeGroup('album',[...found.values()],p=>[p.a],look().recentAlbumsStyle):'';
 }
 // ---- optional top of the home page
-let homeFilter='all';
+let homeFilter='all',resultFilter='all',resultFor='';
 const homeShows=kind=>look().homeChips!=='show'||homeFilter==='all'||homeFilter===kind;
 const byPlays=map=>[...map.values()].sort((x,y)=>y.plays-x.plays);
 function homeTopSection(){
@@ -904,7 +964,7 @@ function historyRows(entries){
     return `<div class="row history-row"><img src="${esc(track.art)}" alt="" loading="lazy"><div class="grow"><div>${esc(track.t)}</div><small>${esc(track.a)}${track.ms?' · '+time(track.ms/1000):''} · ${playLabel(plays('tracks',track.a,track.t))}</small><small class="history-played">${esc(formatHistoryTime(track.playedAt))}</small></div><div class="row-actions"><button data-do="play" data-i="${i}" aria-label="Play ${esc(track.t)}" title="Play"><span class="material-symbols-rounded" aria-hidden="true">play_arrow</span></button><button data-do="enqueue" data-i="${i}" aria-label="Add to queue" title="Add to queue"><span class="material-symbols-rounded" aria-hidden="true">playlist_add</span></button><button data-do="more" data-i="${i}" aria-label="More actions" title="More actions"><span class="material-symbols-rounded" aria-hidden="true">more_horiz</span></button></div></div>`;
   }).join('')||'<p class="muted">Your listening history will appear here after tracks start playing.</p>';
 }
-const defaultPrefs=()=>({theme:'classic',variant:'dark',accent:'violet',density:'comfortable',motion:true,autoNext:true,repeatMode:'off',shuffle:false,showDuration:true,confirmClear:true,resultLimit:30,homeRecent:true,homeRecentAlbums:true,homeArtists:true,homeAlbums:true,homeFavs:true,homeLib:true,topRange:'all',explicit:false,parts:null,own:{}});
+const defaultPrefs=()=>({theme:'classic',variant:'dark',accent:'violet',density:'comfortable',motion:true,autoNext:true,repeatMode:'off',shuffle:false,showDuration:true,confirmClear:true,resultLimit:30,homeRecent:true,homeRecentAlbums:true,homeArtists:true,homeAlbums:true,homeFavs:true,homeLib:true,topRange:'all',explicit:false,parts:null,own:{},active:'spotify',custom:null,sideClosed:false,panelClosed:false});
 let prefs=defaultPrefs();
 const systemThemeQuery=window.matchMedia('(prefers-color-scheme: light)');
 const reducedMotionQuery=window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -933,11 +993,11 @@ function syncFrutigerMotion(){
 // The third entry is the part of the app a group belongs to; without one it is never set by a preset.
 const LOOK=[
   ['Colours and type',[['palette','Colour palette','theme:Use theme,spotify:Green on black,apple:Red,ytmusic:Red on black,tidal:Aqua on black,deezer:Purple,amazon:Teal on navy'],['font','Font','system:System,grotesk:Geometric,rounded:Rounded,serif:Serif,mono:Monospace'],['textSize','Text size','normal:Normal,small:Small,large:Large'],['corners','Corners','soft:Soft,square:Square,round:Very round']]],
-  ['Menus and pages',[['menu','Menu contents','torque:Torque,spotify:Spotify,apple:Apple Music,ytmusic:YouTube Music,tidal:Tidal,deezer:Deezer,amazon:Amazon Music'],['navPos','Desktop menu','side:Sidebar,top:Across the top'],['navLabels','Sidebar names','show:Icons and names,hide:Icons only'],['sideList','Sidebar list','none:None,playlists:Playlists,library:Library with artwork'],['topbar','Top bar','none:None,center:Search in the middle,left:Search on the left,wide:Wide search,end:Arrows and search'],['searchPos','Search box without a top bar','page:On the page,nav:In the menu'],['surface','Page style','flat:One surface,panels:Separate rounded panels'],['nowPanel','Now playing panel','hide:Hide,show:Show on wide screens'],['width','Page width','normal:Normal,narrow:Narrow,full:Full width'],['tabLabels','Phone tab names','hide:Icons only,show:Icons and names']],'nav'],
+  ['Menus and pages',[['menu','Menu contents','spotify:Spotify,apple:Apple Music,ytmusic:YouTube Music,tidal:Tidal,deezer:Deezer,amazon:Amazon Music'],['navPos','Desktop menu','side:Sidebar,top:Across the top'],['navLabels','Sidebar names','show:Icons and names,hide:Icons only'],['sideList','Sidebar list','none:None,playlists:Playlists,library:Library with artwork'],['topbar','Top bar','none:None,center:Search in the middle,left:Search on the left,wide:Wide search,end:Arrows and search'],['searchPos','Search box without a top bar','page:On the page,nav:In the menu'],['surface','Page style','flat:One surface,panels:Separate rounded panels'],['nowPanel','Now playing panel','hide:Hide,show:Show on wide screens'],['width','Page width','normal:Normal,narrow:Narrow,full:Full width'],['tabLabels','Phone tab names','hide:Icons only,show:Icons and names']],'nav'],
   ['Player',[['playerPos','Desktop position','bottom:Bottom,top:Top'],['playerLayout','Desktop arrangement','classic:Controls in the middle,left:Controls on the left'],['progress','Progress bar','under:With the controls,edge:Along the edge'],['player','Desktop style','docked:Docked bar,floating:Floating card'],['playerArt','Artwork','show:Show,hide:Hide'],['playShape','Play button','circle:Circle,square:Rounded square,pill:Pill'],['miniPlayer','Phone mini player','docked:Docked,floating:Floating card'],['nowView','Phone player when opened','sheet:Small panel,full:Full screen']],'player'],
   ['Home',[['homeTitle','Page title','hide:Hide,show:Show'],['homeChips','Filter buttons','hide:Hide,show:Show'],['homeTop','Top section','none:None,tiles:Shortcut tiles,picks:Quick picks,feature:Large featured albums'],['homeColumns','Sections on desktop','pair:Side by side,stack:One per row'],['recentStyle','Recently played','list:List,cards:Cards'],['recentAlbumsStyle','Recently played albums','list:List,cards:Cards'],['artistsStyle','Top artists','list:List,cards:Cards'],['albumsStyle','Top albums','list:List,cards:Cards'],['homeFavsStyle','Favorites','list:List,cards:Cards'],['homeLibStyle','Library songs','list:List,cards:Cards'],['shelves','Card rows','auto:Scroll on phones,scroll:Always scroll,grid:Always grid']],'home'],
-  ['Library',[['libAlbums','Albums','cards:Cards,list:List'],['libArtists','Artists','cards:Cards,list:List'],['libSongs','Songs','list:List,cards:Cards'],['favsStyle','Favorites','list:List,cards:Cards'],['listsStyle','Playlists','open:Songs shown,cards:Cards,list:List'],['libTabs','Section buttons','tabs:Tabs,chips:Rounded buttons']],'library'],
-  ['Pages',[['browseStyle','Albums and artists in search and Explore','cards:Cards,list:List'],['cardSize','Card size','medium:Medium,small:Small,large:Large'],['artistShape','Artist pictures','circle:Circles,square:Squares'],['headerAlign','Album and artist header','left:Side by side,center:Centred'],['albumLayout','Album page','banner:Banner above songs,split:Two columns'],['backdrop','Header backdrop','blur:Blurred artwork,tint:Accent tint,none:None'],['rowActions','Song buttons on desktop','all:All buttons,compact:Play and menu'],['trackArt','Artwork in song lists','show:Show,hide:Hide'],['trackNumbers','Album track numbers','show:Show,hide:Hide'],['trackTable','Song columns on desktop','simple:Simple rows,table:Title album time'],['dividers','Row separation','none:None,lines:Lines,zebra:Stripes']],'pages']
+  ['Library',[['libMixed','Library page','split:Separate sections,mixed:Everything together'],['libAlbums','Albums','cards:Cards,list:List'],['libArtists','Artists','cards:Cards,list:List'],['libSongs','Songs','list:List,cards:Cards'],['favsStyle','Favorites','list:List,cards:Cards'],['listsStyle','Playlists','open:Songs shown,cards:Cards,list:List'],['libTabs','Section buttons','tabs:Tabs,chips:Rounded buttons']],'library'],
+  ['Pages',[['browseStyle','Albums and artists in search and Explore','cards:Cards,list:List'],['cardSize','Card size','medium:Medium,small:Small,large:Large'],['artistShape','Artist pictures','circle:Circles,square:Squares'],['headerAlign','Album and artist header','left:Side by side,center:Centred'],['albumLayout','Album page','banner:Banner above songs,split:Two columns'],['backdrop','Header backdrop','blur:Blurred artwork,tint:Accent tint,none:None'],['searchTop','Search results','top:Top result first,sections:Sections only'],['rowClick','Playing a song on desktop','double:Double-click,click:Single click'],['rowActions','Song buttons on desktop','all:All buttons,compact:Play and menu'],['trackArt','Artwork in song lists','show:Show,hide:Hide'],['trackNumbers','Album track numbers','show:Show,hide:Hide'],['trackTable','Song columns on desktop','simple:Simple rows,table:Title album time'],['dividers','Row separation','none:None,lines:Lines,zebra:Stripes']],'pages']
 ];
 const LOOK_DEFAULTS=Object.fromEntries(LOOK.flatMap(([,items])=>items.map(([key,,choices])=>[key,choices.split(':')[0]])));
 // Each part of the app follows its own preset. Anything the listener picks by hand (prefs.own)
@@ -961,30 +1021,41 @@ const look=()=>({...fromPresets(),...prefs.own});
 const CARD_HOME={recentStyle:'cards',recentAlbumsStyle:'cards',artistsStyle:'cards',albumsStyle:'cards',homeFavsStyle:'cards',homeLibStyle:'cards',homeColumns:'stack',shelves:'scroll',listsStyle:'cards'};
 const PHONE_FULL={tabLabels:'show',nowView:'full'};
 const PRESETS={
-  torque:['Torque',{}],
-  spotify:['Spotify',{...CARD_HOME,...PHONE_FULL,menu:'spotify',topbar:'center',sideList:'library',surface:'panels',nowPanel:'show',width:'full',homeTop:'tiles',homeChips:'show',rowActions:'compact',trackTable:'table',miniPlayer:'floating',libAlbums:'list',libArtists:'list',listsStyle:'list',libTabs:'chips'}],
+  spotify:['Spotify',{...CARD_HOME,...PHONE_FULL,menu:'spotify',topbar:'center',sideList:'library',surface:'panels',nowPanel:'show',width:'full',homeTop:'tiles',homeChips:'show',rowActions:'compact',trackTable:'table',miniPlayer:'floating',libAlbums:'list',libArtists:'list',listsStyle:'list',libTabs:'chips',libMixed:'mixed'}],
   apple:['Apple Music',{...CARD_HOME,...PHONE_FULL,menu:'apple',searchPos:'nav',sideList:'playlists',playerPos:'top',playerLayout:'left',width:'full',homeTitle:'show',homeTop:'feature',backdrop:'none',rowActions:'compact',trackTable:'table',dividers:'lines',playShape:'pill',miniPlayer:'floating'}],
   ytmusic:['YouTube Music',{...CARD_HOME,...PHONE_FULL,menu:'ytmusic',topbar:'left',sideList:'playlists',playerLayout:'left',progress:'edge',homeChips:'show',homeTop:'picks',albumLayout:'split',headerAlign:'center',rowActions:'compact',libTabs:'chips'}],
   tidal:['Tidal',{...CARD_HOME,...PHONE_FULL,menu:'tidal',topbar:'end',sideList:'playlists',width:'full',trackTable:'table',playShape:'pill',rowActions:'compact',cardSize:'large'}],
   deezer:['Deezer',{...CARD_HOME,...PHONE_FULL,menu:'deezer',topbar:'wide',sideList:'playlists',playerLayout:'left',homeTop:'picks',trackTable:'table',dividers:'lines',miniPlayer:'floating'}],
-  amazon:['Amazon Music',{...CARD_HOME,...PHONE_FULL,menu:'amazon',navPos:'top',searchPos:'nav',progress:'edge',width:'full',homeTop:'feature',cardSize:'large',rowActions:'compact',trackTable:'table',playShape:'circle'}]
+  amazon:['Amazon Music',{...CARD_HOME,...PHONE_FULL,menu:'amazon',navPos:'top',searchPos:'nav',progress:'edge',width:'full',homeTop:'feature',cardSize:'large',rowActions:'compact',trackTable:'table',playShape:'circle',rowClick:'click'}]
 };
+// Card or list choices are kept whichever preset is picked; other edits belong to Custom.
+const CARD_KEYS=['recentStyle','recentAlbumsStyle','artistsStyle','albumsStyle','homeFavsStyle','homeLibStyle','libAlbums','libArtists','libSongs','favsStyle','listsStyle','browseStyle'];
+const pickOwn=keep=>Object.fromEntries(Object.entries(prefs.own||{}).filter(([key])=>keep(key)));
+// Any edit turns the current layout into the Custom preset, which is remembered.
+function markCustom(){prefs.active='custom';prefs.custom={parts:{...prefs.parts},own:pickOwn(key=>partOf[key])}}
 // Bring settings saved by earlier versions into the form above.
 function upgradeLook(){
-  if(prefs.parts)return;
-  const old=prefs.look||{},preset=PRESETS[prefs.preset]?prefs.preset:'torque',base=PRESETS[old.menu]?old.menu:preset;
-  prefs.parts=Object.fromEntries(PARTS.map(([part])=>[part,base]));
-  prefs.own={};
-  // 2.0 presets also set the colours; those were the preset's choice, not the listener's.
-  const byPreset=!old.menu&&preset!=='torque';
-  if(!byPreset)for(const [key,value] of Object.entries(old))if(key in LOOK_DEFAULTS&&value!==fromPresets()[key])prefs.own[key]=value;
-  delete prefs.look;delete prefs.preset;
+  if(!prefs.parts){
+    const old=prefs.look||{},preset=PRESETS[prefs.preset]?prefs.preset:'spotify',base=PRESETS[old.menu]?old.menu:preset;
+    prefs.parts=Object.fromEntries(PARTS.map(([part])=>[part,base]));
+    prefs.own={};
+    // 2.0 presets also set the colours; those were the preset's choice, not the listener's.
+    const byPreset=!old.menu&&!!PRESETS[prefs.preset];
+    if(!byPreset)for(const [key,value] of Object.entries(old))if(key in LOOK_DEFAULTS&&value!==fromPresets()[key])prefs.own[key]=value;
+    delete prefs.look;delete prefs.preset;prefs.active='';
+  }
+  // The Torque preset was removed in 2.3; Spotify is the default.
+  if(prefs.own.menu==='torque')delete prefs.own.menu;
+  for(const [part] of PARTS)if(!PRESETS[prefs.parts[part]]){prefs.parts[part]='spotify';prefs.active=''}
+  if(!PRESETS[prefs.active]&&prefs.active!=='custom'){
+    const one=PARTS.every(([part])=>prefs.parts[part]===prefs.parts.nav);
+    if(one&&!Object.keys(prefs.own).some(key=>partOf[key]&&!CARD_KEYS.includes(key)))prefs.active=prefs.parts.nav;else markCustom();
+  }
 }
 // ---- menus: [view, icon, label, library tab]. "narrow" items only show below desktop width.
 const HOME=['home','home','Home'],SEARCH=['search','search','Search'],SET=['settings','settings','Settings'],HIST=['history','history','Listening history'],FAVS=['favs','favorite','Favorites'],LISTS=['lists','playlist_play','Playlists'],
   ALBUMS=['library','album','Albums','albums'],SONGS=['library','music_note','Songs','songs'],ARTISTS=['library','artist','Artists','artists'],LIB=['library','library_music','Library'],EXPLORE=['explore','explore','Explore'],MIX=['mixes','auto_awesome','Mixes'];
 const MENUS={
-  torque:{groups:[['',[['home','search','Search'],LIB,FAVS,HIST,LISTS,MIX,SET,['logs','receipt_long','Logs']]]],tabs:[['home','search','Search'],LIB,FAVS,HIST,LISTS],extra:[MIX,SET,['logs','receipt_long','Logs']]},
   spotify:{groups:[['',[MIX,['library','library_music','Your Library']]]],tabs:[HOME,SEARCH,['library','library_music','Your Library'],LISTS],extra:[MIX,FAVS,HIST,SET]},
   apple:{groups:[['',[HOME,['explore','grid_view','New'],MIX]],['Library',[['history','schedule','Recently played'],ARTISTS,ALBUMS,SONGS,FAVS]]],tabs:[HOME,['explore','grid_view','New'],LIB,SEARCH],extra:[MIX,FAVS,HIST,SET]},
   ytmusic:{groups:[['',[HOME,EXPLORE,LIB,MIX]]],tabs:[HOME,EXPLORE,LIB],extra:[SEARCH,MIX,HIST,SET],create:true},
@@ -992,14 +1063,14 @@ const MENUS={
   deezer:{groups:[['',[HOME,EXPLORE,MIX]],['Favorites',[['favs','favorite','Favorite tracks'],LISTS,ALBUMS,ARTISTS,HIST]]],tabs:[HOME,EXPLORE,['library','favorite','Favorites'],SEARCH],extra:[MIX,HIST,SET]},
   amazon:{groups:[['',[HOME,EXPLORE,MIX,LIB,FAVS,LISTS,HIST]]],tabs:[HOME,['search','search','Find'],LIB],extra:[MIX,FAVS,HIST,SET]}
 };
-const menu=()=>MENUS[look().menu]||MENUS.torque;
+const menu=()=>MENUS[look().menu]||MENUS.spotify;
 const menuButton=([v,icon,label,tab])=>'<button type="button" class="nav-icon" data-v="'+v+'"'+(tab?' data-lib="'+tab+'"':'')+' aria-label="'+label+'" title="'+label+'"><span class="material-symbols-rounded" aria-hidden="true">'+icon+'</span></button>';
 function renderMenu(){
   const m=menu(),l=look();
   $('#navItems').innerHTML=m.groups.map(([title,items])=>(title?'<p class="nav-group">'+title+'</p>':'')+items.map(menuButton).join('')).join('');
   $('#navExtra').innerHTML=m.extra.map(menuButton).join('');
   $('#tabs').innerHTML=m.tabs.map(menuButton).join('');
-  document.documentElement.toggleAttribute('data-tabsearch',l.menu!=='torque');
+  document.documentElement.toggleAttribute('data-tabsearch',true);
   // One search form, moved to wherever the layout wants it.
   const form=$('#topSearch');
   if(l.topbar==='none'&&l.searchPos==='nav')$('#navItems').before(form);else $('.top-home').after(form);
@@ -1014,15 +1085,26 @@ function sideEntry(attrs,art,icon,title,note,round){
   return '<button type="button" class="side-entry'+(round?' round':'')+'" '+attrs+' title="'+esc(title)+'">'+(art?'<img src="'+esc(art)+'" alt="" loading="lazy">':'<span class="side-art material-symbols-rounded" aria-hidden="true">'+icon+'</span>')+'<span class="side-text"><strong>'+esc(title)+'</strong><small>'+esc(note)+'</small></span></button>';
 }
 const songCount=n=>n+(n===1?' song':' songs');
+let sideFilter='';
+const libraryKinds=[['lists','Playlists'],['albums','Albums'],['artists','Artists']];
+function libraryEntries(filter,make){
+  const out=[];
+  if(!filter||filter==='lists'){
+    out.push(make('data-v="favs"','','favorite','Favorite songs','Playlist · '+songCount(db.favs.length)));
+    if(db.lib.length)out.push(make('data-v="library" data-lib="songs"','','library_music','Saved songs','Playlist · '+songCount(db.lib.length)));
+    for(const [name,list] of Object.entries(db.lists))out.push(make('data-v="playlist" data-x="'+esc(name)+'"',list.find(t=>t.art)?.art,'queue_music',name,'Playlist · '+songCount(list.length)));
+  }
+  if(!filter||filter==='albums')for(const a of db.albums)out.push(make('data-v="album" data-x="'+esc(a.id)+'"',a.art,'album',a.title,'Album · '+(a.artist||'')));
+  if(!filter||filter==='artists')for(const a of db.artists)out.push(make('data-v="artist" data-x="'+esc(a.id)+'"',a.art,'person',a.title,'Artist',true));
+  return out.join('');
+}
+const libraryChips=action=>'<div class="side-chips" role="group" aria-label="Filter library">'+libraryKinds.map(([key,label])=>'<button type="button" data-do="'+action+'" data-tab="'+key+'" aria-pressed="'+(sideFilter===key)+'">'+label+'</button>').join('')+'</div>';
 function renderSideList(){
   const mode=look().sideList,box=$('#navList');if(mode==='none'){box.innerHTML='';return}
-  const lists=Object.entries(db.lists).map(([name,list])=>sideEntry('data-v="playlist" data-x="'+esc(name)+'"',list.find(t=>t.art)?.art,'queue_music',name,'Playlist · '+songCount(list.length)));
-  let h=mode==='library'?'':'<p class="nav-group">Playlists</p>';
-  h+='<button type="button" class="side-entry side-new" data-do="newlist"><span class="side-art material-symbols-rounded" aria-hidden="true">add</span><span class="side-text"><strong>New playlist</strong></span></button>';
-  if(mode==='library'||menu().create)h+=sideEntry('data-v="favs"','','favorite','Favorite songs','Playlist · '+songCount(db.favs.length));
-  h+=lists.join('');
-  if(mode==='library')h+=db.albums.map(a=>sideEntry('data-v="album" data-x="'+esc(a.id)+'"',a.art,'album',a.title,'Album · '+(a.artist||''))).join('')+db.artists.map(a=>sideEntry('data-v="artist" data-x="'+esc(a.id)+'"',a.art,'person',a.title,'Artist',true)).join('');
-  box.innerHTML=h;
+  const add='<button type="button" class="side-entry side-new" data-do="newlist"><span class="side-art material-symbols-rounded" aria-hidden="true">add</span><span class="side-text"><strong>New playlist</strong></span></button>';
+  if(mode==='library'){box.innerHTML=libraryChips('sidefilter')+add+libraryEntries(sideFilter,sideEntry);return}
+  box.innerHTML='<p class="nav-group">Playlists</p>'+add+(menu().create?sideEntry('data-v="favs"','','favorite','Favorite songs','Playlist · '+songCount(db.favs.length)):'')+
+    Object.entries(db.lists).map(([name,list])=>sideEntry('data-v="playlist" data-x="'+esc(name)+'"',list.find(t=>t.art)?.art,'queue_music',name,'Playlist · '+songCount(list.length))).join('');
 }
 function markMenu(){
   const current=view==='home'&&arg?'search':view,hasSearch=!!document.querySelector('#tabs [data-v="search"]');
@@ -1036,12 +1118,12 @@ function markMenu(){
 // ---- now playing panel (wide screens)
 let panelKey='';
 function updateNowPanel(){
-  if(look().nowPanel!=='show')return;
-  const next=queue.slice(qi+1,qi+9),key=[activeTrack?.t,activeTrack?.a,activeTrack?.art,...next.map(t=>t.t+t.a)].join('|');
+  if(look().nowPanel!=='show'&&!document.documentElement.hasAttribute('data-nowpage'))return;
+  const next=queue.slice(qi+1,qi+31),key=[activeTrack?.t,activeTrack?.a,activeTrack?.art,...next.map(t=>t.t+t.a)].join('|');
   if(key===panelKey&&$('#nowPanel').innerHTML)return;panelKey=key;
   const t=activeTrack;
-  $('#nowPanel').innerHTML=(t?'<p class="panel-head">'+esc(t.album||'Now playing')+'</p>'+(t.art?'<img class="panel-art" src="'+esc(t.art)+'" alt="">':'<span class="panel-art entity-placeholder material-symbols-rounded" aria-hidden="true">music_note</span>')+'<strong class="panel-title">'+esc(t.t)+'</strong><button type="button" class="panel-artist" data-do="playerartist">'+esc(t.a)+'</button>':'<p class="panel-head">Now playing</p><p class="muted">Play something and it shows up here.</p>')+
-    (next.length?'<p class="panel-head">Next in queue</p>'+next.map((track,i)=>'<button type="button" class="side-entry" data-do="playnext" data-n="'+(qi+1+i)+'">'+(track.art?'<img src="'+esc(track.art)+'" alt="" loading="lazy">':'<span class="side-art material-symbols-rounded" aria-hidden="true">music_note</span>')+'<span class="side-text"><strong>'+esc(track.t)+'</strong><small>'+esc(track.a)+'</small></span></button>').join('')+'<button type="button" class="panel-artist" data-v="queue">Open queue</button>':'');
+  $('#nowPanel').innerHTML='<button type="button" class="top-icon panel-close" data-do="closepanel" aria-label="Close" title="Close"><span class="material-symbols-rounded" aria-hidden="true">close</span></button><div class="panel-now">'+(t?'<p class="panel-head">'+esc(t.album||'Now playing')+'</p>'+(t.art?'<img class="panel-art" src="'+esc(t.art)+'" alt="">':'<span class="panel-art entity-placeholder material-symbols-rounded" aria-hidden="true">music_note</span>')+'<strong class="panel-title">'+esc(t.t)+'</strong><button type="button" class="panel-artist" data-do="playerartist">'+esc(t.a)+'</button>':'<p class="panel-head">Now playing</p><p class="muted">Play something and it shows up here.</p>')+'</div><div class="panel-next">'+
+    (next.length?'<p class="panel-head">Next in queue</p>'+next.map((track,i)=>'<button type="button" class="side-entry" data-do="playnext" data-n="'+(qi+1+i)+'">'+(track.art?'<img src="'+esc(track.art)+'" alt="" loading="lazy">':'<span class="side-art material-symbols-rounded" aria-hidden="true">music_note</span>')+'<span class="side-text"><strong>'+esc(track.t)+'</strong><small>'+esc(track.a)+'</small></span></button>').join('')+'<button type="button" class="panel-artist" data-v="queue">Open queue</button>':'')+'</div>';
 }
 // The page itself scrolls, except in the panel layout, where the middle panel does.
 const pageScroller=()=>{const m=$('#main');return getComputedStyle(m).overflowY==='auto'?m:document.scrollingElement||document.documentElement};
@@ -1077,12 +1159,22 @@ function applyLook(){
   const root=document.documentElement;
   upgradeLook();
   for(const [key,value] of Object.entries(look()))root.setAttribute('data-l-'+key.toLowerCase(),value);
+  if(prefs.sideClosed)root.setAttribute('data-l-navlabels',look().navLabels==='hide'?'show':'hide');
+  if(prefs.panelClosed)root.setAttribute('data-l-nowpanel','hide');
   if(prefs.accentColor)root.style.setProperty('--hi',prefs.accentColor,'important');else root.style.removeProperty('--hi');
-  setExpanded(false);renderMenu();panelKey='';updateNowPanel();
+  setExpanded(false);renderMenu();panelKey='';updateNowPanel();markQueue();
 }
 function applyPreset(name,part=''){
   upgradeLook();
-  prefs.parts=part?{...prefs.parts,[part]:name}:Object.fromEntries(PARTS.map(([key])=>[key,name]));
+  if(part){prefs.parts={...prefs.parts,[part]:name};markCustom()}
+  else if(name==='custom'){
+    if(!prefs.custom)return;
+    prefs.parts={...prefs.custom.parts};prefs.own={...pickOwn(key=>!partOf[key]),...prefs.custom.own};prefs.active='custom';
+  }else{
+    prefs.parts=Object.fromEntries(PARTS.map(([key])=>[key,name]));
+    prefs.own=pickOwn(key=>!partOf[key]||CARD_KEYS.includes(key));prefs.active=name;
+  }
+  prefs.sideClosed=prefs.panelClosed=false;
   applyPrefs();save();
 }
 function lookSelect([key,label,choices]){
@@ -1093,22 +1185,28 @@ function lookSelect([key,label,choices]){
 }
 let openParts=new Set();
 function lookSettings(){
-  const all=PARTS.every(([part])=>prefs.parts[part]===prefs.parts.nav)&&prefs.parts.nav,changes=Object.keys(prefs.own).filter(key=>partOf[key]).length;
-  const buttons=(chosen,part)=>'<div class="preset-grid">'+Object.entries(PRESETS).map(([key,[label]])=>'<button type="button" data-preset="'+key+'" data-part="'+part+'" aria-pressed="'+(chosen===key)+'">'+label+'</button>').join('')+'</div>';
-  return '<section class="settings-section"><h2>Layout presets</h2><p class="muted">Make the whole app work like another service, or mix them below. Your theme, colours and anything you set yourself stay as they are.</p>'+buttons(all,'')+
-      (changes?'<div class="setting"><span class="setting-copy"><strong>Your own layout choices</strong><small>'+changes+' set by you, used with every preset.</small></span><button type="button" id="clearOwn">Clear them</button></div>':'')+'</section>'+
+  const kept=Object.keys(prefs.own).filter(key=>partOf[key]&&(prefs.active==='custom'||CARD_KEYS.includes(key))).length;
+  const button=(key,label,chosen,part)=>'<button type="button" data-preset="'+key+'" data-part="'+part+'" aria-pressed="'+(chosen===key)+'">'+label+'</button>';
+  const buttons=(chosen,part)=>'<div class="preset-grid">'+Object.entries(PRESETS).map(([key,[label]])=>button(key,label,chosen,part)).join('')+(!part&&prefs.custom?button('custom','Custom',chosen,''):'')+'</div>';
+  return '<section class="settings-section"><h2>Layout preset</h2><p class="muted">Changing anything below turns the layout into your own Custom preset. Your theme, colours and card or list choices stay with every preset.</p>'+buttons(prefs.active,'')+
+      (kept?'<div class="setting"><span class="setting-copy"><strong>'+(prefs.active==='custom'?'Your changes':'Your card and list choices')+'</strong><small>'+kept+' set by you.</small></span><button type="button" id="clearOwn">Clear them</button></div>':'')+'</section>'+
     PARTS.map(([part,title])=>'<section class="settings-section"><h2>'+title+'</h2>'+buttons(prefs.parts[part],part)+'<details class="fine-tune" data-part="'+part+'"'+(openParts.has(part)?' open':'')+'><summary>Fine-tune</summary>'+LOOK.find(group=>group[2]===part)[1].map(lookSelect).join('')+'</details></section>').join('')+
     '<section class="settings-section"><h2>Colours and type</h2>'+LOOK[0][1].map(lookSelect).join('')+'<div class="setting"><span class="setting-copy"><strong>Custom accent colour</strong></span><span><input type="color" id="accentColor" aria-label="Custom accent colour" value="'+(prefs.accentColor||'#a78bfa')+'"> <button type="button" id="accentReset">Reset</button></span></div></section>';
+}
+function showActivePreset(){
+  const grid=$('#main .preset-grid');if(!grid)return;
+  if(!grid.querySelector('[data-preset="custom"]'))grid.insertAdjacentHTML('beforeend','<button type="button" data-preset="custom" data-part="">Custom</button>');
+  grid.querySelectorAll('[data-preset]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.preset===prefs.active)));
 }
 document.addEventListener('toggle',e=>{const part=e.target.dataset?.part;if(part&&e.target.matches('.fine-tune'))openParts[e.target.open?'add':'delete'](part)},true);
 document.addEventListener('change',e=>{
   const key=e.target.dataset?.look;
-  if(key){const own={...prefs.own};if(e.target.value)own[key]=e.target.value;else delete own[key];prefs.own=own;applyLook();save()}
+  if(key){const own={...prefs.own};if(e.target.value)own[key]=e.target.value;else delete own[key];prefs.own=own;if(partOf[key]){markCustom();showActivePreset()}applyLook();save()}
   if(e.target.id==='accentColor'){prefs.accentColor=e.target.value;applyLook();save()}
 });
 document.addEventListener('click',async e=>{
   const chosen=e.target.closest('[data-preset]')?.dataset,clear=e.target.closest('#clearOwn');
-  if(clear){prefs.own=Object.fromEntries(Object.entries(prefs.own).filter(([key])=>!partOf[key]));applyLook();save()}
+  if(clear){prefs.own=pickOwn(key=>!partOf[key]);if(prefs.active==='custom')prefs.active='';upgradeLook();applyLook();save()}
   if(chosen||clear){if(chosen)applyPreset(chosen.preset,chosen.part);const y=pageY();await go('settings');setPageY(y)}
   if(e.target.closest('#accentReset')){prefs.accentColor='';applyLook();save()}
 });
@@ -1368,10 +1466,18 @@ const views={
       if(me!==seq)return '';
       const albums=result.albums||[],artists=result.artists||[],recordings=result.recordings||[];
       const limit=prefs.resultLimit,songsFailed=result.errors?.includes('songs');
-      if(artists.length)h+='<h2>Artists</h2>'+entityRows(artists.slice(0,prefs.resultLimit),'searchArtists');
-      if(albums.length)h+='<h2>Albums</h2>'+entityRows(albums.slice(0,prefs.resultLimit),'searchAlbums');
+      const chip=resultFor===s?resultFilter:'all',shows=kind=>chip==='all'||chip===kind,list=recordings.slice(0,limit).map(trackOf),onTop=look().searchTop==='top'&&chip==='all'&&list.length;
+      if(look().searchTop==='top')h+='<div class="home-chips" role="group" aria-label="Show results">'+['all','songs','artists','albums'].map(tab=>'<button type="button" data-do="resultchip" data-tab="'+tab+'" aria-pressed="'+(tab===chip)+'">'+tab[0].toUpperCase()+tab.slice(1)+'</button>').join('')+'</div>';
+      if(onTop){
+        const q=normalizeMatchText(s),hit=(items,kind)=>items.find(item=>normalizeMatchText(item.title)===q)&&[items.find(item=>normalizeMatchText(item.title)===q),kind];
+        const [best,kind]=hit(artists,'artist')||hit(albums,'album')||(artists[0]?[artists[0],'artist']:albums[0]?[albums[0],'album']:[null,'']);
+        h+='<div class="result-top">'+(best?'<section><h2>Top result</h2><article class="entity-card-wrap top-result'+(kind==='artist'?' is-artist':'')+'"><button type="button" class="entity-card" data-v="'+kind+'" data-x="'+esc(best.id)+'">'+(best.art?'<img src="'+esc(best.art)+'" alt="">':'<span class="entity-placeholder material-symbols-rounded" aria-hidden="true">'+(kind==='artist'?'person':'album')+'</span>')+'<strong>'+esc(best.title)+'</strong><small>'+(kind==='artist'?'Artist':'Album · '+esc(best.artist))+'</small></button></article></section>':'')+'<section class="top-songs"><h2>Songs</h2>'+rows(list.slice(0,4),'','searchTop')+'</section></div>';
+      }
+      if(shows('artists')&&artists.length)h+='<h2>Artists</h2>'+entityRows(artists.slice(0,prefs.resultLimit),'searchArtists');
+      if(shows('albums')&&albums.length)h+='<h2>Albums</h2>'+entityRows(albums.slice(0,prefs.resultLimit),'searchAlbums');
       if(result.errors?.length)h+='<p class="muted">The Deezer catalog could not load: '+esc(result.errors.join(', '))+'.</p>';
-      if(recordings.length)h+='<h2>Songs</h2>'+rows(recordings.slice(0,limit).map(trackOf));
+      const rest=onTop?list.slice(4):list;
+      if(list.length){if(shows('songs')&&rest.length)h+='<h2>'+(onTop?'More songs':'Songs')+'</h2>'+rows(rest,'','searchSongs')}
       else if(songsFailed){
         h+='<h2>Songs</h2><div id="songs"></div><p id="songStatus" class="muted" role="status">Searching for songs…</p>';
         afterRender=async()=>{
@@ -1449,8 +1555,13 @@ const views={
     return h;
   },
   library:async()=>{
+    // One list of playlists, albums and artists, with filters.
+    if(look().libMixed==='mixed'&&libTab!=='songs'){
+      const cards=look().libAlbums==='cards',card=(attrs,art,icon,title,note,round)=>'<article class="entity-card-wrap'+(round?' is-artist':'')+'"><button type="button" class="entity-card" '+attrs+'>'+(art?'<img src="'+esc(art)+'" alt="" loading="lazy">':'<span class="entity-placeholder material-symbols-rounded" aria-hidden="true">'+icon+'</span>')+'<strong>'+esc(title)+'</strong><small>'+esc(note)+'</small></button></article>';
+      return '<h1>Your Library</h1><div class="library-bar">'+libraryChips('libfilter')+'<button type="button" class="top-icon" data-do="newlist" aria-label="New playlist" title="New playlist"><span class="material-symbols-rounded" aria-hidden="true">add</span></button></div><div class="'+(cards?'entity-grid':'mini-list')+'">'+libraryEntries(sideFilter,cards?card:sideEntry)+'</div>';
+    }
     let h='<div class="history-heading"><div><p class="eyebrow">YOUR COLLECTION</p><h1>Library</h1></div></div>';
-    h+='<div class="lib-tabs" role="tablist" aria-label="Library sections">'+['albums','songs','artists'].map(tab=>'<button type="button" role="tab" data-do="libtab" data-tab="'+tab+'" aria-selected="'+(tab===libTab)+'">'+tab[0].toUpperCase()+tab.slice(1)+'</button>').join('')+(look().menu==='torque'?'':'<button type="button" role="tab" data-v="lists">Playlists</button><button type="button" role="tab" data-v="favs">Favorites</button>')+'</div>';
+    h+='<div class="lib-tabs" role="tablist" aria-label="Library sections">'+['albums','songs','artists'].map(tab=>'<button type="button" role="tab" data-do="libtab" data-tab="'+tab+'" aria-selected="'+(tab===libTab)+'">'+tab[0].toUpperCase()+tab.slice(1)+'</button>').join('')+'<button type="button" role="tab" data-v="lists">Playlists</button><button type="button" role="tab" data-v="favs">Favorites</button>'+'</div>';
     // An empty tab stays blank: no placeholder message.
     if(libTab==='songs'){if(db.lib.length)h+=songList([...db.lib].sort((a,b)=>String(a.t||'').localeCompare(String(b.t||''))),look().libSongs,'libSongs')}
     else if(libTab==='artists'){if(db.artists.length)h+=entityRows(db.artists,'libraryArtists')}
@@ -1488,16 +1599,29 @@ const views={
   },
   settings:async()=>`<h1>Settings</h1><section class="settings-section"><h2>About Torque</h2><div class="setting"><span class="setting-copy"><strong>Version</strong><small>Build currently deployed from the main branch.</small></span><strong>v${APP_VERSION}</strong></div></section><section class="settings-section"><h2>Your data</h2><div class="setting"><span class="setting-copy"><strong>Logs</strong><small>What the app has been doing, for finding problems.</small></span><button type="button" data-v="logs">Open logs</button></div><div class="setting"><span class="setting-copy"><strong>Clear data</strong><small>Erase everything Torque has saved in this browser.</small></span><button type="button" id="clearData2">Clear data</button></div><div class="setting"><span class="setting-copy"><strong>Backup</strong><small>Move your library, playlists and settings to another address or device.</small></span><span><button type="button" id="exportData">Export</button> <button type="button" id="importData">Import</button><input type="file" id="importFile" accept=".json,application/json" hidden></span></div><div class="setting"><span class="setting-copy"><strong>Last.fm history</strong><small>Add plays from a CSV or JSON export, such as one from <a href="https://lastfmstats.com" target="_blank" rel="noopener">lastfmstats.com</a>.</small></span><span><button type="button" id="importHistory">Import file</button><input type="file" id="historyFile" accept=".csv,.json,.txt,text/csv,application/json" hidden></span></div></section><section class="settings-section"><h2>Appearance</h2><label class="setting"><span class="setting-copy"><strong>Theme</strong><small>Choose the visual style.</small></span><select id="prefTheme"><option value="classic">Classic</option><option value="midnight">Midnight</option><option value="ocean">Ocean</option><option value="sunset">Sunset</option><option value="forest">Forest</option><option value="frutiger">Frutiger Aero</option></select></label><label class="setting"><span class="setting-copy"><strong>Appearance</strong><small>Each theme supports all three variants.</small></span><select id="prefVariant"><option value="light">Light</option><option value="dark">Dark</option><option value="amoled">AMOLED</option></select></label><label class="setting" id="accentSetting"><span class="setting-copy"><strong>Accent color</strong><small>Custom accent for themes that support it.</small></span><select id="prefAccent"><option value="violet">Violet</option><option value="blue">Blue</option><option value="pink">Pink</option><option value="green">Green</option><option value="orange">Orange</option></select></label><label class="setting"><span class="setting-copy"><strong>List density</strong><small>Comfortable or compact rows.</small></span><select id="prefDensity"><option value="comfortable">Comfortable</option><option value="compact">Compact</option></select></label><label class="setting"><span class="setting-copy"><strong>Motion effects</strong><small>Allow animated themes and interface transitions.</small></span><input id="prefMotion" type="checkbox"></label></section>${lookSettings()}${homeSettings()}<section class="settings-section"><h2>Playback</h2><label class="setting"><span class="setting-copy"><strong>Prefer explicit versions</strong><small>Pick explicit releases and uncensored videos over clean or radio edits, when both exist.</small></span><input type="checkbox" data-home="explicit"${prefs.explicit?' checked':''}></label><label class="setting"><span class="setting-copy"><strong>Skip creator sponsorships</strong><small>Community-submitted sponsor segments; not YouTube-served ads.</small></span><input id="settingsSponsors" type="checkbox" ${skipSponsors?'checked':''}></label><label class="setting"><span class="setting-copy"><strong>Automatically play next</strong><small>Continue through the queue.</small></span><input id="prefAutoNext" type="checkbox"></label><label class="setting"><span class="setting-copy"><strong>Repeat mode</strong><small>Off, repeat the queue, or repeat the current track.</small></span><select id="prefRepeatMode"><option value="off">Off</option><option value="all">Repeat queue</option><option value="one">Repeat track</option></select></label><label class="setting"><span class="setting-copy"><strong>Shuffle queue</strong><small>Choose a random next track.</small></span><input id="prefShuffle" type="checkbox"></label><label class="setting"><span class="setting-copy"><strong>Show track durations</strong><small>Show duration in result and library rows.</small></span><input id="prefDuration" type="checkbox"></label></section><section class="settings-section"><h2>Search</h2><label class="setting"><span class="setting-copy"><strong>Visible results</strong><small>Maximum results shown in each section.</small></span><select id="prefLimit"><option value="10">10</option><option value="20">20</option><option value="30">30</option></select></label></section><section class="settings-section"><h2>Storage</h2><label class="setting"><span class="setting-copy"><strong>Confirm before clearing</strong><small>Ask before clearing your local library.</small></span><input id="prefConfirm" type="checkbox"></label><p class="setting-note">Your library, favorites, playlists, listening history and preferences stay in this browser. Listening history keeps up to 500 playback sessions. No account required.</p><button id="resetPrefs"><span class="material-symbols-rounded" aria-hidden="true">restart_alt</span> Reset settings</button></section><section class="settings-section" id="licenses"><h2>Licenses</h2><p class="setting-note">Third-party software, fonts, metadata and media used by Torque.</p><div class="setting"><span class="setting-copy"><strong>Deezer</strong><small>Album, artist and track information and artwork.</small></span><a href="https://developers.deezer.com/termsofuse" target="_blank" rel="noopener">Terms</a></div><div class="setting"><span class="setting-copy"><strong>Frutiger Aero animated water</strong><small>“Water Surface 1 — Free Footage” by VFX FOOTAGE · Creative Commons Attribution 3.0 Unported (CC BY 3.0).</small></span><a href="https://commons.wikimedia.org/wiki/File:Water_Surface_1_--FREE_FOOTAGE--.webm" target="_blank" rel="noopener">Source &amp; license</a></div><div class="setting"><span class="setting-copy"><strong>Bricolage Grotesque</strong><small>Google Fonts · SIL Open Font License 1.1.</small></span><a href="https://fonts.google.com/specimen/Bricolage+Grotesque" target="_blank" rel="noopener">Font details</a></div><div class="setting"><span class="setting-copy"><strong>Material Symbols Rounded</strong><small>Google Fonts · Apache License 2.0.</small></span><a href="https://fonts.google.com/icons" target="_blank" rel="noopener">Icon library</a></div><p class="setting-note">The water clip is fetched directly from Wikimedia Commons only while Frutiger Aero motion is enabled. External services and public instances retain their own terms and policies.</p></section>`
 };
-let fromHistory=false;
-window.addEventListener('popstate',e=>{fromHistory=true;go(e.state?.v||'home',e.state?.x)});
+let fromHistory=false,typing=false,typeTimer=null;
+// Results follow what is typed in the top search box.
+$('#topQ').addEventListener('input',e=>{clearTimeout(typeTimer);const q=e.target.value.trim();if(q.length<2)return;typeTimer=setTimeout(()=>{if($('#topQ').value.trim()===q&&!(view==='home'&&arg===q)){typing=view==='home'&&!!arg;go('home',q)}},450)});
+let beforeQueue=null,returnY=null;
+window.addEventListener('popstate',async e=>{
+  const y=returnY;returnY=null;fromHistory=true;
+  await go(e.state?.v||'home',e.state?.x);if(y!==null)setPageY(y);
+});
+function markQueue(){
+  const root=document.documentElement,open=view==='queue'||root.hasAttribute('data-nowpage')||innerWidth>=1200&&root.getAttribute('data-l-nowpanel')==='show';
+  const button=$('#queueToggle'),label=open?'Close queue':'Open queue';
+  button.classList.toggle('active',open);button.setAttribute('aria-expanded',String(open));button.setAttribute('aria-label',label);button.title=label;
+}
+window.addEventListener('resize',markQueue);
 async function go(v='home',x){
   // Back and Forward move between pages inside the app.
-  if(!fromHistory&&(history.state?.v!==v||history.state?.x!==x))history[history.state?'pushState':'replaceState']({v,x},'');
-  fromHistory=false;
+  if(!fromHistory&&(history.state?.v!==v||history.state?.x!==x))history[history.state&&!typing?'pushState':'replaceState']({v,x},'');
+  fromHistory=typing=false;clearTimeout(typeTimer);setNowPage(false);
   if(look().nowView==='full')setExpanded(false);
-  view=v;arg=x;$('#main').dataset.view=v;markMenu();if(v==='home'||v==='search')$('#topQ').value=x||'';
+  if(v==='queue'&&view!=='queue')beforeQueue=$('#main').dataset.view?{y:pageY()}:null;
+  view=v;arg=x;$('#main').dataset.view=v;markMenu();markQueue();if((v==='home'||v==='search')&&!(document.activeElement===$('#topQ')&&x))$('#topQ').value=x||'';
   const me=++seq;$('#main').innerHTML='<div class="loading-view" role="status" aria-live="polite" aria-label="Loading Torque"><div class="loading-mark" aria-hidden="true"></div><div class="loading-label">Loading…</div><div class="loading-bars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div></div>';try{shown=[];afterRender=null;if(v==='home'&&x)$('#main').innerHTML='<form id="searchForm" role="search">'+searchBox(x)+'</form><p class="muted" role="status">Searching…</p>';const h=await views[v]();if(me===seq){$('#main').innerHTML=h;if(v==='settings'){const values={prefTheme:prefs.theme,prefVariant:prefs.variant,prefAccent:prefs.accent,prefDensity:prefs.density,prefMotion:prefs.motion,prefAutoNext:prefs.autoNext,prefRepeatMode:prefs.repeatMode,prefShuffle:prefs.shuffle,prefDuration:prefs.showDuration,prefLimit:String(prefs.resultLimit),prefConfirm:prefs.confirmClear};for(const [id,value] of Object.entries(values)){const el=$('#'+id);if(el){if(el.type==='checkbox')el.checked=!!value;else el.value=String(value)}}}
-  renderSideList();markMenu();addShelfArrows();
+  renderSideList();markMenu();addShelfArrows();dressPage();
   const after=afterRender;afterRender=null;
   if(after)await after();}}catch(e){
   if(me===seq){
@@ -2134,24 +2258,93 @@ onAudio('timeupdate',()=>{
 const toggle=(key,t)=>{const i=db[key].findIndex(x=>same(x,t));i<0?db[key].push(t):db[key].splice(i,1);save()};
 let sheetTrack=null;
 let sheetDrop=null;
-function more(t,drop){
-  sheetDrop=drop;
-  sheetTrack=t;
-  const item=(act,icon,label)=>'<button type="button" data-sheet="'+act+'"><span class="material-symbols-rounded" aria-hidden="true">'+icon+'</span>'+label+'</button>';
-  $('#sheet').innerHTML='<strong>'+esc(t.t)+'</strong><small>'+esc(t.a)+'</small>'+item('next','playlist_play','Play next')+item('end','playlist_add','Add to queue')+item('fav','favorite',db.favs.some(x=>same(x,t))?'Remove from favorites':'Add to favorites')+item('lib','library_add',db.lib.some(x=>same(x,t))?'Remove from library':'Save to library')+item('list','queue_music','Add to playlist')+(drop?item('drop','remove_circle','Remove from this playlist'):'')+item('close','close','Close');
-  $('#sheet').showModal?.();
+const sheetItem=(act,icon,label,extra='')=>'<button type="button" data-sheet="'+act+'"'+extra+'><span class="material-symbols-rounded" aria-hidden="true">'+icon+'</span>'+label+'</button>';
+// "at" is where to open it on desktop, like a normal menu. On phones it slides up from the bottom.
+function more(t,drop,at){
+  sheetDrop=drop;sheetTrack=t;
+  const sheet=$('#sheet');
+  sheet.innerHTML='<div class="sheet-head">'+(t.art?'<img src="'+esc(t.art)+'" alt="">':'')+'<div><strong>'+esc(t.t)+'</strong><small>'+esc(t.a)+'</small></div></div>'+sheetItem('next','playlist_play','Play next')+sheetItem('end','playlist_add','Add to queue')+sheetItem('list','queue_music','Add to playlist')+sheetItem('fav','favorite',db.favs.some(x=>same(x,t))?'Remove from favorites':'Add to favorites')+sheetItem('lib','library_add',db.lib.some(x=>same(x,t))?'Remove from library':'Save to library')+(drop?sheetItem('drop','remove_circle','Remove from this playlist'):'')+sheetItem('mix','auto_awesome','Go to artist mix')+sheetItem('artist','person','Go to artist')+sheetItem('close','close','Close');
+  sheet.showModal?.();placeSheet(at);
 }
+let sheetAt=null;
+function placeSheet(at=sheetAt){
+  const sheet=$('#sheet');sheetAt=at;sheet.style.cssText='';
+  if(!at||innerWidth<900)return;
+  const {width,height}=sheet.getBoundingClientRect();
+  sheet.style.cssText='margin:0;left:'+Math.max(8,Math.min(at.x,innerWidth-width-8))+'px;top:'+Math.max(8,Math.min(at.y,innerHeight-height-8))+'px';
+}
+const desktopPointer=matchMedia('(hover:hover) and (pointer:fine)');
+// Only albums and playlists (mixes, favorites and saved songs included) carry on with the
+// songs that follow. A song picked anywhere else plays on its own.
+const keepsGoing=group=>view!=='artist'&&/^(album|favs|libSongs|playlist-\d+)$/.test(group||'');
+const needsDouble=()=>innerWidth>=900&&desktopPointer.matches&&look().rowClick==='double';
+document.addEventListener('dblclick',e=>{
+  if(!needsDouble()||e.target.closest('button,a,input,select'))return;
+  const row=e.target.closest('#main .row');if(row){getSelection()?.removeAllRanges();row.querySelector('[data-do="play"]')?.click()}
+});
+document.addEventListener('contextmenu',e=>{
+  const row=e.target.closest('#main .row'),t=shown[row?.querySelector('[data-do="play"]')?.dataset.i];
+  if(!t||innerWidth<900)return;
+  e.preventDefault();more(t,row.querySelector('[data-do="drop"]'),{x:e.clientX,y:e.clientY});
+});
+// ---- playing straight from a cover
+async function cardSongs(d){
+  if(d.do==='entity'){const item=entityShown[d.entityGroup]?.[+d.i];d={v:entityKindForGroup(d.entityGroup,item),x:item?.id}}
+  if(d.do==='openmix')d={v:'mix',x:d.mix};
+  if(d.do==='topopen'){const match=await catalogMatch(d.kind,d.title,d.artist).catch(()=>null);
+    if(!match)return arrange([...db.history,...savedSongs()].filter(t=>statKey(t.a)===statKey(d.artist)&&(d.kind==='artist'||statKey(t.album)===statKey(d.title))),50,50);
+    d={v:d.kind,x:'dz'+match.id}}
+  if(d.v==='playlist')return db.lists[d.x]||[];
+  if(d.v==='favs')return db.favs;
+  if(d.v==='library')return db.lib;
+  if(d.v==='mix'){if(!mixCache.has(d.x))mixCache.set(d.x,buildMix(d.x).catch(error=>{mixCache.delete(d.x);throw error}));return (await mixCache.get(d.x)).tracks}
+  if(d.v==='album')return (await catalogAlbum(d.x)).tracks.map(trackOf);
+  if(d.v==='artist')return (await catalogArtist(d.x)).recordings.map(trackOf);
+  return [];
+}
+async function playCard(card){
+  if(card.dataset.do==='play')return card.click();
+  try{const songs=await cardSongs({...card.dataset});if(songs.length)play(songs,0);else notify('There is nothing to play there yet.')}
+  catch(error){addLog('warn','Could not play from the cover.',{error:error?.message});notify('That could not be loaded from Deezer.')}
+}
+// Added after a page is drawn: play buttons on covers, and headings over song columns.
+function dressPage(){
+  document.querySelectorAll('#main .entity-card-wrap').forEach(wrap=>{
+    if(wrap.querySelector('.cover-play')||!wrap.querySelector('.entity-card'))return;
+    const name=wrap.querySelector('strong')?.textContent||'';
+    wrap.insertAdjacentHTML('beforeend','<div class="cover-box"><button type="button" class="cover-play" data-do="playcard" aria-label="Play '+esc(name)+'" title="Play"><span class="material-symbols-rounded" aria-hidden="true">play_arrow</span></button></div>');
+  });
+  document.querySelectorAll('#main .tracklist').forEach(list=>{
+    if(list.querySelector('.row')&&!list.querySelector('.track-head'))list.insertAdjacentHTML('afterbegin','<div class="track-head" aria-hidden="true"><span class="h-num">#</span><span class="h-title">Title</span><span class="h-album">Album</span><span class="h-time material-symbols-rounded">schedule</span></div>');
+  });
+}
+// ---- full-window now playing page (desktop)
+function setNowPage(open){
+  const root=document.documentElement;if(root.hasAttribute('data-nowpage')===open)return;
+  root.toggleAttribute('data-nowpage',open);panelKey='';updateNowPanel();markQueue();
+}
+function togglePanel(){prefs.panelClosed=!prefs.panelClosed;applyLook();save()}
+$('#playerArt').addEventListener('click',()=>{if(innerWidth>=900&&activeTrack)setNowPage(!document.documentElement.hasAttribute('data-nowpage'))});
 $('#sheet').onclick=async e=>{
-  const act=e.target.closest('[data-sheet]')?.dataset.sheet,t=sheetTrack;
+  const button=e.target.closest('[data-sheet]'),act=button?.dataset.sheet,picked=button?.dataset.n,t=sheetTrack;
   if(!act&&e.target!==$('#sheet'))return;
   $('#sheet').close?.();
   if(!t||!act||act==='close')return;
   if(act==='drop'){sheetDrop.click();return}
+  if(act==='mix')return go('mix','artist:'+(scrobbleNames(t)?.artist||t.a));
+  if(act==='artist'){const match=await catalogMatch('artist',t.a,t.a).catch(()=>null);return match?go('artist','dz'+match.id):go('home',t.a)}
+  const addTo=name=>{if(!Object.hasOwn(db.lists,name))db.lists[name]=[];if(!db.lists[name].some(x=>same(x,t)))db.lists[name].push({...t});notify('Added to “'+name+'”.')};
+  if(act==='list'){
+    // Second page of the menu: choose which playlist.
+    $('#sheet').innerHTML='<div class="sheet-head"><div><strong>Add to playlist</strong><small>'+esc(t.t)+'</small></div></div>'+sheetItem('newlist','add','New playlist')+Object.keys(db.lists).map((name,i)=>sheetItem('pick','queue_music',esc(name),' data-n="'+i+'"')).join('')+sheetItem('close','close','Cancel');
+    $('#sheet').showModal?.();placeSheet();return;
+  }
+  if(act==='pick')addTo(Object.keys(db.lists)[+picked]);
+  if(act==='newlist'){const k=prompt('Playlist name')?.trim();if(!k)return;addTo(k)}
   if(act==='next')queue.splice(qi+1,0,t);
   if(act==='end')queue.push(t);
   if(act==='fav')toggle('favs',t);
   if(act==='lib')toggle('lib',t);
-  if(act==='list'){const k=prompt('Playlist name ('+(Object.keys(db.lists).join(', ')||'new')+')');if(k){if(!Object.hasOwn(db.lists,k))db.lists[k]=[];if(!db.lists[k].some(x=>same(x,t)))db.lists[k].push(t)}}
   save();syncPlayerControls();
   if(view!=='home'||!arg){const y=pageY();await go(view,arg);setPageY(y)}
 };
@@ -2165,10 +2358,13 @@ $('.player-track').addEventListener('click',e=>{
   if(innerWidth>700||look().nowView!=='full'||$('#player').classList.contains('expanded')||e.target.closest('#playerFav,#playerLib'))return;
   e.stopPropagation();setExpanded(true);
 });
-document.addEventListener('keydown',e=>{if(e.key==='Escape')setExpanded(false)});
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'){setExpanded(false);setNowPage(false)}
+  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();if($('#topQ').offsetParent)$('#topQ').focus();else go('search')}
+});
 document.addEventListener('click',e=>{if(e.target.closest('#clearData2'))$('#clearData').click()});
 $('#navBack').onclick=()=>history.back();$('#navForward').onclick=()=>history.forward();
-$('#navToggle').onclick=()=>{prefs.own={...prefs.own,navLabels:look().navLabels==='hide'?'show':'hide'};applyLook();save()};
+$('#navToggle').onclick=()=>{prefs.sideClosed=!prefs.sideClosed;applyLook();save()};
 document.addEventListener('submit',e=>{
   if(e.target.id==='mixForm'){
     e.preventDefault();const f=new FormData(e.target),picked=[1,2,3].map(n=>e.target.elements['g'+n]).filter(x=>x.value);
@@ -2181,7 +2377,12 @@ document.addEventListener('submit',e=>{
   e.preventDefault();const q=$(input);q.blur();go('home',q.value.trim());
 });
 document.onclick=async e=>{
-  const el=e.target.closest('[data-v],[data-do]');if(!el){e.target.closest('#main .row')?.querySelector('[data-do="play"]')?.click();return}
+  const el=e.target.closest('[data-v],[data-do]');if(!el){
+    const row=e.target.closest('#main .row');if(!row||e.target.closest('a,input,select,summary'))return;
+    if(needsDouble()){document.querySelectorAll('#main .row.selected').forEach(r=>r.classList.remove('selected'));row.classList.add('selected')}
+    else row.querySelector('[data-do="play"]')?.click();
+    return;
+  }
   if(el.dataset.do==='libtab'){libTab=el.dataset.tab;await go('library');document.querySelector('.lib-tabs [aria-selected="true"]')?.focus({preventScroll:true});return}
   const {v,x,i,l}=el.dataset,a=el.dataset.do;
   if(a==='playnext'){const n=+el.dataset.n;if(queue[n]){qi=n;save();syncPlayerControls();start(queue[n])}return}
@@ -2193,8 +2394,17 @@ document.onclick=async e=>{
     let title=mix.title;for(let n=2;Object.hasOwn(db.lists,title);n++)title=mix.title+' '+n;
     db.lists[title]=mix.tracks.map(track=>({...track}));save();renderSideList();notify('Saved as “'+title+'”.');return;
   }
+  if(a==='resultchip'){resultFilter=el.dataset.tab;resultFor=String(arg||'');return go('home',arg)}
+  if(a==='sidefilter'||a==='libfilter'){sideFilter=sideFilter===el.dataset.tab?'':el.dataset.tab;if(view==='library'&&look().libMixed==='mixed')return go('library');renderSideList();markMenu();return}
+  if(a==='playcard')return playCard(el.closest('.entity-card-wrap,.mini-wrap').querySelector('.entity-card,.mini-row'));
+  if(a==='closepanel'){if(document.documentElement.hasAttribute('data-nowpage'))setNowPage(false);else togglePanel();return}
   if(a==='homechip'){homeFilter=el.dataset.tab;return go('home')}
-  if(v){if(el.dataset.lib)libTab=el.dataset.lib;return go(v,x)}
+  if(v){
+    // The library heading folds the library sidebar away; elsewhere it opens the library page.
+    if(v==='library'&&!el.dataset.lib&&innerWidth>=900&&look().sideList==='library'&&el.closest('#navItems')){prefs.sideClosed=!prefs.sideClosed;applyLook();save();return}
+    if(v==='library'&&!el.dataset.lib&&look().libMixed==='mixed')libTab='albums';
+    if(el.dataset.lib)libTab=el.dataset.lib;return go(v,x);
+  }
   const t=shown[i],name=j=>Object.keys(db.lists)[+j];
   if(a==='retryview')return go(view,arg);
   if(a==='playerartist'){
@@ -2231,11 +2441,11 @@ document.onclick=async e=>{
     return match?go(kind,'dz'+match.id):go('home',kind==='album'?artist+' '+title:title);
   }
   if(a==='morehistory'){historyShown+=100;const y=pageY();await go('history');setPageY(y);return}
-  if(a==='play'){const group=el.dataset.queueGroup;const at=group==='currentQueue'?queue.indexOf(t):-1;if(at>=0){qi=at;save();syncPlayerControls();return start(queue[qi])}return group?play(rowGroups[group]||[],Number(el.dataset.listI)||0):play(t?[t]:[],0)}
+  if(a==='play'){const group=el.dataset.queueGroup;const at=group==='currentQueue'?queue.indexOf(t):-1;if(at>=0){qi=at;save();syncPlayerControls();return start(queue[qi])}return keepsGoing(group)?play(rowGroups[group]||[],Number(el.dataset.listI)||0):play(t?[t]:[],0)}
   if(a==='enqueue'){if(t){queue.push(t);save();syncPlayerControls();addLog('info','Track added to queue.',{track:t.t,queueLength:queue.length});}return}
   if(a==='clearqueue'){queue=activeTrack?[activeTrack]:[];qi=activeTrack?0:-1;save();syncPlayerControls();return go('queue')}
   if(a==='clearhistory'){if(!confirm('Clear all saved listening history from this device? Play counts are kept.'))return;await historyReady;db.history=[];if(historyLive)await historyReplace().catch(historyFailed);save();return go('history')}
-  if(a==='more')return more(t,el.closest('.row')?.querySelector('[data-do="drop"]'));
+  if(a==='more'){const box=el.getBoundingClientRect();return more(t,el.closest('.row')?.querySelector('[data-do="drop"]'),{x:box.right,y:box.bottom+4})}
   if(a==='playlist'){const list=db.lists[name(i)];return list?.length&&play(list,0)}
   if(a==='fav')toggle('favs',t);
   if(a==='lib')toggle('lib',t);
@@ -2265,7 +2475,17 @@ $('#pp').onclick=togglePlay;
 $('#shuffle').onclick=toggleShuffle;
 $('#repeat').onclick=toggleRepeat;
 $('#autoNext').onclick=toggleAutoNext;
-$('#queueToggle').onclick=()=>go('queue');
+$('#queueToggle').onclick=()=>{
+  // Already open: close it and go back to the page it was opened from.
+  if(document.documentElement.hasAttribute('data-nowpage'))return setNowPage(false);
+  if(view==='queue'){
+    if(!beforeQueue)return go('home');
+    returnY=beforeQueue.y;history.back();return;
+  }
+  if(innerWidth>=1200&&look().nowPanel==='show')return togglePanel();
+  if(innerWidth>=900&&activeTrack)return setNowPage(true);
+  go('queue');
+};
 $('#speed').onchange=e=>{audio.defaultPlaybackRate=audio.playbackRate=Number(e.target.value)||1;save()};
 $('#dj').onclick=()=>toggleDj();
 $('#playerFav').onclick=()=>{if(!activeTrack)return;toggle('favs',activeTrack);syncPlayerControls();addLog('info',db.favs.some(item=>same(item,activeTrack))?'Track added to favorites.':'Track removed from favorites.',{track:activeTrack.t});};
