@@ -4,6 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Torque</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black"><meta name="theme-color" content="#14121f">
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;800&display=swap" rel="stylesheet">
 <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,400,0,0&display=block" rel="stylesheet">
 <style>
@@ -415,7 +419,7 @@ function toggleAutoNext(){prefs.autoNext=!prefs.autoNext;save();syncPlayerContro
 function toggleMute(){audio.muted=!audio.muted;if(fadingOut)fadingOut.muted=audio.muted;syncPlayerControls();save();}
 const encode=encodeURIComponent;
 const videoIdPattern=/^[A-Za-z0-9_-]{11}$/;
-const APP_VERSION = '1.8.0';
+const APP_VERSION = '1.9.0';
 const STORAGE_KEY='torque';
 const LEGACY_STORAGE_KEY='crate';
 let historyShown=100,historyTab='recent';
@@ -424,10 +428,11 @@ let historyShown=100,historyTab='recent';
 let historyLive=false,historyStripLocal=false,historyReady=Promise.resolve(),earlyPlays=[];
 function historyTx(mode,work,name='plays'){
   return new Promise((resolve,reject)=>{
-    const open=indexedDB.open('torque',2);
+    const open=indexedDB.open('torque',3);
     open.onupgradeneeded=()=>{
       const names=open.result.objectStoreNames;
       if(!names.contains('plays'))open.result.createObjectStore('plays',{keyPath:'n',autoIncrement:true});
+      if(!names.contains('matches'))open.result.createObjectStore('matches',{keyPath:'k'});
       if(!names.contains('counts'))open.result.createObjectStore('counts',{keyPath:'k'});
     };
     open.onerror=()=>reject(open.error);
@@ -797,6 +802,7 @@ const entityRows=(items,group='default')=>{
   }).join('')+'</div>';
 };
 const searchBox=s=>'<input id="q" type="search" enterkeyhint="search" autocomplete="off" aria-label="Search" placeholder="Songs, albums, artists" value="'+esc(s)+'"><button class="go" type="submit" aria-label="Search"><span class="material-symbols-rounded" aria-hidden="true">search</span></button>';
+let pageStalled=()=>{};
 let afterRender=null,libTab='albums';
 // Only publish names we trust: catalog matches, "Artist - Topic" channels or "Artist - Title" videos.
 function scrobbleNames(t){
@@ -806,6 +812,17 @@ function scrobbleNames(t){
   return m?{artist:m[1].trim(),track:m[2].trim()}:null;
 }
 let feedSong=null;
+// Lock screen, notification and keyboard media controls.
+function updateMediaSession(){
+  if(!('mediaSession' in navigator)||!activeTrack)return;
+  const t=activeTrack;
+  navigator.mediaSession.metadata=new MediaMetadata({title:t.t,artist:t.a,album:t.album||'',artwork:t.art?[{src:t.art,sizes:'512x512'}]:[]});
+}
+if('mediaSession' in navigator){
+  for(const [action,run] of [['play',()=>togglePlay()],['pause',()=>audio.pause()],['previoustrack',()=>$('#prev').click()],['nexttrack',()=>step(1)],['seekto',d=>{audio.currentTime=d.seekTime}]])
+    try{navigator.mediaSession.setActionHandler(action,run)}catch{}
+}
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 // Publishes the current song for scrobbler extensions. Left blank when the artist is unknown.
 function updateFeed(){
   const set=(name,value)=>{const el=$('#nowFeed .'+name);if(el.textContent!==value)el.textContent=value};
@@ -835,29 +852,31 @@ function heroActions(hasTracks,save){
 function trackSection(heading,records,style){
   return (heading?'<h2>'+heading+'</h2>':'')+'<div id="songs" class="tracklist '+style+'">'+records.map((r,i)=>'<div class="track-ph" id="ph-'+i+'"><div class="grow"><div>'+esc(r.title)+'</div><small>'+esc(r.artist||'')+'</small></div></div>').join('')+'</div><p id="songStatus" class="muted" role="status">Finding playable songs…</p>';
 }
+const BUSY_TEXT='Video servers are not answering. Still trying…';
 async function fillHeroTracks(records,me,emptyMessage){
-  const all=[];
-  for(let k=0;k<records.length;k+=2){
-    const found=await Promise.all(records.slice(k,k+2).map(r=>mapMusicRecordsToTracks([r],1)));
-    if(me!==seq)return;
-    found.forEach(([track],offset)=>{
-      const holder=$('#ph-'+(k+offset));if(!holder)return;
-      if(!track){holder.classList.add('missing');holder.querySelector('small').textContent='Not available';return}
-      holder.outerHTML=rows([track],'','album',all.length);all.push(track);rowGroups.album=all;
-    });
-  }
-  $('#songStatus').textContent=all.length?'':emptyMessage;
-  for(const id of ['#playAlbum','#shuffleAlbum'])if($(id))$(id).disabled=!all.length;
+  const slots=[];
+  const status=text=>{if($('#songStatus'))$('#songStatus').textContent=text};
+  await matchAll(records,()=>me===seq,(index,track)=>{
+    status('Finding playable songs…');
+    const holder=$('#ph-'+index);if(!holder)return;
+    if(!track){holder.classList.add('missing');holder.querySelector('small').textContent='Not available';return}
+    slots[index]=track;
+    holder.outerHTML=rows([track],'','album');
+    rowGroups.album=slots.filter(Boolean); // after rows(), which would otherwise keep only this one
+    // Rows can finish out of order: renumber so the queue follows the track list.
+    document.querySelectorAll('#songs [data-list-i]').forEach((el,i)=>el.dataset.listI=i);
+    for(const id of ['#playAlbum','#shuffleAlbum'])if($(id))$(id).disabled=false;
+  },()=>status(BUSY_TEXT));
+  if(me===seq)status(slots.some(Boolean)?'':emptyMessage);
 }
 async function fillTracks(records,me,group=''){
-  const seen=new Set(),all=[];
-  for(let k=0;k<records.length;k+=2){
-    const tracks=await mapMusicRecordsToTracks(records.slice(k,k+2),2);
-    if(me!==seq)return null;
-    const fresh=tracks.filter(t=>!seen.has(t.id)&&seen.add(t.id));
-    if(fresh.length){$('#songs').insertAdjacentHTML('beforeend',rows(fresh,'',group,all.length));all.push(...fresh);if(group)rowGroups[group]=all;}
-  }
-  return all;
+  const seen=new Set(),all=[],status=text=>{if($('#songStatus'))$('#songStatus').textContent=text};
+  await matchAll(records,()=>me===seq,(index,track)=>{
+    status('Finding playable songs…');
+    if(!track||seen.has(track.id))return;
+    seen.add(track.id);$('#songs').insertAdjacentHTML('beforeend',rows([track],'',group,all.length));all.push(track);if(group)rowGroups[group]=all;
+  },()=>status(BUSY_TEXT));
+  return me===seq?all:null;
 }
 const views={
   history:async()=>{
@@ -958,7 +977,8 @@ const views={
 };
 async function go(v='home',x){view=v;arg=x;const me=++seq;$('#main').innerHTML='<div class="loading-view" role="status" aria-live="polite" aria-label="Loading Torque"><div class="loading-mark" aria-hidden="true"></div><div class="loading-label">Loading…</div><div class="loading-bars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div></div>';try{shown=[];afterRender=null;if(v==='home'&&x)$('#main').innerHTML='<form id="searchForm" role="search">'+searchBox(x)+'</form><p class="muted" role="status">Searching…</p>';const h=await views[v]();if(me===seq){$('#main').innerHTML=h;if(v==='settings'){const values={prefTheme:prefs.theme,prefVariant:prefs.variant,prefAccent:prefs.accent,prefDensity:prefs.density,prefMotion:prefs.motion,prefAutoNext:prefs.autoNext,prefRepeatMode:prefs.repeatMode,prefShuffle:prefs.shuffle,prefDuration:prefs.showDuration,prefLimit:String(prefs.resultLimit),prefConfirm:prefs.confirmClear};for(const [id,value] of Object.entries(values)){const el=$('#'+id);if(el){if(el.type==='checkbox')el.checked=!!value;else el.value=String(value)}}}
   document.querySelectorAll('nav [data-v].nav-icon').forEach(n=>n.toggleAttribute('aria-current',n.dataset.v===view));
-  const after=afterRender;afterRender=null;if(after)await after();}}catch(e){
+  const after=afterRender;afterRender=null;// Do not wait for retries: the page is usable once matching starts stalling.
+  if(after)await Promise.race([after(),new Promise(resolve=>{pageStalled=resolve})]);}}catch(e){
   if(me===seq){
     if(e?.status===503||e?.status===429){
       $('#main').innerHTML='<section class="settings-section"><p class="eyebrow">TEMPORARY CATALOG OUTAGE</p><h2>Deezer catalog temporarily unavailable</h2><p class="muted">The music catalogue is busy right now. Your selection is still here; try the lookup again in a moment.</p><button class="go" data-do="retryview" type="button"><span class="material-symbols-rounded" aria-hidden="true">refresh</span> Try again</button></section>';
@@ -1137,7 +1157,7 @@ function invidiousBrowserJson(path,force=false){
   const ordered=force?all:all.filter(base=>(instanceDownUntil.get(base)||0)<=Date.now());
   if(!ordered.length)return Promise.reject(Error('All Invidious instances are unreachable. Try again in a minute.'));
   return new Promise((resolve,reject)=>{
-    let next=0,pending=0,done=false,timer;const failures=[];
+    let next=0,pending=0,done=false,timer,anyDown=false;const failures=[];
     const launch=()=>{
       clearTimeout(timer);if(done||next>=ordered.length)return;
       const base=ordered[next++];pending++;
@@ -1145,11 +1165,11 @@ function invidiousBrowserJson(path,force=false){
         instanceDownUntil.delete(base);if(done)return;
         done=true;clearTimeout(timer);preferredInvidious=base;resolve({data,instance:base});
       },error=>{
-        pending--;if(error.down)instanceDownUntil.set(base,Date.now()+60000);
+        pending--;anyDown=anyDown||!!error.down;if(error.down)instanceDownUntil.set(base,Date.now()+60000);
         if(done)return;
         failures.push(base+' '+error.message);
         if(next<ordered.length)launch();
-        else if(!pending){done=true;addLog('warn','Invidious browser fallback could not reach an instance.',{path,failures});reject(Error('No Invidious instance could be reached directly from this browser.'))}
+        else if(!pending){done=true;addLog('warn','Invidious browser fallback could not reach an instance.',{path,failures});reject(Object.assign(Error('No Invidious instance could be reached directly from this browser.'),{rejected:!anyDown}))}
       });
       if(next<ordered.length)timer=setTimeout(launch,2500);
     };
@@ -1184,14 +1204,33 @@ function scoreInvidiousCandidate(record,item){
 }
 async function findInvidiousVideo(record){
   const key=record.id||(String(record.artist||'')+'|'+String(record.title||''));if(musicVideoMatchCache.has(key))return musicVideoMatchCache.get(key);
-  const task=(async()=>{const params=new URLSearchParams({q:[record.artist,record.title].filter(Boolean).join(' '),type:'video',region:'US'});const {data,instance}=await invidiousBrowserJson('/api/v1/search?'+params);
+  const task=(async()=>{const saved=await historyTx('readonly',store=>store.get(key),'matches').catch(()=>null);if(saved)return saved.track;
+    const params=new URLSearchParams({q:[record.artist,record.title].filter(Boolean).join(' '),type:'video',region:'US'});const {data,instance}=await invidiousBrowserJson('/api/v1/search?'+params);
     const candidates=(Array.isArray(data)?data:[]).filter(item=>item&&item.type==='video'&&videoIdPattern.test(item.videoId||'')&&Number(item.lengthSeconds)>0).map(item=>({item,score:scoreInvidiousCandidate(record,item)})).sort((a,b)=>b.score-a.score);
     const best=candidates[0];if(!best||best.score<3.4){addLog('info','No confident Invidious video match for Deezer catalog track.',{trackId:record.id,title:record.title,artist:record.artist,topScore:best?.score??null,instance});return null;}
-    const item=best.item;return {id:item.videoId,catalogTrackId:record.id||'',t:record.title||item.title||'Untitled',album:record.album||'',a:record.artist||item.author||'Unknown artist',art:record.art||thumbnailUrl(item.videoThumbnails||''),ms:Number(record.ms)||Math.max(0,Number(item.lengthSeconds)||0)*1000,source:'Deezer',provider:'Invidious'};
+    const item=best.item;const track={id:item.videoId,catalogTrackId:record.id||'',t:record.title||item.title||'Untitled',album:record.album||'',a:record.artist||item.author||'Unknown artist',art:record.art||thumbnailUrl(item.videoThumbnails||''),ms:Number(record.ms)||Math.max(0,Number(item.lengthSeconds)||0)*1000,source:'Deezer',provider:'Invidious'};
+    historyTx('readwrite',store=>store.put({k:key,track}),'matches').catch(()=>{});return track;
   })();musicVideoMatchCache.set(key,task);
-  try{const result=await task;musicVideoMatchCache.set(key,result);if(musicVideoMatchCache.size>250)musicVideoMatchCache.delete(musicVideoMatchCache.keys().next().value);return result;}catch(error){musicVideoMatchCache.delete(key);addLog('warn','Invidious recording match failed.',{trackId:record.id,title:record.title,error:error?.message||String(error)});return null;}
+  try{const result=await task;musicVideoMatchCache.set(key,result);if(musicVideoMatchCache.size>250)musicVideoMatchCache.delete(musicVideoMatchCache.keys().next().value);return result;}catch(error){musicVideoMatchCache.delete(key);addLog('warn','Invidious recording match failed.',{trackId:record.id,title:record.title,error:error?.message||String(error)});throw error;} // unreachable is not the same as no match
 }
-async function mapMusicRecordsToTracks(records,limit=12){const input=(records||[]).slice(0,Math.max(0,limit)),output=new Array(input.length);let cursor=0;async function worker(){while(true){const i=cursor++;if(i>=input.length)return;output[i]=await findInvidiousVideo(input[i]);}}await Promise.all(Array.from({length:Math.min(2,input.length)},worker));const seen=new Set();return output.filter(track=>track&&!seen.has(track.id)&&seen.add(track.id));}
+// A saved video that no longer plays is dropped, so it is looked up again next time.
+function forgetMatch(videoId){
+  musicVideoMatchCache.clear();
+  historyTx('readwrite',store=>{const read=store.getAll();read.onsuccess=()=>read.result.forEach(entry=>{if(entry.track.id===videoId)store.delete(entry.k)})},'matches').catch(()=>{});
+}
+// Checks every record, two at a time. Failures go to the back of the line and are
+// retried, with growing pauses, for as long as the page is still wanted.
+async function matchAll(records,wanted,done,waiting){
+  const line=records.map((_,i)=>i);let stuck=0;
+  while(line.length&&wanted()){
+    const batch=line.splice(0,2);
+    const results=await Promise.allSettled(batch.map(i=>findInvidiousVideo(records[i])));
+    if(!wanted())return;
+    results.forEach((result,k)=>{if(result.status==='fulfilled')done(batch[k],result.value);else line.push(batch[k])});
+    if(results.every(result=>result.status==='rejected')){waiting();pageStalled();await new Promise(resolve=>setTimeout(resolve,Math.min(30000,3000*++stuck)))}else stuck=0;
+  }
+}
+async function mapMusicRecordsToTracks(records,limit=12){const input=(records||[]).slice(0,Math.max(0,limit)),output=new Array(input.length);let cursor=0;async function worker(){while(true){const i=cursor++;if(i>=input.length)return;output[i]=await findInvidiousVideo(input[i]).catch(()=>null);}}await Promise.all(Array.from({length:Math.min(2,input.length)},worker));const seen=new Set();return output.filter(track=>track&&!seen.has(track.id)&&seen.add(track.id));}
 async function searchYouTube(query){const params=new URLSearchParams({q:query,type:'video',region:'US'});const {data}=await invidiousBrowserJson('/api/v1/search?'+params);return (Array.isArray(data)?data:[]).map(invidiousSearchItem).filter(Boolean).map(item=>({id:item.id,t:item.title,a:item.artist,art:item.art,ms:item.ms,provider:'Invidious'}));}
 async function resolveInvidiousAudio(videoId){
   const {data,instance}=await invidiousBrowserJson('/api/v1/videos/'+encodeURIComponent(videoId)+'?local=true',true);
@@ -1253,6 +1292,7 @@ async function start(t,fade){
     activeTrack=t;
     feedSong=scrobbleNames(t);
     updateFeed();
+    updateMediaSession();
     playbackSessionSequence++;
     playbackProvider='Resolving';
     loadSponsorSegments(t);
@@ -1286,6 +1326,7 @@ async function start(t,fade){
       return start(t);
     }
     endFade();
+    if(e?.rejected||/audio-only/.test(e?.message))forgetMatch(t.id);
     const message=e?.name==='NotSupportedError'
       ?'Audio source was rejected by the browser. The browser could not load the direct audio stream. The instance or audio host may be unavailable or blocked. Open Logs for details.'
       :e?.name==='NotAllowedError'
@@ -1437,7 +1478,7 @@ document.onclick=async e=>{
   if(a==='morehistory'){historyShown+=100;const y=scrollY;await go('history');scrollTo(0,y);return}
   // Imported plays have no video yet: find one the first time they are used.
   if((a==='play'||a==='enqueue')&&t&&!videoIdPattern.test(t.id)){
-    const found=await findInvidiousVideo({title:t.t,artist:t.a});
+    const found=await findInvidiousVideo({title:t.t,artist:t.a}).catch(()=>null);
     if(!found){alert('No playable match found for “'+t.t+'”.');return}
     const matched=db.history.filter(p=>!videoIdPattern.test(p.id)&&p.t===t.t&&p.a===t.a);
     matched.forEach(p=>Object.assign(p,{id:found.id,art:found.art,ms:found.ms,source:found.source}));
@@ -1470,7 +1511,7 @@ document.onkeydown=e=>{
   if(e.key.toLowerCase()==='n'){step(1);return}
   if(e.key.toLowerCase()==='p'){step(-1);return}
 };
-$('#clearData').onclick=()=>{if(prefs.confirmClear&&!confirm('Clear this browser’s Torque library, favorites, playlists, and settings?'))return;addLog('info','Playback stopped: local data cleared.',logTrackDetails({currentTime:Math.round(audio.currentTime||0)}));localStorage.removeItem(STORAGE_KEY);localStorage.removeItem(LEGACY_STORAGE_KEY);feedSong=null;historyReady.then(()=>{counts=emptyCounts();earlyPlays=[];if(historyLive)Promise.all([historyReplace(),countsReplace()]).catch(historyFailed);save()});db=blank();queue=[];qi=-1;dj=false;prefs=defaultPrefs();skipSponsors=true;sponsorFetchToken++;sponsorSegments=[];playToken++;busy=false;legacyMigrationPending=false;legacyBackupRaw=null;endFade();setVolume(1);audio.muted=false;audio.defaultPlaybackRate=audio.playbackRate=1;$('#volume').value='1';$('#speed').value='1';$('#fade').value='8';applyPrefs();audio.pause();audio.removeAttribute('src');audio.load();activeTrack=null;playbackProvider='Unknown';setDjLabel();$('#now').textContent='Pick a track to start';$('#artist').textContent='Choose something to play';$('#artist').disabled=true;$('#playerArt').removeAttribute('src');setPlayerIcon('#pp','play_arrow','Play');save();syncPlayerControls();go('home')};
+$('#clearData').onclick=()=>{if(prefs.confirmClear&&!confirm('Clear this browser’s Torque library, favorites, playlists, and settings?'))return;addLog('info','Playback stopped: local data cleared.',logTrackDetails({currentTime:Math.round(audio.currentTime||0)}));localStorage.removeItem(STORAGE_KEY);localStorage.removeItem(LEGACY_STORAGE_KEY);feedSong=null;historyReady.then(()=>{counts=emptyCounts();earlyPlays=[];historyTx('readwrite',store=>store.clear(),'matches').catch(()=>{});if(historyLive)Promise.all([historyReplace(),countsReplace()]).catch(historyFailed);save()});db=blank();queue=[];qi=-1;dj=false;prefs=defaultPrefs();skipSponsors=true;sponsorFetchToken++;sponsorSegments=[];playToken++;busy=false;legacyMigrationPending=false;legacyBackupRaw=null;endFade();setVolume(1);audio.muted=false;audio.defaultPlaybackRate=audio.playbackRate=1;$('#volume').value='1';$('#speed').value='1';$('#fade').value='8';applyPrefs();audio.pause();audio.removeAttribute('src');audio.load();activeTrack=null;playbackProvider='Unknown';setDjLabel();$('#now').textContent='Pick a track to start';$('#artist').textContent='Choose something to play';$('#artist').disabled=true;$('#playerArt').removeAttribute('src');setPlayerIcon('#pp','play_arrow','Play');save();syncPlayerControls();go('home')};
 $('#next').onclick=()=>step(1);
 $('#prev').onclick=()=>{if(!activeTrack)return;if(audio.currentTime>5){audio.currentTime=0;updateProgress();return}step(-1)};
 $('#volume').oninput=e=>{setVolume(Number(e.target.value)||0);audio.muted=false;syncPlayerControls()};

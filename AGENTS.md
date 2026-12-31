@@ -111,7 +111,7 @@ This file is the persistent project brief for AI assistants and contributors. Re
 ## Current versioning convention
 
 - The version in this document, `package.json`, `server.mjs`, `README.md`, and the UI must agree.
-- Current version: **1.8.0**.
+- Current version: **1.9.0**.
 
 
 ## Piped instance discovery update (v1.1.3)
@@ -442,3 +442,9 @@ This file is the persistent project brief for AI assistants and contributors. Re
 
 - Hero header with artwork, then round Play, Shuffle and Save. All songs are listed immediately and become playable as they match. Cards are flat with square covers (circles for artists); save actions stay in flow.
 - Current version: **1.8.0**.
+
+## Saved matches and installable app (1.9.0)
+
+- Confident video matches persist in IndexedDB (`matches`); stream addresses are never saved. Unreachable servers mean retry, never "Not available".
+- `manifest.webmanifest`, `sw.js` (network first) and the icons make the site installable. Media Session provides system controls.
+- Current version: **1.9.0**.

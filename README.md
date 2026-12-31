@@ -1,6 +1,6 @@
 # Torque
 
-**Current version: 1.8.0**
+**Current version: 1.9.0**
 
 Torque is a static page: host it with GitHub Pages (Settings > Pages > Deploy from a branch > main, root). The catalog comes from Deezer and needs no API key. (shown in Settings → About Torque).
 
