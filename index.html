@@ -753,7 +753,7 @@ const hasVideo=t=>videoIdPattern.test(t?.id||'');
 const same=(a,b)=>!!a&&!!b&&(!!a.id&&a.id===b.id||!!a.catalogTrackId&&a.catalogTrackId===b.catalogTrackId||(!hasVideo(a)||!hasVideo(b))&&a.t===b.t&&a.a===b.a&&(!a.catalogTrackId||!b.catalogTrackId));
 const trackOf=record=>({id:'dz:'+record.id,catalogTrackId:record.id,t:record.title,a:record.artist,album:record.album||'',art:record.art||'',ms:record.ms||0,artistId:record.artistId||0,explicit:!!record.explicit,source:'Deezer',provider:'Invidious'});
 const recordOf=t=>({id:t.catalogTrackId||'',title:t.t,artist:t.a,album:t.album||'',art:t.art||'',ms:t.ms||0});
-const APP_VERSION = '2.3.0';
+const APP_VERSION = '2.3.1';
 const STORAGE_KEY='torque';
 const LEGACY_STORAGE_KEY='crate';
 let historyShown=100,historyTab='recent';
@@ -1274,7 +1274,7 @@ function restore(){
       const savedPrefs={...(saved.prefs||{})};delete savedPrefs.searchType;
       if(!savedPrefs.repeatMode)savedPrefs.repeatMode=savedPrefs.repeatTrack?'one':'off';delete savedPrefs.repeatTrack;
       prefs=Object.assign(defaultPrefs(),savedPrefs);
-      if(Number.isFinite(saved.volume))setVolume(saved.volume);
+      if(Number.isFinite(saved.volume))setVolume(saved.volumeCurve?saved.volume:Math.max(0,saved.volume)**(1/VOLUME_CURVE));
       audio.muted=!!saved.muted;
       if(Number.isFinite(saved.playbackRate))audio.defaultPlaybackRate=audio.playbackRate=Math.max(.5,Math.min(2,saved.playbackRate));
       if(saved.fade && $('#fade'))$('#fade').value=String(saved.fade);
@@ -1308,7 +1308,7 @@ function restore(){
   }
 }
 const save=()=>{
-  const payload=JSON.stringify({version:2,counts:historyStripLocal?undefined:countRecords(),db:historyStripLocal?{...db,history:[]}:db,queue,qi,dj,skipSponsors,prefs,volume:userVolume,muted:audio.muted,playbackRate:audio.playbackRate,fade:$('#fade')?.value||'8'});
+  const payload=JSON.stringify({version:2,counts:historyStripLocal?undefined:countRecords(),db:historyStripLocal?{...db,history:[]}:db,queue,qi,dj,skipSponsors,prefs,volume:userVolume,volumeCurve:true,muted:audio.muted,playbackRate:audio.playbackRate,fade:$('#fade')?.value||'8'});
   try{
     if(legacyMigrationPending){
       // Free the old copy only after it has been loaded successfully in memory.
@@ -1342,12 +1342,15 @@ const players=[audio,spare],onAudio=(type,fn)=>players.forEach(el=>el.addEventLi
 let userVolume=1,fadingOut=null,fadeTimer=null;
 // iOS does not let pages change media volume, so tracks there play to the end instead of fading.
 let canFade=(()=>{const probe=document.createElement('audio');probe.volume=.5;return probe.volume===.5})();
-function setVolume(value){userVolume=Math.max(0,Math.min(1,value));if(!fadingOut)audio.volume=userVolume}
-function endFade(){if(!fadingOut)return;clearInterval(fadeTimer);const out=fadingOut;fadingOut=null;out.pause();out.removeAttribute('src');out.load();audio.volume=userVolume}
+// userVolume is the slider position. Loudness follows a curve, so the low end is easier to
+// adjust: halfway is about 18% of full power instead of 50%.
+const VOLUME_CURVE=2.5,loudness=()=>userVolume**VOLUME_CURVE;
+function setVolume(value){userVolume=Math.max(0,Math.min(1,value));if(!fadingOut)audio.volume=loudness()}
+function endFade(){if(!fadingOut)return;clearInterval(fadeTimer);const out=fadingOut;fadingOut=null;out.pause();out.removeAttribute('src');out.load();audio.volume=loudness()}
 function rampFade(){
   const out=fadingOut,from=out.volume,began=Date.now(),left=out.duration-out.currentTime;
   const ms=1000*Math.max(1,Math.min(Number($('#fade').value)||8,Number.isFinite(left)?left:8));
-  fadeTimer=setInterval(()=>{const p=Math.min(1,(Date.now()-began)/ms);out.volume=from*(1-p);audio.volume=userVolume*p;if(p===1)endFade()},100);
+  fadeTimer=setInterval(()=>{const p=Math.min(1,(Date.now()-began)/ms);out.volume=from*(1-p);audio.volume=loudness()*p;if(p===1)endFade()},100);
 };
 onAudio('ended',()=>{addLog('info','Track finished.',logTrackDetails({currentTime:Math.round(audio.currentTime||0),duration:Number.isFinite(audio.duration)?Math.round(audio.duration):null}));handlePlaybackEnded()});
 onAudio('play',()=>{setPlayerIcon('#pp','pause','Pause');addLog('info','Playback requested.',logTrackDetails({currentTime:Math.round(audio.currentTime||0)}))});
@@ -2013,7 +2016,7 @@ async function start(t,fade){
     if(token!==playToken||e?.name==='AbortError')return;
     if(fadingOut&&e?.name==='NotAllowedError'){
       // This browser will not start a second player: go back to the first and stop fading.
-      const first=fadingOut;fadingOut=null;clearInterval(fadeTimer);audio=first;audio.volume=userVolume;canFade=false;
+      const first=fadingOut;fadingOut=null;clearInterval(fadeTimer);audio=first;audio.volume=loudness();canFade=false;
       return start(t);
     }
     endFade();
@@ -2470,6 +2473,22 @@ $('#next').onclick=()=>step(1);
 $('#prev').onclick=()=>{if(!activeTrack)return;if(audio.currentTime>5){audio.currentTime=0;updateProgress();return}step(-1)};
 $('#volume').oninput=e=>{setVolume(Number(e.target.value)||0);audio.muted=false;syncPlayerControls()};
 $('#volume').onchange=save;
+// Scrolling over the volume control turns it up or down.
+let volumeSave=null,wheelMoved=0;
+$('.player-volume').addEventListener('wheel',e=>{
+  if(e.ctrlKey)return;
+  e.preventDefault();
+  // Trackpads send many tiny steps and mouse wheels a few big ones: add them up to one feel.
+  const moved=(e.deltaY||-e.deltaX)*(e.deltaMode===1?33:e.deltaMode===2?100:1);
+  if(moved*wheelMoved<0)wheelMoved=0; // changed direction
+  wheelMoved+=moved;
+  const steps=Math.trunc(wheelMoved/25);if(!steps)return;
+  wheelMoved-=steps*25;
+  setVolume(Math.round((userVolume-Math.max(-4,Math.min(4,steps))*.01)*100)/100);
+  audio.muted=false;if(fadingOut)fadingOut.muted=false;
+  $('#volume').value=String(userVolume);syncPlayerControls();
+  clearTimeout(volumeSave);volumeSave=setTimeout(save,400);
+},{passive:false});
 $('#mute').onclick=toggleMute;
 $('#pp').onclick=togglePlay;
 $('#shuffle').onclick=toggleShuffle;

@@ -111,7 +111,7 @@ This file is the persistent project brief for AI assistants and contributors. Re
 ## Current versioning convention
 
 - The version in this document, `package.json`, `server.mjs`, `README.md`, and the UI must agree.
-- Current version: **2.3.0**.
+- Current version: **2.3.1**.
 
 
 ## Piped instance discovery update (v1.1.3)
@@ -482,3 +482,6 @@ This file is the persistent project brief for AI assistants and contributors. Re
 - Desktop: double-click plays (per preset), right-click opens the song menu, covers have a hover play button, the top search updates while typing, and the player artwork opens the now playing page. Search result filters are allowed; there is still one search box.
 - Picking a song queues what follows only in albums and playlists (mixes, favorites and saved songs count as playlists). From recently played, top lists, quick picks, search, history and artist pages, only that song is queued.
 - Current version: **2.3.0**.
+
+- Volume (2.3.1): `userVolume` is the slider position; loudness is `loudness()` (a 2.5 power curve). Scrolling over the control changes it. Keep the bar its current length.
+- Current version: **2.3.1**.
