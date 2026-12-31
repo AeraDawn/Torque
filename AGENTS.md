@@ -111,7 +111,7 @@ This file is the persistent project brief for AI assistants and contributors. Re
 ## Current versioning convention
 
 - The version in this document, `package.json`, `server.mjs`, `README.md`, and the UI must agree.
-- Current version: **2.3.3**.
+- Current version: **2.3.4**.
 
 
 ## Piped instance discovery update (v1.1.3)
@@ -491,3 +491,7 @@ This file is the persistent project brief for AI assistants and contributors. Re
 
 - Settings (2.3.3): eight sections (`SETTINGS_PAGES`) with grouped cards at full width and a search box. Put each new option in the fitting card (`LOOK_CARDS` for layout options); never go back to one long page.
 - Current version: **2.3.3**.
+
+- Albums (2.3.4): artist pages load every release (paged) with separate Albums, Singles & EPs and Compilations. Same-titled albums from different years are never merged. Plays without an album name are filled in from Deezer, slowly in the background. Song menus include Go to album.
+- Never use the browser's `prompt`, `confirm` or `alert`: use `ask()` and `notify()`, which match the theme.
+- Current version: **2.3.4**.
