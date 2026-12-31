@@ -111,7 +111,7 @@ This file is the persistent project brief for AI assistants and contributors. Re
 ## Current versioning convention
 
 - The version in this document, `package.json`, `server.mjs`, `README.md`, and the UI must agree.
-- Current version: **2.3.4**.
+- Current version: **2.3.5**.
 
 
 ## Piped instance discovery update (v1.1.3)
@@ -495,3 +495,7 @@ This file is the persistent project brief for AI assistants and contributors. Re
 - Albums (2.3.4): artist pages load every release (paged) with separate Albums, Singles & EPs and Compilations. Same-titled albums from different years are never merged. Plays without an album name are filled in from Deezer, slowly in the background. Song menus include Go to album.
 - Never use the browser's `prompt`, `confirm` or `alert`: use `ask()` and `notify()`, which match the theme.
 - Current version: **2.3.4**.
+
+- Playing song (2.3.5): `markPlaying()` highlights it, with animated bars, in every list and on song and album covers. It runs after any change to `#main`, so new views need nothing extra.
+- The player has the same song menu as the lists (`#playerMore`, or right-click on the song).
+- Current version: **2.3.5**.

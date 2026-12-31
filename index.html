@@ -240,12 +240,12 @@ main{padding:12px}h2{margin:20px 0 8px}
 .player-track{grid-area:1/1}.player-art{width:44px;height:44px}
 .player-center{grid-area:1/2;width:auto}
 .player-transport{gap:6px}.player-transport button,#expand{min-width:40px;width:40px;height:40px}#expand{display:inline-flex}
-.player-progress{position:absolute;top:0;left:0;right:0;display:block;line-height:0}.player-progress small,.player-tools,#playerFav,#playerLib,#shuffle,#prev,#repeat{display:none}
+.player-progress{position:absolute;top:0;left:0;right:0;display:block;line-height:0}.player-progress small,.player-tools,#playerFav,#playerLib,#playerMore,#shuffle,#prev,#repeat{display:none}
 #player #seek{display:block;height:3px;border-radius:0;pointer-events:none}
 #player.expanded .player-track{grid-area:1/1/2/3;max-width:none}
 #player.expanded .player-center{grid-area:2/1/3/3;width:100%}
 #player.expanded .player-transport{justify-content:space-between}
-#player.expanded :is(#playerFav,#playerLib,#shuffle,#prev,#repeat){display:inline-flex}
+#player.expanded :is(#playerFav,#playerLib,#playerMore,#shuffle,#prev,#repeat){display:inline-flex}
 #player.expanded .player-progress{position:static;display:grid;line-height:normal}
 #player.expanded .player-progress small{display:block}
 #player.expanded #seek{height:6px;pointer-events:auto}
@@ -693,6 +693,28 @@ html:root[data-l-surface="panels"] .settings-menu{top:0}
 .ask input{width:100%;height:46px;margin-top:12px;padding:0 14px;border-radius:10px;font-size:1rem}.ask small{display:block;min-height:1.4em;margin-top:6px;color:var(--ink)}
 .ask-buttons{display:flex;justify-content:flex-end;gap:10px;margin-top:14px}.ask-buttons button{min-height:42px;padding:0 18px;border-radius:999px;font-weight:700}
 html:root[data-theme][data-variant] .ask-buttons .danger.danger{background:#c62f45!important;border-color:transparent;color:#fff;text-shadow:none}
+/* The song that is playing (2.3.5) */
+.row,.entity-card-wrap,.mini-wrap{position:relative}
+.eq{display:inline-flex;align-items:flex-end;justify-content:center;gap:2px;height:16px;pointer-events:none;color:var(--hi)}
+.eq i{width:3px;height:100%;border-radius:2px;background:currentColor;transform-origin:bottom;animation:eqMove .9s ease-in-out infinite alternate}
+.eq i:nth-child(1){animation-delay:-.2s}.eq i:nth-child(2){animation-delay:-.75s;animation-duration:.7s}.eq i:nth-child(3){animation-delay:-.45s;animation-duration:1.05s}.eq i:nth-child(4){animation-delay:-.6s;animation-duration:.8s}
+@keyframes eqMove{0%{transform:scaleY(.22)}35%{transform:scaleY(.85)}60%{transform:scaleY(.45)}100%{transform:scaleY(1)}}
+:root[data-paused] .eq i{animation-play-state:paused}
+:root[data-motion="off"] .eq i{transform:scaleY(.6)}:root[data-motion="off"] .eq i:nth-child(2n){transform:scaleY(1)}
+@media(prefers-reduced-motion:reduce){.eq i{animation:none;transform:scaleY(.6)}.eq i:nth-child(2n){transform:scaleY(1)}}
+.eq[data-spot="art"]{position:absolute;align-items:center;border-radius:8px;background:#0009;color:#fff;gap:3px}.eq[data-spot="art"] i{height:18px;width:3px;transform-origin:center}
+:is(.entity-card-wrap,.mini-wrap).is-artist .eq{border-radius:50%}
+.entity-card-wrap>.eq.eq[data-spot="art"]{background:#0007!important;justify-content:center!important;padding:0!important}.entity-card-wrap>.eq[data-spot="art"] i{height:34px;width:6px;border-radius:3px}
+.entity-list .entity-card-wrap>.eq[data-spot="art"] i{height:18px;width:3px}
+.eq[data-spot="number"]{position:absolute;left:0;top:50%;width:40px;translate:0 -50%;justify-content:flex-end;padding-right:2px}
+.eq[data-spot="title"]{order:-1;flex:none;width:22px}
+html:root .tracklist .row.playing::before{color:transparent}
+@media(max-width:700px){.eq[data-spot="number"]{left:14px;width:20px;padding:0}}
+html:root[data-theme][data-variant] #main .row.playing{background:color-mix(in srgb,var(--hi) 15%,transparent)!important;border-color:color-mix(in srgb,var(--hi) 55%,transparent)!important}
+html:root[data-theme][data-variant] .tracklist.tracklist .row.playing{background:color-mix(in srgb,var(--hi) 15%,transparent)!important}
+#main .row.playing .grow>div,#main .playing>:is(.entity-card,.mini-row) strong{color:var(--hi)!important;font-weight:700}
+:root[data-theme][data-variant="light"] #main .row.playing .grow>div,:root[data-theme][data-variant="light"] #main .playing>:is(.entity-card,.mini-row) strong,:root[data-variant="light"] .eq:not([data-spot="art"]){color:color-mix(in srgb,var(--hi) 72%,#000)!important}
+@media(min-width:900px) and (hover:hover){html:root[data-l-rowactions="compact"][data-l-tracknumbers="show"] .tracklist .row:is(:hover,:focus-within) .eq{visibility:hidden}}
 #playAlbum[hidden]{display:none}
 .range-tabs{margin:20px 0 0}:root[data-theme] .range-tabs button{flex:1 1 0;max-width:120px;padding-inline:4px}
 .rank{flex:none;min-width:2.5ch;text-align:right;color:var(--mute)}
@@ -733,7 +755,7 @@ html:root[data-theme][data-variant] .ask-buttons .danger.danger{background:#c62f
     <div class="player-track">
       <img id="playerArt" class="player-art" alt="">
       <div class="player-info"><strong id="now">Pick a track to start</strong><button id="artist" class="player-artist-link" type="button" data-do="playerartist" disabled>Choose something to play</button></div>
-      <button id="playerFav" class="player-icon-button track-favorite" type="button" aria-label="Add to favorites" title="Add to favorites" aria-pressed="false"><span id="playerFavIcon" class="material-symbols-rounded" aria-hidden="true">favorite_border</span></button><button id="playerLib" class="player-icon-button track-library" type="button" aria-label="Add to library" title="Add to library" aria-pressed="false"><span id="playerLibIcon" class="material-symbols-rounded" aria-hidden="true">library_add</span></button>
+      <button id="playerFav" class="player-icon-button track-favorite" type="button" aria-label="Add to favorites" title="Add to favorites" aria-pressed="false"><span id="playerFavIcon" class="material-symbols-rounded" aria-hidden="true">favorite_border</span></button><button id="playerLib" class="player-icon-button track-library" type="button" aria-label="Add to library" title="Add to library" aria-pressed="false"><span id="playerLibIcon" class="material-symbols-rounded" aria-hidden="true">library_add</span></button><button id="playerMore" class="player-icon-button" type="button" aria-label="Song menu" title="Song menu" aria-haspopup="menu" disabled><span class="material-symbols-rounded" aria-hidden="true">more_horiz</span></button>
     </div>
     <div class="player-center">
       <div class="player-transport">
@@ -780,8 +802,8 @@ function syncPlayerControls(){
   if(repeat){const mode=prefs.repeatMode||'off';$('#repeatIcon').textContent=mode==='one'?'repeat_one':'repeat';repeat.classList.toggle('active',mode!=='off');repeat.setAttribute('aria-pressed',String(mode!=='off'));repeat.setAttribute('aria-label',mode==='one'?'Repeat track':mode==='all'?'Repeat queue':'Repeat off');repeat.title=repeat.getAttribute('aria-label');}
   if(autoNext){autoNext.classList.toggle('active',!!prefs.autoNext);autoNext.setAttribute('aria-pressed',String(!!prefs.autoNext));autoNext.setAttribute('aria-label',prefs.autoNext?'Autoplay next on':'Autoplay next off');autoNext.title=autoNext.getAttribute('aria-label');}
   if(mute){const muted=audio.muted||userVolume===0;$('#muteIcon').textContent=muted?'volume_off':userVolume<.5?'volume_down':'volume_up';mute.setAttribute('aria-label',muted?'Unmute':'Mute');mute.title=muted?'Unmute':'Mute';}
-  updateNowPanel();
-  const hasTrack=!!activeTrack;$('#prev').disabled=!hasTrack;$('#next').disabled=!hasTrack;$('#pp').disabled=!hasTrack;
+  updateNowPanel();queueMarkPlaying();
+  const hasTrack=!!activeTrack;$('#prev').disabled=$('#playerMore').disabled=!hasTrack;$('#next').disabled=!hasTrack;$('#pp').disabled=!hasTrack;
   const fav=$('#playerFav'),favIcon=$('#playerFavIcon');
   const isFav=!!activeTrack&&db.favs.some(item=>same(item,activeTrack));
   if(fav){fav.disabled=!hasTrack;fav.classList.toggle('active',isFav);fav.setAttribute('aria-pressed',String(isFav));fav.setAttribute('aria-label',isFav?'Remove from favorites':'Add to favorites');fav.title=fav.getAttribute('aria-label');}
@@ -804,7 +826,7 @@ const hasVideo=t=>videoIdPattern.test(t?.id||'');
 const same=(a,b)=>!!a&&!!b&&(!!a.id&&a.id===b.id||!!a.catalogTrackId&&a.catalogTrackId===b.catalogTrackId||(!hasVideo(a)||!hasVideo(b))&&a.t===b.t&&a.a===b.a&&(!a.catalogTrackId||!b.catalogTrackId));
 const trackOf=record=>({id:'dz:'+record.id,catalogTrackId:record.id,t:record.title,a:record.artist,album:record.album||'',albumId:record.albumId||0,art:record.art||'',ms:record.ms||0,artistId:record.artistId||0,explicit:!!record.explicit,source:'Deezer',provider:'Invidious'});
 const recordOf=t=>({id:t.catalogTrackId||'',title:t.t,artist:t.a,album:t.album||'',art:t.art||'',ms:t.ms||0});
-const APP_VERSION = '2.3.4';
+const APP_VERSION = '2.3.5';
 const STORAGE_KEY='torque';
 const LEGACY_STORAGE_KEY='crate';
 let historyShown=100,historyTab='recent';
@@ -1268,7 +1290,7 @@ document.addEventListener('scroll',e=>{
 },{capture:true,passive:true});
 window.addEventListener('resize',queuePageBar);
 document.addEventListener('load',queuePageBar,true);
-new MutationObserver(queuePageBar).observe($('#main'),{childList:true,subtree:true});
+new MutationObserver(()=>{queuePageBar();queueMarkPlaying()}).observe($('#main'),{childList:true,subtree:true});
 new MutationObserver(queuePageBar).observe(document.documentElement,{attributes:true});
 if(window.ResizeObserver){const watch=new ResizeObserver(queuePageBar);for(const id of ['#main','#player','#nowPanel','#topbar'])watch.observe($(id))}
 pageBar.addEventListener('pointerdown',e=>{
@@ -1281,6 +1303,43 @@ pageBar.addEventListener('pointerdown',e=>{
 pageBar.addEventListener('pointermove',e=>{if(barDrag)setPageY(barDrag.at+(e.clientY-barDrag.from)*pageBar.ratio)});
 for(const type of ['pointerup','pointercancel'])pageBar.addEventListener(type,()=>{barDrag=null;pageBar.classList.remove('drag')});
 pageBar.addEventListener('wheel',e=>{e.preventDefault();setPageY(pageY()+e.deltaY*(e.deltaMode===1?33:1))},{passive:false});
+// ---- the song that is playing, wherever it is listed: highlighted, with moving bars.
+const EQ='<span class="eq" aria-hidden="true"><i></i><i></i><i></i><i></i></span>';
+let markFrame=0;
+const queueMarkPlaying=()=>{markFrame||=requestAnimationFrame(markPlaying)};
+const isActive=t=>!!t&&!!activeTrack&&(same(t,activeTrack)||statKey(t.a,t.t)===statKey(activeTrack.a,activeTrack.t));
+function setPlaying(box,on,button){
+  const icon=button?.querySelector('.material-symbols-rounded'),want=on&&!audio.paused?'pause':'play_arrow';
+  if(icon&&icon.textContent!==want){icon.textContent=want;button.title=on&&!audio.paused?'Pause':'Play'}
+  let eq=box.querySelector('.eq');
+  if(box.classList.contains('playing')!==on){box.classList.toggle('playing',on);if(on)box.setAttribute('aria-current','true');else box.removeAttribute('aria-current')}
+  if(!on){eq?.remove();return}
+  if(!eq){box.insertAdjacentHTML('beforeend',EQ);eq=box.lastElementChild}
+  // In numbered lists the bars replace the number. Elsewhere they sit on the artwork, or
+  // before the title when there is no artwork.
+  const numbered=box.closest('.tracklist')&&look().trackNumbers==='show',art=numbered?null:[...box.querySelectorAll('img,.entity-placeholder')].find(x=>x.offsetWidth);
+  const spot=numbered?'number':art?'art':'title',place=art?[art.offsetLeft,art.offsetTop,art.offsetWidth,art.offsetHeight].join('px ')+'px':'';
+  if(eq.dataset.spot!==spot)eq.dataset.spot=spot;
+  if(eq.dataset.place!==place){eq.dataset.place=place;const [left,top,width,height]=place.split(' ');Object.assign(eq.style,{left:left||'',top:top||'',width:width||'',height:height||''})}
+}
+function markPlaying(){
+  markFrame=0;
+  document.documentElement.toggleAttribute('data-paused',audio.paused);
+  document.querySelectorAll('#main .row').forEach(row=>{
+    const button=row.querySelector('[data-do="play"]');if(button)setPlaying(row,isActive(shown[button.dataset.i]),button);
+  });
+  // Song cards, and covers of the album the song is from.
+  document.querySelectorAll('#main :is(.entity-card-wrap,.mini-wrap)').forEach(wrap=>{
+    const card=wrap.querySelector('.entity-card,.mini-row'),d=card?.dataset||{};let on=false;
+    if(d.do==='play')on=isActive(shown[d.i]);
+    else if(activeTrack?.album){
+      const info=d.title?d:wrap.querySelector('[data-do="saveentity"]')?.dataset||{};
+      on=info.kind==='album'&&statKey(info.title)===statKey(activeTrack.album)&&nameFits(info.artist,activeTrack.a);
+    }
+    setPlaying(wrap,on,wrap.querySelector('.cover-play'));
+  });
+}
+window.addEventListener('resize',queueMarkPlaying);document.addEventListener('load',queueMarkPlaying,true);
 // Arrow buttons for card rows that run off the side.
 function addShelfArrows(){
   if(innerWidth<=700)return;
@@ -1579,9 +1638,8 @@ function rows(list,extra='',queueGroup='',offset=0){
   if(queueGroup)rowGroups[queueGroup]=tracks;
   return tracks.map((t,localIndex)=>{
     const i=shown.push(t)-1,f=db.favs.some(x=>same(x,t)),l=db.lib.some(x=>same(x,t));
-    const isPlaying=same(activeTrack,t)&&!audio.paused;
     const queueAttrs=queueGroup?'data-queue-group="'+esc(queueGroup)+'" data-list-i="'+(offset+localIndex)+'"':'';
-    return `<div class="row ${isPlaying?'playing':''}"><img src="${esc(t.art)}" alt="" loading="lazy"><div class="grow"><div>${esc(t.t)}</div><small>${t.explicit?'<span class="explicit" role="img" aria-label="Explicit">E</span>':''}${esc(t.a)}${prefs.showDuration&&t.ms?'<span class="t-time"> · '+time(t.ms/1000)+'</span>':''}${plays('tracks',t.a,t.t)?' · '+playLabel(plays('tracks',t.a,t.t)):''}</small></div><span class="c-album">${esc(t.album||'')}</span><span class="c-time">${t.ms?time(t.ms/1000):''}</span><div class="row-actions"><button data-do="play" data-i="${i}" ${queueAttrs} aria-label="Play ${esc(t.t)}" title="Play"><span class="material-symbols-rounded" aria-hidden="true">play_arrow</span></button><button data-do="enqueue" data-i="${i}" aria-label="Add to queue" title="Add to queue"><span class="material-symbols-rounded" aria-hidden="true">playlist_add</span></button><button data-do="fav" data-i="${i}" class="${f?'on':''}" aria-label="Favorite" title="Favorite"><span class="material-symbols-rounded" aria-hidden="true">${f?'favorite':'favorite_border'}</span></button><button data-do="lib" data-i="${i}" aria-label="Save to library" title="Save to library"><span class="material-symbols-rounded" aria-hidden="true">${l?'library_add_check':'library_add'}</span></button><button data-do="more" data-i="${i}" aria-label="More actions" title="More actions"><span class="material-symbols-rounded" aria-hidden="true">more_horiz</span></button>${extra.replace('#',i)}</div></div>`;
+    return `<div class="row"><img src="${esc(t.art)}" alt="" loading="lazy"><div class="grow"><div>${esc(t.t)}</div><small>${t.explicit?'<span class="explicit" role="img" aria-label="Explicit">E</span>':''}${esc(t.a)}${prefs.showDuration&&t.ms?'<span class="t-time"> · '+time(t.ms/1000)+'</span>':''}${plays('tracks',t.a,t.t)?' · '+playLabel(plays('tracks',t.a,t.t)):''}</small></div><span class="c-album">${esc(t.album||'')}</span><span class="c-time">${t.ms?time(t.ms/1000):''}</span><div class="row-actions"><button data-do="play" data-i="${i}" ${queueAttrs} aria-label="Play ${esc(t.t)}" title="Play"><span class="material-symbols-rounded" aria-hidden="true">play_arrow</span></button><button data-do="enqueue" data-i="${i}" aria-label="Add to queue" title="Add to queue"><span class="material-symbols-rounded" aria-hidden="true">playlist_add</span></button><button data-do="fav" data-i="${i}" class="${f?'on':''}" aria-label="Favorite" title="Favorite"><span class="material-symbols-rounded" aria-hidden="true">${f?'favorite':'favorite_border'}</span></button><button data-do="lib" data-i="${i}" aria-label="Save to library" title="Save to library"><span class="material-symbols-rounded" aria-hidden="true">${l?'library_add_check':'library_add'}</span></button><button data-do="more" data-i="${i}" aria-label="More actions" title="More actions"><span class="material-symbols-rounded" aria-hidden="true">more_horiz</span></button>${extra.replace('#',i)}</div></div>`;
   }).join('')||'<p class="muted">Nothing here yet. Search songs, albums, and artists, then add music to your library or queue.</p>';
 }
 
@@ -2495,6 +2553,7 @@ onAudio('timeupdate',()=>{
   }
 });
 onAudio('play',()=>{autoDjTriggeredFor='';});
+for(const type of ['play','playing','pause','ended','emptied'])onAudio(type,queueMarkPlaying);
 // Look up the next song shortly before it is needed, so there is no long gap between songs.
 let lookedAhead=null;
 onAudio('timeupdate',()=>{
@@ -2521,7 +2580,7 @@ function placeSheet(at=sheetAt){
   const sheet=$('#sheet');sheetAt=at;sheet.style.cssText='';
   if(!at||innerWidth<900)return;
   const {width,height}=sheet.getBoundingClientRect();
-  sheet.style.cssText='margin:0;left:'+Math.max(8,Math.min(at.x,innerWidth-width-8))+'px;top:'+Math.max(8,Math.min(at.y,innerHeight-height-8))+'px';
+  sheet.style.cssText='margin:0;left:'+Math.max(8,Math.min(at.x,innerWidth-width-8))+'px;top:'+Math.max(8,Math.min(at.up&&at.y>innerHeight/2?at.y-height:at.y,innerHeight-height-8))+'px';
 }
 const desktopPointer=matchMedia('(hover:hover) and (pointer:fine)');
 // Only albums and playlists (mixes, favorites and saved songs included) carry on with the
@@ -2532,6 +2591,9 @@ document.addEventListener('dblclick',e=>{
   if(!needsDouble()||e.target.closest('button,a,input,select'))return;
   const row=e.target.closest('#main .row');if(row){getSelection()?.removeAllRanges();row.querySelector('[data-do="play"]')?.click()}
 });
+// The same menu for the song in the player: its button, or a right-click on the song.
+$('#playerMore').onclick=()=>{if(!activeTrack)return;const box=$('#playerMore').getBoundingClientRect();more(activeTrack,null,{x:box.left,y:box.top<innerHeight/2?box.bottom+6:box.top-8,up:true})};
+$('.player-track').addEventListener('contextmenu',e=>{if(!activeTrack||innerWidth<900)return;e.preventDefault();more(activeTrack,null,{x:e.clientX,y:e.clientY,up:true})});
 document.addEventListener('contextmenu',e=>{
   const row=e.target.closest('#main .row'),t=shown[row?.querySelector('[data-do="play"]')?.dataset.i];
   if(!t||innerWidth<900)return;
@@ -2606,7 +2668,7 @@ function setExpanded(open){
 $('#expand').onclick=()=>setExpanded(!$('#player').classList.contains('expanded'));
 // Tapping the song in the mini player opens the full-screen player.
 $('.player-track').addEventListener('click',e=>{
-  if(innerWidth>700||look().nowView!=='full'||$('#player').classList.contains('expanded')||e.target.closest('#playerFav,#playerLib'))return;
+  if(innerWidth>700||look().nowView!=='full'||$('#player').classList.contains('expanded')||e.target.closest('#playerFav,#playerLib,#playerMore'))return;
   e.stopPropagation();setExpanded(true);
 });
 document.addEventListener('keydown',e=>{
@@ -2647,6 +2709,7 @@ document.onclick=async e=>{
   }
   if(a==='resultchip'){resultFilter=el.dataset.tab;resultFor=String(arg||'');return go('home',arg)}
   if(a==='sidefilter'||a==='libfilter'){sideFilter=sideFilter===el.dataset.tab?'':el.dataset.tab;if(view==='library'&&look().libMixed==='mixed')return go('library');renderSideList();markMenu();return}
+  if(a==='playcard'&&activeTrack&&el.closest('.playing')&&audio.getAttribute('src'))return togglePlay();
   if(a==='playcard')return playCard(el.closest('.entity-card-wrap,.mini-wrap').querySelector('.entity-card,.mini-row'));
   if(a==='closepanel'){if(document.documentElement.hasAttribute('data-nowpage'))setNowPage(false);else togglePanel();return}
   if(a==='settab')return showSettingsTab(el.dataset.tab);
@@ -2693,6 +2756,7 @@ document.onclick=async e=>{
     return match?go(kind,'dz'+match.id):go('home',kind==='album'?artist+' '+title:title);
   }
   if(a==='morehistory'){historyShown+=100;const y=pageY();await go('history');setPageY(y);return}
+  if(a==='play'&&e.isTrusted&&el.closest('.row-actions')&&el.closest('.row.playing')&&audio.getAttribute('src'))return togglePlay();
   if(a==='play'){const group=el.dataset.queueGroup;const at=group==='currentQueue'?queue.indexOf(t):-1;if(at>=0){qi=at;save();syncPlayerControls();return start(queue[qi])}return keepsGoing(group)?play(rowGroups[group]||[],Number(el.dataset.listI)||0):play(t?[t]:[],0)}
   if(a==='enqueue'){if(t){queue.push(t);save();syncPlayerControls();addLog('info','Track added to queue.',{track:t.t,queueLength:queue.length});}return}
   if(a==='clearqueue'){queue=activeTrack?[activeTrack]:[];qi=activeTrack?0:-1;save();syncPlayerControls();return go('queue')}
