@@ -111,7 +111,7 @@ This file is the persistent project brief for AI assistants and contributors. Re
 ## Current versioning convention
 
 - The version in this document, `package.json`, `server.mjs`, `README.md`, and the UI must agree.
-- Current version: **2.0.0**.
+- Current version: **2.1.0**.
 
 
 ## Piped instance discovery update (v1.1.3)
@@ -460,3 +460,10 @@ This file is the persistent project brief for AI assistants and contributors. Re
 - "Prefer explicit versions" (off by default) affects catalog duplicates and video scoring; saved matches are keyed per setting.
 - Songs are listed from Deezer without any video lookup (id `dz:<id>`). The video is found when a song is played (or up to 25 s before the next queued song). Compare songs with `same()`, never by `id` alone.
 - Current version: **2.0.0**.
+
+## Layout presets (2.1.0)
+
+- Presets rearrange layout and navigation to resemble each service's site and app. They must never change the theme, palette, accent, font, text size or corners (`KEEP_LOOK`).
+- `MENUS` defines the sidebar groups, phone tabs and header icons per service; `renderMenu()` builds them. Every part of a preset is also its own option in `LOOK`.
+- Views: `playlist`, `search` and `explore` (Deezer charts and new releases). Pages use browser history, so Back works. Use `pageY()`/`setPageY()`, not `scrollY`: the panel layout scrolls `#main`.
+- Current version: **2.1.0**.
