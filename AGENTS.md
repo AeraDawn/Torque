@@ -111,7 +111,7 @@ This file is the persistent project brief for AI assistants and contributors. Re
 ## Current versioning convention
 
 - The version in this document, `package.json`, `server.mjs`, `README.md`, and the UI must agree.
-- Current version: **1.9.1**.
+- Current version: **2.0.0**.
 
 
 ## Piped instance discovery update (v1.1.3)
@@ -451,3 +451,12 @@ This file is the persistent project brief for AI assistants and contributors. Re
 - Current version: **1.9.1**.
 
 - Track rows always show every button (no hover-only or phone-hidden actions); on phones the buttons take a second line. This replaces the earlier hover and compact-row notes.
+
+## Layout options, presets and explicit versions (2.0.0)
+
+- Phones (and the compact setting) show only Play and More on song rows; everything else is in the action sheet. This replaces the earlier "every button visible" note for phones.
+- `LOOK` defines the layout options, applied as `data-l-*` attributes. Presets are styled after popular services, without their logos or assets.
+- Home pairs (recent tracks/albums, top artists/albums) are two columns on desktop; each section is a list or cards.
+- "Prefer explicit versions" (off by default) affects catalog duplicates and video scoring; saved matches are keyed per setting.
+- Songs are listed from Deezer without any video lookup (id `dz:<id>`). The video is found when a song is played (or up to 25 s before the next queued song). Compare songs with `same()`, never by `id` alone.
+- Current version: **2.0.0**.
