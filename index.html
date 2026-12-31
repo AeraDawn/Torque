@@ -332,6 +332,30 @@ html:root[data-theme] .entity-card{justify-content:flex-start;gap:0}
 html:root[data-theme][data-variant] .tracklist .row-actions button{background:transparent!important;border-color:transparent!important;box-shadow:none!important}
 @media(min-width:900px){.tracklist .row .row-actions [data-do="play"]{opacity:0}.tracklist .row:is(:hover,:focus-within) [data-do="play"]{opacity:1}}
 @media(hover:none){.tracklist .row .row-actions [data-do="play"]{opacity:1}}
+/* Theme styles must not leak into text links, the hero or track rows (1.9.1) */
+html:root[data-theme][data-variant] button.player-artist-link.player-artist-link.player-artist-link,html:root[data-theme][data-variant] button.hero-artist.hero-artist.hero-artist{background:transparent!important;border:0!important;box-shadow:none!important;text-shadow:none;backdrop-filter:none;filter:none;padding:0;min-height:0;border-radius:0}
+html:root button.hero-artist.hero-artist:hover,html:root button.player-artist-link.player-artist-link:not(:disabled):hover{text-decoration:underline}
+.hero::after{content:none}
+.hero-bg{-webkit-mask-image:linear-gradient(#000 45%,transparent calc(100% - 60px));mask-image:linear-gradient(#000 45%,transparent calc(100% - 60px))}
+@media(max-width:700px){.hero-artist .hero-art{-webkit-mask-image:linear-gradient(#000 45%,transparent);mask-image:linear-gradient(#000 45%,transparent)}}
+@media(min-width:701px){
+main:has(.hero){max-width:none;padding-inline:0;padding-top:0}
+main:has(.hero)>:not(.hero){width:min(1096px,100% - 48px);margin-inline:auto}
+main:has(.hero)>.hero{margin:0;padding-inline:max(24px,(100% - 1096px)/2)}
+}
+html:root[data-theme][data-variant] .tracklist.tracklist :is(.row,.track-ph){background:transparent!important;border:0!important;box-shadow:none!important;backdrop-filter:none;border-radius:10px;padding:8px 12px;margin:0 0 2px;gap:14px}
+html:root[data-theme][data-variant] .tracklist.tracklist .row:is(:hover,:focus-within,.playing){background:color-mix(in srgb,var(--ink) 9%,transparent)!important}
+html:root[data-theme][data-variant] .tracklist.tracklist .row-actions{display:flex;gap:2px;flex:none}
+html:root[data-theme][data-variant] .tracklist.tracklist .row-actions button{background:transparent!important;border:0!important;box-shadow:none!important;backdrop-filter:none;width:40px;height:40px;border-radius:50%}
+html:root[data-theme][data-variant] .tracklist.tracklist .row-actions button:hover{background:color-mix(in srgb,var(--ink) 12%,transparent)!important}
+html:root[data-theme="frutiger"][data-variant] .tracklist.tracklist{background:color-mix(in srgb,var(--card) 68%,transparent);border-radius:16px;padding:8px}
+/* Other song lists: a calm translucent row in place of the glossy blue block */
+html:root[data-theme="frutiger"][data-variant] #main .row{background:color-mix(in srgb,var(--card) 68%,transparent)!important;box-shadow:none!important}
+@media(max-width:700px){html:root[data-theme="frutiger"][data-variant] nav button.nav-icon.nav-icon[data-v]:not([data-v="settings"]):not([data-v="logs"]){background:linear-gradient(var(--card),var(--card)),var(--bg)!important;border:0!important;box-shadow:none!important;border-radius:0}
+html:root[data-theme="frutiger"][data-variant] nav button.nav-icon.nav-icon[data-v][aria-current]:not([data-v="settings"]):not([data-v="logs"]){border-top:3px solid var(--hi)!important}}
+/* Every track button is always visible (1.9.1) */
+#main .row .row-actions button{display:inline-flex!important;opacity:1!important}
+@media(max-width:700px){html:root[data-theme][data-variant] #main .row{flex-wrap:wrap;row-gap:0}#main .row .grow{flex:1 1 0;min-width:0}html:root[data-theme][data-variant] #main .row .row-actions{flex:0 0 100%;justify-content:flex-end;gap:4px}}
 #playAlbum[hidden]{display:none}
 .range-tabs{margin:20px 0 0}:root[data-theme] .range-tabs button{flex:1 1 0;max-width:120px;padding-inline:4px}
 .rank{flex:none;min-width:2.5ch;text-align:right;color:var(--mute)}
@@ -419,7 +443,7 @@ function toggleAutoNext(){prefs.autoNext=!prefs.autoNext;save();syncPlayerContro
 function toggleMute(){audio.muted=!audio.muted;if(fadingOut)fadingOut.muted=audio.muted;syncPlayerControls();save();}
 const encode=encodeURIComponent;
 const videoIdPattern=/^[A-Za-z0-9_-]{11}$/;
-const APP_VERSION = '1.9.0';
+const APP_VERSION = '1.9.1';
 const STORAGE_KEY='torque';
 const LEGACY_STORAGE_KEY='crate';
 let historyShown=100,historyTab='recent';

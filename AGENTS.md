@@ -111,7 +111,7 @@ This file is the persistent project brief for AI assistants and contributors. Re
 ## Current versioning convention
 
 - The version in this document, `package.json`, `server.mjs`, `README.md`, and the UI must agree.
-- Current version: **1.9.0**.
+- Current version: **1.9.1**.
 
 
 ## Piped instance discovery update (v1.1.3)
@@ -448,3 +448,6 @@ This file is the persistent project brief for AI assistants and contributors. Re
 - Confident video matches persist in IndexedDB (`matches`); stream addresses are never saved. Unreachable servers mean retry, never "Not available".
 - `manifest.webmanifest`, `sw.js` (network first) and the icons make the site installable. Media Session provides system controls.
 - Current version: **1.9.0**.
+- Current version: **1.9.1**.
+
+- Track rows always show every button (no hover-only or phone-hidden actions); on phones the buttons take a second line. This replaces the earlier hover and compact-row notes.
