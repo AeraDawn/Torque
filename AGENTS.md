@@ -111,7 +111,7 @@ This file is the persistent project brief for AI assistants and contributors. Re
 ## Current versioning convention
 
 - The version in this document, `package.json`, `server.mjs`, `README.md`, and the UI must agree.
-- Current version: **2.3.6**.
+- Current version: **2.4.0**.
 
 
 ## Piped instance discovery update (v1.1.3)
@@ -502,3 +502,10 @@ This file is the persistent project brief for AI assistants and contributors. Re
 
 - Release years (2.3.6): show the original release, never the reissue. `withOriginalYears()` corrects Deezer dates from MusicBrainz (batched, one request a second, remembered in `torque-years`).
 - Current version: **2.3.6**.
+
+## Explicit versions (2.4.0)
+
+- With "Prefer explicit versions" on, `versionRank()` decides before the match score: marked explicit, then lengths that only fit the explicit edition, then unmarked, and clean only as a last resort. Never let an unmarked official upload outrank one marked explicit.
+- Songs whose video was chosen before the setting was on are checked again when played (`needsVideo`). Videos that refuse to play are skipped for the next best (`badVideos`).
+- "Choose another version" in the song menu lets the listener pick; that choice (`version:'chosen'`) always stays.
+- Current version: **2.4.0**.

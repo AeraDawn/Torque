@@ -715,6 +715,8 @@ html:root[data-theme][data-variant] .tracklist.tracklist .row.playing{background
 #main .row.playing .grow>div,#main .playing>:is(.entity-card,.mini-row) strong{color:var(--hi)!important;font-weight:700}
 :root[data-theme][data-variant="light"] #main .row.playing .grow>div,:root[data-theme][data-variant="light"] #main .playing>:is(.entity-card,.mini-row) strong,:root[data-variant="light"] .eq:not([data-spot="art"]){color:color-mix(in srgb,var(--hi) 72%,#000)!important}
 @media(min-width:900px) and (hover:hover){html:root[data-l-rowactions="compact"][data-l-tracknumbers="show"] .tracklist .row:is(:hover,:focus-within) .eq{visibility:hidden}}
+.versions{display:grid;gap:2px;max-height:min(52vh,440px);overflow-y:auto;margin:12px -8px 0}.versions .side-text :is(strong,small){white-space:normal}
+:is(.versions)::-webkit-scrollbar{width:10px}.versions::-webkit-scrollbar-thumb{border:2px solid transparent;border-radius:99px;background:var(--bar) content-box}
 #playAlbum[hidden]{display:none}
 .range-tabs{margin:20px 0 0}:root[data-theme] .range-tabs button{flex:1 1 0;max-width:120px;padding-inline:4px}
 .rank{flex:none;min-width:2.5ch;text-align:right;color:var(--mute)}
@@ -825,8 +827,11 @@ const videoIdPattern=/^[A-Za-z0-9_-]{11}$/;
 const hasVideo=t=>videoIdPattern.test(t?.id||'');
 const same=(a,b)=>!!a&&!!b&&(!!a.id&&a.id===b.id||!!a.catalogTrackId&&a.catalogTrackId===b.catalogTrackId||(!hasVideo(a)||!hasVideo(b))&&a.t===b.t&&a.a===b.a&&(!a.catalogTrackId||!b.catalogTrackId));
 const trackOf=record=>({id:'dz:'+record.id,catalogTrackId:record.id,t:record.title,a:record.artist,album:record.album||'',albumId:record.albumId||0,art:record.art||'',ms:record.ms||0,artistId:record.artistId||0,explicit:!!record.explicit,source:'Deezer',provider:'Invidious'});
-const recordOf=t=>({id:t.catalogTrackId||'',title:t.t,artist:t.a,album:t.album||'',art:t.art||'',ms:t.ms||0});
-const APP_VERSION = '2.3.6';
+const recordOf=t=>({id:t.catalogTrackId||'',title:t.t,artist:t.a,album:t.album||'',art:t.art||'',ms:t.ms||0,explicit:!!t.explicit});
+// Whether a video still has to be found: none yet, one that failed, or one chosen before
+// "Prefer explicit versions" was on.
+const needsVideo=t=>!hasVideo(t)||badVideos.has(t.id)||prefs.explicit&&!t.version&&!/^Invidious/.test(t.source||'');
+const APP_VERSION = '2.4.0';
 const STORAGE_KEY='torque';
 const LEGACY_STORAGE_KEY='crate';
 let historyShown=100,historyTab='recent';
@@ -1922,7 +1927,7 @@ const views={
       home:partCard('home')+homeSectionsCard()+partCards('home'),
       library:partCard('library')+partCards('library'),
       player:partCard('player')+partCards('player'),
-      playback:setCard('Queue',`<label class="setting"><span class="setting-copy"><strong>Automatically play next</strong><small>Continue through the queue.</small></span><input id="prefAutoNext" type="checkbox"></label><label class="setting"><span class="setting-copy"><strong>Repeat mode</strong><small>Off, repeat the queue, or repeat the current track.</small></span><select id="prefRepeatMode"><option value="off">Off</option><option value="all">Repeat queue</option><option value="one">Repeat track</option></select></label><label class="setting"><span class="setting-copy"><strong>Shuffle queue</strong><small>Choose a random next track.</small></span><input id="prefShuffle" type="checkbox"></label>`)+setCard('Songs',`<label class="setting"><span class="setting-copy"><strong>Prefer explicit versions</strong><small>Pick explicit releases and uncensored videos over clean or radio edits, when both exist.</small></span><input type="checkbox" data-home="explicit"${prefs.explicit?' checked':''}></label><label class="setting"><span class="setting-copy"><strong>Skip creator sponsorships</strong><small>Community-submitted sponsor segments; not YouTube-served ads.</small></span><input id="settingsSponsors" type="checkbox" ${skipSponsors?'checked':''}></label><label class="setting"><span class="setting-copy"><strong>Show track durations</strong><small>Show duration in result and library rows.</small></span><input id="prefDuration" type="checkbox"></label>`)+setCard('Search',`<label class="setting"><span class="setting-copy"><strong>Visible results</strong><small>Maximum results shown in each section.</small></span><select id="prefLimit"><option value="10">10</option><option value="20">20</option><option value="30">30</option></select></label>`),
+      playback:setCard('Queue',`<label class="setting"><span class="setting-copy"><strong>Automatically play next</strong><small>Continue through the queue.</small></span><input id="prefAutoNext" type="checkbox"></label><label class="setting"><span class="setting-copy"><strong>Repeat mode</strong><small>Off, repeat the queue, or repeat the current track.</small></span><select id="prefRepeatMode"><option value="off">Off</option><option value="all">Repeat queue</option><option value="one">Repeat track</option></select></label><label class="setting"><span class="setting-copy"><strong>Shuffle queue</strong><small>Choose a random next track.</small></span><input id="prefShuffle" type="checkbox"></label>`)+setCard('Songs',`<label class="setting"><span class="setting-copy"><strong>Prefer explicit versions</strong><small>Search for the explicit version of every song. Clean versions only play when nothing else is found.</small></span><input type="checkbox" data-home="explicit"${prefs.explicit?' checked':''}></label><label class="setting"><span class="setting-copy"><strong>Skip creator sponsorships</strong><small>Community-submitted sponsor segments; not YouTube-served ads.</small></span><input id="settingsSponsors" type="checkbox" ${skipSponsors?'checked':''}></label><label class="setting"><span class="setting-copy"><strong>Show track durations</strong><small>Show duration in result and library rows.</small></span><input id="prefDuration" type="checkbox"></label>`)+setCard('Search',`<label class="setting"><span class="setting-copy"><strong>Visible results</strong><small>Maximum results shown in each section.</small></span><select id="prefLimit"><option value="10">10</option><option value="20">20</option><option value="30">30</option></select></label>`),
       data:setCard('Backup',`<div class="setting"><span class="setting-copy"><strong>Backup</strong><small>Move your library, playlists and settings to another address or device.</small></span><span><button type="button" id="exportData">Export</button> <button type="button" id="importData">Import</button><input type="file" id="importFile" accept=".json,application/json" hidden></span></div>`)+setCard('Listening history',`<div class="setting"><span class="setting-copy"><strong>Last.fm history</strong><small>Add plays from a CSV or JSON export, such as one from <a href="https://lastfmstats.com" target="_blank" rel="noopener">lastfmstats.com</a>.</small></span><span><button type="button" id="importHistory">Import file</button><input type="file" id="historyFile" accept=".csv,.json,.txt,text/csv,application/json" hidden></span></div>`)+setCard('Reset',`<label class="setting"><span class="setting-copy"><strong>Confirm before clearing</strong><small>Ask before clearing your local library.</small></span><input id="prefConfirm" type="checkbox"></label><div class="setting"><span class="setting-copy"><strong>Clear data</strong><small>Erase everything Torque has saved in this browser.</small></span><button type="button" id="clearData2">Clear data</button></div><div class="setting"><span class="setting-copy"><strong>Reset settings</strong><small>Put every setting back. Your music stays.</small></span><button type="button" id="resetPrefs">Reset</button></div>`)+setCard('Where it is kept','<p class="setting-note">Your library, favorites, playlists, listening history and settings stay in this browser. No account is needed, but clearing the browser’s data removes them, so export a backup now and then.</p>'),
       about:setCard('Torque',`<div class="setting"><span class="setting-copy"><strong>Version</strong><small>The version running in this tab.</small></span><strong>v${APP_VERSION}</strong></div><div class="setting"><span class="setting-copy"><strong>Logs</strong><small>What the app has been doing, for finding problems.</small></span><button type="button" data-v="logs">Open logs</button></div>`)+`<section class="settings-section" id="licenses"><h2>Licenses</h2><p class="setting-note">Third-party software, fonts, metadata and media used by Torque.</p><div class="setting"><span class="setting-copy"><strong>Deezer</strong><small>Album, artist and track information and artwork.</small></span><a href="https://developers.deezer.com/termsofuse" target="_blank" rel="noopener">Terms</a></div><div class="setting"><span class="setting-copy"><strong>MusicBrainz</strong><small>Original album release years.</small></span><a href="https://musicbrainz.org/doc/About/Data_License" target="_blank" rel="noopener">License</a></div><div class="setting"><span class="setting-copy"><strong>Frutiger Aero animated water</strong><small>“Water Surface 1 — Free Footage” by VFX FOOTAGE · Creative Commons Attribution 3.0 Unported (CC BY 3.0).</small></span><a href="https://commons.wikimedia.org/wiki/File:Water_Surface_1_--FREE_FOOTAGE--.webm" target="_blank" rel="noopener">Source &amp; license</a></div><div class="setting"><span class="setting-copy"><strong>Bricolage Grotesque</strong><small>Google Fonts · SIL Open Font License 1.1.</small></span><a href="https://fonts.google.com/specimen/Bricolage+Grotesque" target="_blank" rel="noopener">Font details</a></div><div class="setting"><span class="setting-copy"><strong>Material Symbols Rounded</strong><small>Google Fonts · Apache License 2.0.</small></span><a href="https://fonts.google.com/icons" target="_blank" rel="noopener">Icon library</a></div><p class="setting-note">The water clip is fetched directly from Wikimedia Commons only while Frutiger Aero motion is enabled. External services and public instances retain their own terms and policies.</p></section>`
     };
@@ -2026,8 +2031,14 @@ async function catalogId(kind,id){
   return String(match.id);
 }
 async function catalogAlbum(id){
-  const a=await deezer('album/'+await catalogId('album',id));
+  let a=await deezer('album/'+await catalogId('album',id));
   const album=dzAlbum(a);
+  if(prefs.explicit&&!a.explicit_lyrics){
+    // This is the clean edition, or a clean album. Use the explicit edition's songs if there is one.
+    const same=(x,y)=>normalizeMatchText(x)===normalizeMatchText(y),songs=a.tracks?.data?.length||0;
+    const twin=((await deezer('search/album?limit=50&q='+encodeURIComponent(album.artist+' '+plainTitle(a.title))).catch(()=>({}))).data||[]).find(x=>x.explicit_lyrics&&x.id!==a.id&&same(x.title,a.title)&&nameFits(x.artist?.name,album.artist)&&(!x.nb_tracks||!songs||Math.abs(x.nb_tracks-songs)<=3));
+    if(twin)a=await deezer('album/'+twin.id).catch(()=>a);
+  }
   return {...album,tracks:(a.tracks?.data||[]).map(t=>dzTrack(t,a))};
 }
 // Deezer gives at most 100 releases at a time.
@@ -2151,7 +2162,7 @@ function invidiousBrowserJson(path,force=false){
   const ordered=force?all:all.filter(base=>(instanceDownUntil.get(base)||0)<=Date.now());
   if(!ordered.length)return Promise.reject(Error('All Invidious instances are unreachable. Try again in a minute.'));
   return new Promise((resolve,reject)=>{
-    let next=0,pending=0,done=false,timer,anyDown=false;const failures=[];
+    let next=0,pending=0,done=false,timer,anyDown=false,anyAnswered=false;const failures=[];
     const launch=()=>{
       clearTimeout(timer);if(done||next>=ordered.length)return;
       const base=ordered[next++];pending++;
@@ -2159,11 +2170,11 @@ function invidiousBrowserJson(path,force=false){
         instanceDownUntil.delete(base);if(done)return;
         done=true;clearTimeout(timer);preferredInvidious=base;resolve({data,instance:base});
       },error=>{
-        pending--;anyDown=anyDown||!!error.down;if(error.down)instanceDownUntil.set(base,Date.now()+60000);
+        pending--;anyDown=anyDown||!!error.down;anyAnswered=anyAnswered||!error.down;if(error.down)instanceDownUntil.set(base,Date.now()+60000);
         if(done)return;
         failures.push(base+' '+error.message);
         if(next<ordered.length)launch();
-        else if(!pending){done=true;addLog('warn','Invidious browser fallback could not reach an instance.',{path,failures});reject(Object.assign(Error('No Invidious instance could be reached directly from this browser.'),{rejected:!anyDown}))}
+        else if(!pending){done=true;addLog('warn','Invidious browser fallback could not reach an instance.',{path,failures});reject(Object.assign(Error('No Invidious instance could be reached directly from this browser.'),{rejected:!anyDown,answered:anyAnswered}))}
       });
       if(next<ordered.length)timer=setTimeout(launch,2500);
     };
@@ -2195,23 +2206,91 @@ function scoreInvidiousCandidate(record,item){
   if(ra){if(ca&&(ca===ra||ca.includes(ra)||ra.includes(ca)))score+=3;else{const w=ra.split(' ').filter(Boolean);score+=w.filter(x=>ca.split(' ').includes(x)).length/Math.max(1,w.length)*2;}}
   const expected=Number(record.ms)||0,actual=(Number(item.lengthSeconds)||0)*1000;if(expected&&actual){const d=Math.abs(expected-actual);if(d<=Math.max(12000,expected*.12))score+=1.5;else if(d>Math.max(45000,expected*.35))score-=1;}
   const title=String(item.title||'').toLowerCase();if(/karaoke|reaction|nightcore|8d audio|fan.?made|cover version/.test(title))score-=2;if(/live at|live in|concert|festival/.test(title))score-=.8;
-  if(prefs.explicit){
-    const edited=/clean version|[(\[]\s*clean\b|radio edit|(^|[^n])censored/;
-    if(edited.test(title)&&!edited.test(String(record.title).toLowerCase()))score-=2;
-    else if(/\bexplicit\b|uncensored/.test(title))score+=1;
-  }
   return score;
 }
+// ---- explicit or clean? YouTube does not say, so use the title, the kind of upload, and the
+// lengths of Deezer's explicit and clean editions. Higher is better.
+const CLEAN_WORDS=/\bclean\b(?!\s+bandit)|\bcensored\b|radio (edit|version|mix)|\bedited\b|family.?friendly|no (swearing|cursing|curse|swears|bad words)|without (swearing|cursing)|\bamended\b/,EXPLICIT_WORDS=/\bexplicit\b|\buncensored\b|\bdirty( version)?\b|\bunedited\b|\bnon.?censored\b|parental advisory/;
+const OTHER_VERSION=/\b(instrumental|karaoke|reaction|remix|cover|nightcore|slowed|sped.?up|speed up|reverb|8d|bass.?boost(ed)?|a.?cap+ella|mash.?up|type beat|live|concert|festival|tutorial|piano|guitar lesson|behind the scenes|trailer|teaser|interview|parody|loop|1 hour|10 hours|full album|snippet)\b/;
+const videoTitle=item=>String(item.title||'').toLowerCase().normalize('NFKC');
+const labelOf=(record,item)=>{
+  const title=videoTitle(item),own=String(record.title||'').toLowerCase();
+  if(/\buncensored\b|\bunedited\b|non.?censored|\bnot clean\b/.test(title))return 'explicit';
+  if(CLEAN_WORDS.test(title)&&!CLEAN_WORDS.test(own))return 'clean';
+  return EXPLICIT_WORDS.test(title)&&!EXPLICIT_WORDS.test(own)||/\bexplicit\b/.test(title)?'explicit':'';
+};
+function versionRank(record,item,editions){
+  const label=labelOf(record,item),length=Number(item.lengthSeconds)||0,near=(list,by)=>list.some(x=>Math.abs(x-length)<=by);
+  if(label==='clean')return 0;
+  if(label==='explicit')return !editions.all.length||near(editions.all,20)?6:4;
+  const title=videoTitle(item),explicitLength=near(editions.explicit,1),cleanLength=near(editions.clean,1);
+  if(explicitLength&&editions.clean.length&&!near(editions.clean,2))return 5;
+  // Unmarked music videos of explicit songs are usually the broadcast cut.
+  if(/official (music )?video|\bm\/?v\b/.test(title)||cleanLength&&!explicitLength)return 1;
+  return /lyric/.test(title)&&(!editions.all.length||near(editions.all,8))?3:2;
+}
+// Lengths of the explicit and clean editions of this song, in seconds.
+async function songEditions(record){
+  const out={explicit:[],clean:[],all:[]},own=(Number(record.ms)||0)/1000;
+  try{
+    const found=(await deezer('search/track?limit=50&q='+encodeURIComponent(record.artist+' '+record.title))).data||[];
+    for(const t of found)if(plainTitle(t.title)===plainTitle(record.title)&&nameFits(t.artist?.name,record.artist)&&!OTHER_VERSION.test(String(t.title).toLowerCase())&&(!own||Math.abs(t.duration-own)<60))out[t.explicit_lyrics?'explicit':'clean'].push(t.duration);
+  }catch{}
+  if(own&&record.explicit)out.explicit.push(own);
+  out.all=[...out.explicit,...(out.explicit.length?[]:out.clean),...(own&&!out.explicit.length?[own]:[])];
+  return out;
+}
+const badVideos=new Set(),rankedVideos=new Map();
+const searchVideos=async query=>{
+  const {data}=await invidiousBrowserJson('/api/v1/search?'+new URLSearchParams({q:query,type:'video',region:'US'}),true);
+  return (Array.isArray(data)?data:[]).filter(item=>item&&item.type==='video'&&videoIdPattern.test(item.videoId||'')&&Number(item.lengthSeconds)>0);
+};
+const matchKey=record=>(record.id||(String(record.artist||'')+'|'+String(record.title||'')))+(prefs.explicit?'|explicit2':'');
+// Every video that fits the song, best first: [{item,score,rank}].
+function rankVideos(record){
+  const key=matchKey(record);
+  if(!rankedVideos.has(key)){
+    const work=(async()=>{
+      const base=[record.artist,record.title].filter(Boolean).join(' '),found=new Map(),artist=normalizeMatchText(record.artist),own=String(record.title||'').toLowerCase();
+      const add=(list,editions)=>{for(const item of list){
+        if(found.has(item.videoId))continue;
+        const score=scoreInvidiousCandidate(record,item);if(score<3.4)continue;
+        const rank=editions?versionRank(record,item,editions):0;
+        // An upload by someone else must name the artist, and be the song itself.
+        if(editions&&artist&&!nameFits(item.author,record.artist)&&!(' '+normalizeMatchText(item.title)+' ').includes(' '+artist+' '))continue;
+        if(editions&&OTHER_VERSION.test(videoTitle(item))&&!OTHER_VERSION.test(own))continue;
+        const longest=Math.max(...(editions?.all||[]),0);if(longest&&Math.abs(item.lengthSeconds-longest)>Math.max(45,longest*.35))continue;
+        found.set(item.videoId,{item,score,rank});
+      }};
+      const sorted=()=>[...found.values()].sort((a,b)=>b.rank-a.rank||b.score-a.score);
+      if(!prefs.explicit){add(await searchVideos(base));return sorted()}
+      const [plain,marked,editions]=await Promise.allSettled([searchVideos(base),searchVideos(base+' explicit'),songEditions(record)]);
+      if(plain.status==='rejected'&&marked.status==='rejected')throw plain.reason;
+      const known=editions.value;add([...(marked.value||[]),...(plain.value||[])],known);
+      // Nothing certain yet, and an explicit edition does exist: look harder.
+      if(known.explicit.length&&!sorted().some(v=>v.rank>=6))for(const extra of ['uncensored','dirty version','explicit lyrics','explicit audio']){
+        add(await searchVideos(base+' '+extra).catch(()=>[]),known);if(sorted().some(v=>v.rank>=6))break;
+      }
+      return Object.assign(sorted(),{hasExplicit:known.explicit.length>0});
+    })();
+    rankedVideos.set(key,work);work.catch(()=>rankedVideos.delete(key));
+    if(rankedVideos.size>120)rankedVideos.delete(rankedVideos.keys().next().value);
+  }
+  return rankedVideos.get(key);
+}
+const videoTrack=(record,item,version)=>({id:item.videoId,catalogTrackId:record.id||'',t:record.title||item.title||'Untitled',album:record.album||'',a:record.artist||item.author||'Unknown artist',art:record.art||thumbnailUrl(item.videoThumbnails||''),ms:Number(record.ms)||Math.max(0,Number(item.lengthSeconds)||0)*1000,source:'Deezer',provider:'Invidious',version});
+const saveMatch=(record,track)=>historyTx('readwrite',store=>store.put({k:matchKey(record),track}),'matches').catch(()=>{});
 async function findInvidiousVideo(record){
-  const key=(record.id||(String(record.artist||'')+'|'+String(record.title||'')))+(prefs.explicit?'|explicit':'');if(musicVideoMatchCache.has(key))return musicVideoMatchCache.get(key);
-  const task=(async()=>{const saved=await historyTx('readonly',store=>store.get(key),'matches').catch(()=>null);if(saved)return saved.track;
-    const params=new URLSearchParams({q:[record.artist,record.title].filter(Boolean).join(' '),type:'video',region:'US'});const {data,instance}=await invidiousBrowserJson('/api/v1/search?'+params,true);
-    const candidates=(Array.isArray(data)?data:[]).filter(item=>item&&item.type==='video'&&videoIdPattern.test(item.videoId||'')&&Number(item.lengthSeconds)>0).map(item=>({item,score:scoreInvidiousCandidate(record,item)})).sort((a,b)=>b.score-a.score);
-    const best=candidates[0];if(!best||best.score<3.4){addLog('info','No confident Invidious video match for Deezer catalog track.',{trackId:record.id,title:record.title,artist:record.artist,topScore:best?.score??null,instance});return null;}
-    const item=best.item;const track={id:item.videoId,catalogTrackId:record.id||'',t:record.title||item.title||'Untitled',album:record.album||'',a:record.artist||item.author||'Unknown artist',art:record.art||thumbnailUrl(item.videoThumbnails||''),ms:Number(record.ms)||Math.max(0,Number(item.lengthSeconds)||0)*1000,source:'Deezer',provider:'Invidious'};
-    historyTx('readwrite',store=>store.put({k:key,track}),'matches').catch(()=>{});return track;
+  const key=matchKey(record),kept=musicVideoMatchCache.get(key);if(kept&&!badVideos.has((await kept)?.id))return kept;
+  const task=(async()=>{
+    const saved=await historyTx('readonly',store=>store.get(key),'matches').catch(()=>null);if(saved&&!badVideos.has(saved.track.id))return saved.track;
+    const ranked=await rankVideos(record),best=ranked.find(v=>!badVideos.has(v.item.videoId));
+    if(!best){addLog('info','No confident Invidious video match for Deezer catalog track.',{trackId:record.id,title:record.title,artist:record.artist});return null}
+    const version=!prefs.explicit?'':best.rank>=4?'explicit':best.rank===0?'clean':'unsure';
+    if(prefs.explicit)addLog('info','Version chosen.',{title:record.title,version,video:best.item.title,channel:best.item.author,choices:ranked.length});
+    const track=videoTrack(record,best.item,version);saveMatch(record,track);return track;
   })();musicVideoMatchCache.set(key,task);
-  try{const result=await task;musicVideoMatchCache.set(key,result);if(musicVideoMatchCache.size>250)musicVideoMatchCache.delete(musicVideoMatchCache.keys().next().value);return result;}catch(error){musicVideoMatchCache.delete(key);addLog('warn','Invidious recording match failed.',{trackId:record.id,title:record.title,error:error?.message||String(error)});throw error;} // unreachable is not the same as no match
+  try{const result=await task;if(musicVideoMatchCache.size>250)musicVideoMatchCache.delete(musicVideoMatchCache.keys().next().value);return result;}catch(error){musicVideoMatchCache.delete(key);addLog('warn','Invidious recording match failed.',{trackId:record.id,title:record.title,error:error?.message||String(error)});throw error;} // unreachable is not the same as no match
 }
 // A saved video that no longer plays is dropped, so it is looked up again next time.
 function forgetMatch(videoId){
@@ -2258,13 +2337,13 @@ let playToken=0,stepping=false;
 const shufflePlayed=new WeakSet();
 // Remember the video on every saved copy of the song, including imported history.
 function adoptVideo(t,found){
-  const old={...t};
-  Object.assign(t,{id:found.id,art:t.art||found.art,ms:t.ms||found.ms,source:t.source||found.source});
-  const fill=item=>{if(!hasVideo(item)&&same(item,old))Object.assign(item,{id:t.id,art:item.art||t.art,ms:item.ms||t.ms})};
+  const old={...t},version=found.version||t.version||'';
+  Object.assign(t,{id:found.id,art:t.art||found.art,ms:t.ms||found.ms,source:t.source||found.source,version});
+  const fill=item=>{if(item!==t&&same(item,old))Object.assign(item,{id:t.id,art:item.art||t.art,ms:item.ms||t.ms,version})};
   [db.favs,db.lib,db.recent,queue,...Object.values(db.lists)].forEach(list=>list.forEach(fill));
-  const matched=db.history.filter(p=>!hasVideo(p)&&p.t===t.t&&p.a===t.a);
+  const matched=db.history.filter(p=>(!hasVideo(p)||p.id===old.id)&&p.id!==t.id&&p.t===t.t&&p.a===t.a);
   if(matched.length){
-    matched.forEach(p=>Object.assign(p,{id:t.id,art:p.art||t.art,ms:p.ms||t.ms,source:t.source}));
+    matched.forEach(p=>Object.assign(p,{version,id:t.id,art:p.art||t.art,ms:p.ms||t.ms,source:t.source}));
     if(historyLive)historyUpdate(matched).catch(historyFailed);
     const counted=counts.tracks.get(statKey(t.a,t.t));
     if(counted){Object.assign(counted,{id:t.id,art:t.art,ms:t.ms});if(historyLive)countsBumpInfo(counted).catch(historyFailed)}
@@ -2272,18 +2351,49 @@ function adoptVideo(t,found){
   save();
 }
 async function ensureVideo(t){
-  if(hasVideo(t))return;
-  const found=await findInvidiousVideo(recordOf(t));
-  if(!found)throw Object.assign(Error('No matching video was found for this song.'),{name:'NoMatch'});
+  if(!needsVideo(t))return;
+  const usable=hasVideo(t)&&!badVideos.has(t.id);let found=null;
+  try{found=await findInvidiousVideo(recordOf(t))}catch(error){if(usable)return;throw error} // check again next time
+  if(!found){if(usable){t.version='unsure';return}throw Object.assign(Error('No matching video was found for this song.'),{name:'NoMatch'})}
   adoptVideo(t,found);
+  if(found.version==='clean')notify('Only a clean version of “'+t.t+'” was found.');
+}
+// ---- picking the video by hand
+async function chooseVersion(t){
+  const record=recordOf(t),box=$('#ask');let ranked;
+  notify('Looking for other versions…');
+  try{ranked=await rankVideos(record)}catch{notify('The video servers are not answering. Try again in a moment.');return}
+  if(!ranked.length){notify('No other versions were found.');return}
+  box.innerHTML='<div class="ask"><h2 id="askTitle">Choose a version</h2><p>'+esc(t.t)+' · '+esc(t.a)+'</p><div class="versions">'+ranked.slice(0,25).map(({item},i)=>{
+    const label=labelOf(record,item);
+    return '<button type="button" class="side-entry" data-pick="'+i+'"'+(item.videoId===t.id?' aria-current="true"':'')+'><span class="side-text"><strong>'+esc(item.title)+'</strong><small>'+esc([item.videoId===t.id?'In use':'',label==='explicit'?'Explicit':label==='clean'?'Clean':'',item.author,time(item.lengthSeconds)].filter(Boolean).join(' · '))+'</small></span></button>';
+  }).join('')+'</div><div class="ask-buttons"><button type="button" data-ask="no">Cancel</button></div></div>';
+  box.onclose=null;
+  box.onclick=e=>{
+    const pick=e.target.closest('[data-pick]');
+    if(e.target===box||e.target.closest('[data-ask]')||pick)box.close();
+    if(!pick)return;
+    const playing=isActive(t),found=videoTrack(record,ranked[+pick.dataset.pick].item,'chosen');
+    badVideos.delete(found.id);musicVideoMatchCache.set(matchKey(record),Promise.resolve(found));saveMatch(record,found);
+    const target=playing?activeTrack:t;adoptVideo(target,found);if(target!==t)Object.assign(t,{id:found.id,version:'chosen'});
+    notify('“'+t.t+'” will use this version from now on.');if(playing)start(activeTrack);
+  };
+  box.showModal();
 }
 // Everything needed to play a song. While the video servers are unreachable it keeps
 // trying, with growing pauses, until it works or the listener moves on.
 async function resolveTrack(t,wanted){
+  let failed=0;
   for(let tries=1;;tries++){
     try{await ensureVideo(t);return await resolveInvidiousAudio(t.id)}
     catch(error){
       if(!wanted())return null;
+      const refused=error?.rejected||/audio-only/.test(error?.message)||error?.answered&&tries%2===0;
+      if(refused&&hasVideo(t)&&failed<6&&!/^Invidious/.test(t.source||'')){
+        failed++;badVideos.add(t.id);forgetMatch(t.id);
+        addLog('info','That video would not play, trying the next best.',{title:t.t,video:t.id,error:error?.message});
+        if(await findInvidiousVideo(recordOf(t)).catch(()=>null))continue;
+      }
       if(error?.name==='NoMatch'||error?.rejected||/audio-only/.test(error?.message))throw error;
       $('#now').textContent='Video servers are not answering. Still trying…';
       await new Promise(resolve=>setTimeout(resolve,Math.min(30000,3000*tries)));
@@ -2613,7 +2723,7 @@ for(const type of ['play','playing','pause','ended','emptied'])onAudio(type,queu
 let lookedAhead=null;
 onAudio('timeupdate',()=>{
   const next=queue[qi+1];
-  if(!next||next===lookedAhead||hasVideo(next)||busy||audio.paused||prefs.shuffle||prefs.repeatMode==='one'||!(prefs.autoNext||dj||prefs.repeatMode==='all'))return;
+  if(!next||next===lookedAhead||!needsVideo(next)||busy||audio.paused||prefs.shuffle||prefs.repeatMode==='one'||!(prefs.autoNext||dj||prefs.repeatMode==='all'))return;
   if(!(audio.duration-audio.currentTime<25))return;
   lookedAhead=next;findInvidiousVideo(recordOf(next)).catch(()=>{});
 });
@@ -2627,7 +2737,7 @@ const sheetItem=(act,icon,label,extra='')=>'<button type="button" data-sheet="'+
 function more(t,drop,at){
   sheetDrop=drop;sheetTrack=t;
   const sheet=$('#sheet');
-  sheet.innerHTML='<div class="sheet-head">'+(t.art?'<img src="'+esc(t.art)+'" alt="">':'')+'<div><strong>'+esc(t.t)+'</strong><small>'+esc(t.a)+'</small></div></div>'+sheetItem('next','playlist_play','Play next')+sheetItem('end','playlist_add','Add to queue')+sheetItem('list','queue_music','Add to playlist')+sheetItem('fav','favorite',db.favs.some(x=>same(x,t))?'Remove from favorites':'Add to favorites')+sheetItem('lib','library_add',db.lib.some(x=>same(x,t))?'Remove from library':'Save to library')+(drop?sheetItem('drop','remove_circle','Remove from this playlist'):'')+sheetItem('mix','auto_awesome','Go to artist mix')+sheetItem('album','album','Go to album')+sheetItem('artist','person','Go to artist')+sheetItem('close','close','Close');
+  sheet.innerHTML='<div class="sheet-head">'+(t.art?'<img src="'+esc(t.art)+'" alt="">':'')+'<div><strong>'+esc(t.t)+'</strong><small>'+esc(t.a)+'</small></div></div>'+sheetItem('next','playlist_play','Play next')+sheetItem('end','playlist_add','Add to queue')+sheetItem('list','queue_music','Add to playlist')+sheetItem('fav','favorite',db.favs.some(x=>same(x,t))?'Remove from favorites':'Add to favorites')+sheetItem('lib','library_add',db.lib.some(x=>same(x,t))?'Remove from library':'Save to library')+(drop?sheetItem('drop','remove_circle','Remove from this playlist'):'')+sheetItem('mix','auto_awesome','Go to artist mix')+sheetItem('album','album','Go to album')+sheetItem('artist','person','Go to artist')+sheetItem('version','swap_horiz','Choose another version')+sheetItem('close','close','Close');
   sheet.showModal?.();placeSheet(at);
 }
 let sheetAt=null;
@@ -2700,6 +2810,7 @@ $('#sheet').onclick=async e=>{
   if(act==='drop'){sheetDrop.click();return}
   if(act==='mix')return go('mix','artist:'+(scrobbleNames(t)?.artist||t.a));
   if(act==='album')return goToAlbum(t);
+  if(act==='version')return chooseVersion(t);
   if(act==='artist'){const match=await catalogMatch('artist',t.a,t.a).catch(()=>null);return match?go('artist','dz'+match.id):go('home',t.a)}
   const addTo=name=>{if(!Object.hasOwn(db.lists,name))db.lists[name]=[];if(!db.lists[name].some(x=>same(x,t)))db.lists[name].push({...t});notify('Added to “'+name+'”.')};
   if(act==='list'){
