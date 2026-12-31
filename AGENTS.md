@@ -111,7 +111,7 @@ This file is the persistent project brief for AI assistants and contributors. Re
 ## Current versioning convention
 
 - The version in this document, `package.json`, `server.mjs`, `README.md`, and the UI must agree.
-- Current version: **2.3.1**.
+- Current version: **2.3.2**.
 
 
 ## Piped instance discovery update (v1.1.3)
@@ -485,3 +485,6 @@ This file is the persistent project brief for AI assistants and contributors. Re
 
 - Volume (2.3.1): `userVolume` is the slider position; loudness is `loudness()` (a 2.5 power curve). Scrolling over the control changes it. Keep the bar its current length.
 - Current version: **2.3.1**.
+
+- Scrollbars (2.3.2): the page scrollbar is drawn by the app (`#pageBar`); other scrolling areas are styled to match with `--bar`/`--bar-on`. Give any new scrolling area the same styling. Touch screens keep native scrollbars.
+- Current version: **2.3.2**.

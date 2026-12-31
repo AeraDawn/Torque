@@ -644,6 +644,23 @@ html:root[data-nowpage] .panel-title{font-size:2rem}html:root[data-nowpage][data
 html:root[data-nowpage] .panel-next{overflow-y:auto;min-height:0;padding-right:8px}
 html:root[data-nowpage] footer#player{z-index:13}html:root[data-nowpage] footer#player{left:0!important}
 }
+/* Scrollbars drawn to match the theme (2.3.2). Touch screens keep their own. */
+:root{--bar:color-mix(in srgb,var(--ink) 26%,transparent);--bar-on:color-mix(in srgb,var(--hi) 80%,var(--ink))}
+#pageBar{display:none}
+@media(hover:hover) and (pointer:fine){
+html,main#main{scrollbar-width:none}html::-webkit-scrollbar,main#main::-webkit-scrollbar{display:none}
+#pageBar{position:fixed;width:14px;z-index:6;opacity:.75;transition:opacity .2s}#pageBar.off{display:none}html:root[data-nowpage] #pageBar{display:none}
+#pageBar.on,#pageBar:hover,#pageBar.drag{display:block}#pageBar:is(:hover,.drag,.moving){opacity:1}
+#pageBar i{position:absolute;right:3px;top:0;width:6px;border-radius:99px;background:var(--bar);transition:width .15s,background .15s}
+#pageBar:is(:hover,.drag) i{width:10px;right:2px;background:var(--bar-on)}#pageBar.moving i{background:var(--bar-on)}
+:is(nav,#nowPanel,.panel-next,#sheet,.home-chips,.lib-tabs,pre,textarea,footer)::-webkit-scrollbar{width:10px;height:10px}
+:is(nav,#nowPanel,.panel-next,#sheet,.home-chips,.lib-tabs,pre,textarea,footer)::-webkit-scrollbar-track{background:transparent}
+:is(nav,#nowPanel,.panel-next,#sheet,.home-chips,.lib-tabs,pre,textarea,footer)::-webkit-scrollbar-thumb{border:2px solid transparent;border-radius:99px;background:var(--bar) content-box}
+:is(nav,#nowPanel,.panel-next,#sheet,.home-chips,.lib-tabs,pre,textarea,footer)::-webkit-scrollbar-thumb:is(:hover,:active){background-color:var(--bar-on)}
+:is(nav,#nowPanel,.panel-next,#sheet,.home-chips,.lib-tabs,pre,textarea,footer)::-webkit-scrollbar-corner{background:transparent}
+}
+/* Firefox has no detailed styling, so it gets a thin bar in the same colours. */
+@supports not selector(::-webkit-scrollbar){@media(pointer:fine){:is(nav,#nowPanel,.panel-next,#sheet,.home-chips,.lib-tabs,pre,textarea,footer){scrollbar-width:thin;scrollbar-color:var(--bar) transparent}}}
 #playAlbum[hidden]{display:none}
 .range-tabs{margin:20px 0 0}:root[data-theme] .range-tabs button{flex:1 1 0;max-width:120px;padding-inline:4px}
 .rank{flex:none;min-width:2.5ch;text-align:right;color:var(--mute)}
@@ -714,6 +731,7 @@ html:root[data-nowpage] footer#player{z-index:13}html:root[data-nowpage] footer#
 </footer>
 <!-- Read by the Web Scrobbler extension's Navidrome connector: keep these class names. -->
 <div id="nowFeed" class="music-player-panel" hidden><span class="songTitle"></span><span class="songArtist"></span><span class="current-time"></span><span class="duration"></span><i id="feedState" class="img-rotate-pause"></i></div>
+<div id="pageBar" aria-hidden="true"><i></i></div>
 <div id="toast" role="status" aria-live="polite"></div>
 <dialog id="sheet" aria-label="Track actions"></dialog>
 </div>
@@ -753,7 +771,7 @@ const hasVideo=t=>videoIdPattern.test(t?.id||'');
 const same=(a,b)=>!!a&&!!b&&(!!a.id&&a.id===b.id||!!a.catalogTrackId&&a.catalogTrackId===b.catalogTrackId||(!hasVideo(a)||!hasVideo(b))&&a.t===b.t&&a.a===b.a&&(!a.catalogTrackId||!b.catalogTrackId));
 const trackOf=record=>({id:'dz:'+record.id,catalogTrackId:record.id,t:record.title,a:record.artist,album:record.album||'',art:record.art||'',ms:record.ms||0,artistId:record.artistId||0,explicit:!!record.explicit,source:'Deezer',provider:'Invidious'});
 const recordOf=t=>({id:t.catalogTrackId||'',title:t.t,artist:t.a,album:t.album||'',art:t.art||'',ms:t.ms||0});
-const APP_VERSION = '2.3.1';
+const APP_VERSION = '2.3.2';
 const STORAGE_KEY='torque';
 const LEGACY_STORAGE_KEY='crate';
 let historyShown=100,historyTab='recent';
@@ -1129,6 +1147,50 @@ function updateNowPanel(){
 const pageScroller=()=>{const m=$('#main');return getComputedStyle(m).overflowY==='auto'?m:document.scrollingElement||document.documentElement};
 const pageY=()=>pageScroller().scrollTop;
 const setPageY=y=>{pageScroller().scrollTop=y};
+// ---- the page's own scrollbar
+const pageBar=$('#pageBar'),pageThumb=pageBar.firstElementChild;
+let barFrame=0,barIdle=null,barDrag=null;
+function drawPageBar(){
+  barFrame=0;
+  if(getComputedStyle(pageBar).position!=='fixed')return; // touch screens use the browser's
+  const el=pageScroller(),inside=el.id==='main';
+  let top=0,bottom=innerHeight,right=innerWidth;
+  if(inside)({top,bottom,right}=el.getBoundingClientRect());
+  else{
+    // Stay between whatever is fixed across the top and bottom of the window.
+    for(const box of [document.querySelector('nav'),$('#topbar'),$('#player'),$('#tabs')].map(x=>x.getBoundingClientRect())){
+      if(box.width<innerWidth*.6||!box.height)continue;
+      if(box.top<innerHeight/2)top=Math.max(top,box.bottom);else bottom=Math.min(bottom,box.top);
+    }
+    const panel=$('#nowPanel').getBoundingClientRect();if(panel.width&&panel.left>innerWidth/2)right=panel.left;
+  }
+  const height=bottom-top-8,total=el.scrollHeight,seen=el.clientHeight,on=total>seen+4&&height>60;
+  pageBar.classList.toggle('on',on);if(!on)return;
+  const size=Math.max(40,height*seen/total),room=height-size;
+  pageBar.style.cssText='top:'+(top+4)+'px;height:'+height+'px;left:'+(right-15)+'px';
+  pageThumb.style.height=size+'px';pageThumb.style.transform='translateY('+room*Math.min(1,el.scrollTop/(total-seen))+'px)';
+  pageBar.ratio=(total-seen)/Math.max(1,room);
+}
+const queuePageBar=()=>{barFrame||=requestAnimationFrame(drawPageBar)};
+document.addEventListener('scroll',e=>{
+  if(e.target!==document&&e.target.id!=='main')return;
+  queuePageBar();pageBar.classList.add('moving');clearTimeout(barIdle);barIdle=setTimeout(()=>pageBar.classList.remove('moving'),700);
+},{capture:true,passive:true});
+window.addEventListener('resize',queuePageBar);
+document.addEventListener('load',queuePageBar,true);
+new MutationObserver(queuePageBar).observe($('#main'),{childList:true,subtree:true});
+new MutationObserver(queuePageBar).observe(document.documentElement,{attributes:true});
+if(window.ResizeObserver){const watch=new ResizeObserver(queuePageBar);for(const id of ['#main','#player','#nowPanel','#topbar'])watch.observe($(id))}
+pageBar.addEventListener('pointerdown',e=>{
+  if(e.button)return;e.preventDefault();
+  const box=pageThumb.getBoundingClientRect();
+  // Clicking beside the handle brings it to the pointer, then it can be dragged from there.
+  if(e.clientY<box.top||e.clientY>box.bottom)setPageY(pageY()+(e.clientY-box.top-box.height/2)*pageBar.ratio);
+  barDrag={from:e.clientY,at:pageY()};pageBar.setPointerCapture(e.pointerId);pageBar.classList.add('drag');
+});
+pageBar.addEventListener('pointermove',e=>{if(barDrag)setPageY(barDrag.at+(e.clientY-barDrag.from)*pageBar.ratio)});
+for(const type of ['pointerup','pointercancel'])pageBar.addEventListener(type,()=>{barDrag=null;pageBar.classList.remove('drag')});
+pageBar.addEventListener('wheel',e=>{e.preventDefault();setPageY(pageY()+e.deltaY*(e.deltaMode===1?33:1))},{passive:false});
 // Arrow buttons for card rows that run off the side.
 function addShelfArrows(){
   if(innerWidth<=700)return;
