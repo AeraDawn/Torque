@@ -826,7 +826,7 @@ const hasVideo=t=>videoIdPattern.test(t?.id||'');
 const same=(a,b)=>!!a&&!!b&&(!!a.id&&a.id===b.id||!!a.catalogTrackId&&a.catalogTrackId===b.catalogTrackId||(!hasVideo(a)||!hasVideo(b))&&a.t===b.t&&a.a===b.a&&(!a.catalogTrackId||!b.catalogTrackId));
 const trackOf=record=>({id:'dz:'+record.id,catalogTrackId:record.id,t:record.title,a:record.artist,album:record.album||'',albumId:record.albumId||0,art:record.art||'',ms:record.ms||0,artistId:record.artistId||0,explicit:!!record.explicit,source:'Deezer',provider:'Invidious'});
 const recordOf=t=>({id:t.catalogTrackId||'',title:t.t,artist:t.a,album:t.album||'',art:t.art||'',ms:t.ms||0});
-const APP_VERSION = '2.3.5';
+const APP_VERSION = '2.3.6';
 const STORAGE_KEY='torque';
 const LEGACY_STORAGE_KEY='crate';
 let historyShown=100,historyTab='recent';
@@ -978,7 +978,7 @@ const HOME_SECTIONS=[['homeRecent','Recently played'],['homeRecentAlbums','Recen
 document.addEventListener('change',e=>{const key=e.target.dataset?.home;if(key){prefs[key]=e.target.checked;save()}});
 // History has no artist pictures or (for imports) covers, so look them up on Deezer.
 // "Name - Single", "Name (Deluxe Edition)" and "Name: Remastered" are all "Name".
-const plainTitle=text=>normalizeMatchText(String(text||'').replace(/\s*[-–—:]\s*(single|ep|remaster(ed)?|deluxe|expanded|anniversary|special|bonus)\b.*$/i,'').replace(/\b(deluxe|expanded|special|anniversary|remastered)\s+(edition|version)\b.*$/i,''));
+const plainTitle=text=>normalizeMatchText(String(text||'').replace(/\s*[-–—:]\s*(\d+(st|nd|rd|th)\s+)?((super\s+)?deluxe|single|ep|remaster(ed)?|expanded|anniversary|special|bonus|\d{4}\s+(remaster|mix|version))\b.*$/i,'').replace(/\b(\d+(st|nd|rd|th)\s+)?((super\s+)?deluxe|expanded|special|anniversary|remastered)\s+(edition|version)\b.*$/i,''));
 const nameFits=(a,b)=>{const x=normalizeMatchText(a),y=normalizeMatchText(b);return !!x&&!!y&&(x===y||(' '+x+' ').includes(' '+y+' ')||(' '+y+' ').includes(' '+x+' '))};
 async function catalogMatch(kind,title,artist){
   const query=kind==='album'?artist+' '+title:title,search=async q=>(await deezer('search/'+kind+'?limit=25&q='+encodeURIComponent(q))).data||[];
@@ -993,6 +993,56 @@ async function catalogMatch(kind,title,artist){
   if(match||kind==='artist')return match;
   const shorter=artist+' '+plainTitle(title);
   return shorter===query?undefined:best(await search(shorter));
+}
+// ---- original release years. Deezer dates the edition it carries (In Utero shows 2013), so the
+// first release comes from MusicBrainz: free, no key, about one request a second.
+const YEARS_KEY='torque-years';
+let years=(()=>{try{return JSON.parse(localStorage.getItem(YEARS_KEY))||{}}catch{return {}}})(),yearTurn=Promise.resolve();
+const yearsMissing=new Set(),yearKey=a=>statKey(a.artist,plainTitle(a.title),/^(single|ep)$/.test(a.type)?a.type:'album');
+function musicBrainz(query){
+  const run=async()=>{
+    for(let tries=0;;tries++){
+      const started=Date.now(),response=await fetch('https://musicbrainz.org/ws/2/release-group?fmt=json&limit=100&query='+encodeURIComponent(query),{signal:AbortSignal.timeout(9000)}).finally(()=>new Promise(resolve=>setTimeout(resolve,Math.max(0,yearPause-(Date.now()-started)))));
+      if(response.ok)return (await response.json())['release-groups']||[];
+      if(response.status!==503||tries>1)throw Error('MusicBrainz HTTP '+response.status);
+      await new Promise(resolve=>setTimeout(resolve,2000*(tries+1)));
+    }
+  };
+  return yearTurn=yearTurn.then(run,run);
+}
+let yearPause=1100;
+function firstYear(album,groups){
+  const kind=yearKey(album).split('|').at(-1),title=plainTitle(album.title);
+  let found=groups.filter(g=>g['first-release-date']&&plainTitle(g.title)===title&&(g['artist-credit']||[]).some(c=>nameFits(c.name||c.artist?.name,album.artist)));
+  // Prefer the exact artist, the same kind of release, then studio albums over live recordings of the same name.
+  for(const better of [g=>(g['artist-credit']||[]).some(c=>normalizeMatchText(c.name)===normalizeMatchText(album.artist)),g=>String(g['primary-type']||'').toLowerCase()===kind,g=>!(g['secondary-types']||[]).length]){const some=found.filter(better);if(some.length)found=some}
+  const dates=[...new Set(found.map(g=>g['first-release-date'].slice(0,4)))];
+  // Several albums share this name (self-titled ones), so there is no telling which this is:
+  // keep the date Deezer gives.
+  return dates.length===1?dates[0]:'';
+}
+const applyYear=album=>{const known=years[yearKey(album)];if(known&&(!album.year||known<album.year))album.year=known;return album};
+// Corrects "year" on these albums. Resolves when every one has been looked up.
+async function originalYears(albums){
+  const waiting=[...new Map(albums.filter(a=>a.artist&&plainTitle(a.title)&&!years[yearKey(a)]&&!yearsMissing.has(yearKey(a))).map(a=>[yearKey(a),a])).values()];
+  const quoted=text=>'"'+String(text).replace(/["\\]/g,' ').trim()+'"';
+  for(let from=0;from<Math.min(waiting.length,200);from+=20){
+    const batch=waiting.slice(from,from+20),byArtist=[...new Set(batch.map(a=>a.artist))];
+    let groups;
+    try{groups=await musicBrainz('('+byArtist.map(name=>'artist:'+quoted(name)).join(' OR ')+') AND releasegroup:('+batch.map(a=>quoted(plainTitle(a.title))).join(' OR ')+')')}
+    catch(error){addLog('info','Original release years could not be checked.',{error:error?.message});break}
+    for(const a of batch){const year=firstYear(a,groups);if(year)years[yearKey(a)]=year;else yearsMissing.add(yearKey(a))}
+    const names=Object.keys(years);if(names.length>4000)names.slice(0,1000).forEach(name=>delete years[name]);
+    try{localStorage.setItem(YEARS_KEY,JSON.stringify(years))}catch{}
+  }
+  albums.forEach(applyYear);return albums;
+}
+// Waits briefly so the right year is there from the start; slower answers redraw the page.
+async function withOriginalYears(albums,me,ms=2500){
+  const before=()=>albums.map(a=>a.year).join();let shown=null;
+  albums.forEach(applyYear);
+  const work=originalYears(albums).then(()=>{if(shown!==null&&shown!==before()&&me===seq){const y=pageY();fromHistory=true;go(view,arg).then(()=>setPageY(y))}});
+  await Promise.race([work,new Promise(resolve=>setTimeout(resolve,ms))]);shown=before();
 }
 // ---- which album a song is from: {id,title,art}, or null
 async function songAlbum(t){
@@ -1766,6 +1816,9 @@ const views={
   artist:async()=>{
     const me=seq,data=await catalogArtist(arg);
     if(me!==seq)return '';
+    // Studio albums first, so they are right before the page appears.
+    await withOriginalYears([...(data.albums||[])].sort((a,b)=>(b.type==='album')-(a.type==='album')),me);
+    if(me!==seq)return '';
     const records=(data.recordings||[]).slice(0,10),releases=[...(data.albums||[])].sort((a,b)=>String(b.year).localeCompare(String(a.year)));
     delete rowGroups.album;
     let h=heroHeader('artist',data.art,'Artist',data.title,esc(playLabel(plays('artists',data.title))))+heroActions(records.length,saveButton('artist',data,'Artist'));
@@ -1779,6 +1832,8 @@ const views={
   },
   album:async()=>{
     const me=seq,data=await catalogAlbum(arg);
+    if(me!==seq)return '';
+    await withOriginalYears([data],me);
     if(me!==seq)return '';
     const records=data.tracks||[],total=records.reduce((sum,t)=>sum+(t.ms||0),0);
     delete rowGroups.album;
@@ -1869,7 +1924,7 @@ const views={
       player:partCard('player')+partCards('player'),
       playback:setCard('Queue',`<label class="setting"><span class="setting-copy"><strong>Automatically play next</strong><small>Continue through the queue.</small></span><input id="prefAutoNext" type="checkbox"></label><label class="setting"><span class="setting-copy"><strong>Repeat mode</strong><small>Off, repeat the queue, or repeat the current track.</small></span><select id="prefRepeatMode"><option value="off">Off</option><option value="all">Repeat queue</option><option value="one">Repeat track</option></select></label><label class="setting"><span class="setting-copy"><strong>Shuffle queue</strong><small>Choose a random next track.</small></span><input id="prefShuffle" type="checkbox"></label>`)+setCard('Songs',`<label class="setting"><span class="setting-copy"><strong>Prefer explicit versions</strong><small>Pick explicit releases and uncensored videos over clean or radio edits, when both exist.</small></span><input type="checkbox" data-home="explicit"${prefs.explicit?' checked':''}></label><label class="setting"><span class="setting-copy"><strong>Skip creator sponsorships</strong><small>Community-submitted sponsor segments; not YouTube-served ads.</small></span><input id="settingsSponsors" type="checkbox" ${skipSponsors?'checked':''}></label><label class="setting"><span class="setting-copy"><strong>Show track durations</strong><small>Show duration in result and library rows.</small></span><input id="prefDuration" type="checkbox"></label>`)+setCard('Search',`<label class="setting"><span class="setting-copy"><strong>Visible results</strong><small>Maximum results shown in each section.</small></span><select id="prefLimit"><option value="10">10</option><option value="20">20</option><option value="30">30</option></select></label>`),
       data:setCard('Backup',`<div class="setting"><span class="setting-copy"><strong>Backup</strong><small>Move your library, playlists and settings to another address or device.</small></span><span><button type="button" id="exportData">Export</button> <button type="button" id="importData">Import</button><input type="file" id="importFile" accept=".json,application/json" hidden></span></div>`)+setCard('Listening history',`<div class="setting"><span class="setting-copy"><strong>Last.fm history</strong><small>Add plays from a CSV or JSON export, such as one from <a href="https://lastfmstats.com" target="_blank" rel="noopener">lastfmstats.com</a>.</small></span><span><button type="button" id="importHistory">Import file</button><input type="file" id="historyFile" accept=".csv,.json,.txt,text/csv,application/json" hidden></span></div>`)+setCard('Reset',`<label class="setting"><span class="setting-copy"><strong>Confirm before clearing</strong><small>Ask before clearing your local library.</small></span><input id="prefConfirm" type="checkbox"></label><div class="setting"><span class="setting-copy"><strong>Clear data</strong><small>Erase everything Torque has saved in this browser.</small></span><button type="button" id="clearData2">Clear data</button></div><div class="setting"><span class="setting-copy"><strong>Reset settings</strong><small>Put every setting back. Your music stays.</small></span><button type="button" id="resetPrefs">Reset</button></div>`)+setCard('Where it is kept','<p class="setting-note">Your library, favorites, playlists, listening history and settings stay in this browser. No account is needed, but clearing the browser’s data removes them, so export a backup now and then.</p>'),
-      about:setCard('Torque',`<div class="setting"><span class="setting-copy"><strong>Version</strong><small>The version running in this tab.</small></span><strong>v${APP_VERSION}</strong></div><div class="setting"><span class="setting-copy"><strong>Logs</strong><small>What the app has been doing, for finding problems.</small></span><button type="button" data-v="logs">Open logs</button></div>`)+`<section class="settings-section" id="licenses"><h2>Licenses</h2><p class="setting-note">Third-party software, fonts, metadata and media used by Torque.</p><div class="setting"><span class="setting-copy"><strong>Deezer</strong><small>Album, artist and track information and artwork.</small></span><a href="https://developers.deezer.com/termsofuse" target="_blank" rel="noopener">Terms</a></div><div class="setting"><span class="setting-copy"><strong>Frutiger Aero animated water</strong><small>“Water Surface 1 — Free Footage” by VFX FOOTAGE · Creative Commons Attribution 3.0 Unported (CC BY 3.0).</small></span><a href="https://commons.wikimedia.org/wiki/File:Water_Surface_1_--FREE_FOOTAGE--.webm" target="_blank" rel="noopener">Source &amp; license</a></div><div class="setting"><span class="setting-copy"><strong>Bricolage Grotesque</strong><small>Google Fonts · SIL Open Font License 1.1.</small></span><a href="https://fonts.google.com/specimen/Bricolage+Grotesque" target="_blank" rel="noopener">Font details</a></div><div class="setting"><span class="setting-copy"><strong>Material Symbols Rounded</strong><small>Google Fonts · Apache License 2.0.</small></span><a href="https://fonts.google.com/icons" target="_blank" rel="noopener">Icon library</a></div><p class="setting-note">The water clip is fetched directly from Wikimedia Commons only while Frutiger Aero motion is enabled. External services and public instances retain their own terms and policies.</p></section>`
+      about:setCard('Torque',`<div class="setting"><span class="setting-copy"><strong>Version</strong><small>The version running in this tab.</small></span><strong>v${APP_VERSION}</strong></div><div class="setting"><span class="setting-copy"><strong>Logs</strong><small>What the app has been doing, for finding problems.</small></span><button type="button" data-v="logs">Open logs</button></div>`)+`<section class="settings-section" id="licenses"><h2>Licenses</h2><p class="setting-note">Third-party software, fonts, metadata and media used by Torque.</p><div class="setting"><span class="setting-copy"><strong>Deezer</strong><small>Album, artist and track information and artwork.</small></span><a href="https://developers.deezer.com/termsofuse" target="_blank" rel="noopener">Terms</a></div><div class="setting"><span class="setting-copy"><strong>MusicBrainz</strong><small>Original album release years.</small></span><a href="https://musicbrainz.org/doc/About/Data_License" target="_blank" rel="noopener">License</a></div><div class="setting"><span class="setting-copy"><strong>Frutiger Aero animated water</strong><small>“Water Surface 1 — Free Footage” by VFX FOOTAGE · Creative Commons Attribution 3.0 Unported (CC BY 3.0).</small></span><a href="https://commons.wikimedia.org/wiki/File:Water_Surface_1_--FREE_FOOTAGE--.webm" target="_blank" rel="noopener">Source &amp; license</a></div><div class="setting"><span class="setting-copy"><strong>Bricolage Grotesque</strong><small>Google Fonts · SIL Open Font License 1.1.</small></span><a href="https://fonts.google.com/specimen/Bricolage+Grotesque" target="_blank" rel="noopener">Font details</a></div><div class="setting"><span class="setting-copy"><strong>Material Symbols Rounded</strong><small>Google Fonts · Apache License 2.0.</small></span><a href="https://fonts.google.com/icons" target="_blank" rel="noopener">Icon library</a></div><p class="setting-note">The water clip is fetched directly from Wikimedia Commons only while Frutiger Aero motion is enabled. External services and public instances retain their own terms and policies.</p></section>`
     };
     return '<div class="settings"><header class="settings-head"><h1>Settings</h1><input id="settingsFind" type="search" autocomplete="off" aria-label="Find a setting" placeholder="Find a setting"></header><div class="settings-body"><div class="settings-menu" role="tablist" aria-label="Settings sections">'+SETTINGS_PAGES.map(([key,icon,label])=>'<button type="button" role="tab" data-do="settab" data-tab="'+key+'" aria-selected="'+(key===settingsTab)+'"><span class="material-symbols-rounded" aria-hidden="true">'+icon+'</span>'+label+'</button>').join('')+'</div><div class="settings-pages">'+
       SETTINGS_PAGES.map(([key,,label])=>'<div class="set-page" role="tabpanel" data-page="'+key+'"'+(key===settingsTab?'':' hidden')+'><h2 class="set-title">'+label+'</h2><div class="set-cards">'+pages[key]+'</div></div>').join('')+'<p id="settingsNone" class="muted" hidden>No setting matches that.</p></div></div></div>';

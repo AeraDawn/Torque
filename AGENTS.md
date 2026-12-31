@@ -111,7 +111,7 @@ This file is the persistent project brief for AI assistants and contributors. Re
 ## Current versioning convention
 
 - The version in this document, `package.json`, `server.mjs`, `README.md`, and the UI must agree.
-- Current version: **2.3.5**.
+- Current version: **2.3.6**.
 
 
 ## Piped instance discovery update (v1.1.3)
@@ -499,3 +499,6 @@ This file is the persistent project brief for AI assistants and contributors. Re
 - Playing song (2.3.5): `markPlaying()` highlights it, with animated bars, in every list and on song and album covers. It runs after any change to `#main`, so new views need nothing extra.
 - The player has the same song menu as the lists (`#playerMore`, or right-click on the song).
 - Current version: **2.3.5**.
+
+- Release years (2.3.6): show the original release, never the reissue. `withOriginalYears()` corrects Deezer dates from MusicBrainz (batched, one request a second, remembered in `torque-years`).
+- Current version: **2.3.6**.
