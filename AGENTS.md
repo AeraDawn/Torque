@@ -111,7 +111,7 @@ This file is the persistent project brief for AI assistants and contributors. Re
 ## Current versioning convention
 
 - The version in this document, `package.json`, `server.mjs`, `README.md`, and the UI must agree.
-- Current version: **2.6.0**.
+- Current version: **2.7.0**.
 
 
 ## Piped instance discovery update (v1.1.3)
@@ -518,5 +518,9 @@ This file is the persistent project brief for AI assistants and contributors. Re
 - Current version: **2.5.0**.
 
 - Seek bar (2.5.1): drawn by `#seekBar` under an invisible native slider; `moveSeekBar()` is the only thing that positions it. Styles: wave (default), glow, none (`seekStyle`). Everything stops when motion is off. Fan counts always say they are from Deezer.
-- Current version: **2.6.0**.
-- Seek bar scenes (2.6.0): `SCENES` draws the whole bar on `#seekArt` (one function per style, no state kept in them); `moveSeekBar()` runs the clock and `paintSeek()` sets up the canvas. `settle()` fades any movement out towards the playhead so it runs into the plain line; never clip it. To add a style, add it to `SEEK_STYLES` and `SCENES`; the Settings gallery picks it up. `prefs.seekStyle` is personal and no preset changes it. The collapsed phone player keeps the plain HTML line. Nothing is drawn while paused and settled, and with motion off scenes are drawn still.
+- Current version: **2.7.0**.
+- Seek bar scenes (2.6.0): `SCENES` draws the whole bar on `#seekArt` (one function per style, no state kept in them); `moveSeekBar()` runs the clock and `paintSeek()` sets up the canvas. `settle()` fades any movement out towards the playhead so it runs into the plain line; never clip it. To add a style, add it to `SEEK_STYLES` and `SCENES`; the Settings gallery picks it up. `prefs.seekStyle` is personal and no preset changes it. The collapsed phone player keeps the plain HTML line. Nothing is drawn while paused and settled (except `RESTLESS` styles: the sleeping cat breathes at 25 fps), and with motion off scenes are drawn still.
+- Lyrics (2.7.0): album pages only, from LRCLIB in the browser (no key, no custom headers, memory cache only; never store or ship lyric text). `updateLyrics()` opens them under the picked or playing song, `followLyrics()` highlights the current line. Times are only used when the recording lengths match within 3 s. `prefs.lyrics` opens them by themselves; per-song timing is in `torque-lyric-times`.
+- Song lists (2.7.0): artist and album names are links everywhere (`songBy()`), and every song list shows the album except the album page itself. Songs with no album name are looked up by `nameAlbums()`.
+- Seek bar fit (2.7.0): every style stays within 13 px above and 12 px below the line (`SEEK_BELOW`), and `seekLift()` moves it over the page when the bar is on the player's edge. The invisible slider is 7 px wider on each side so its handle, the drawing, the click position and the time bubble all agree.
+- The tightrope cat is the one scene with state (`moveCat()`): it runs, crouches, pounces and lands whenever the play spot jumps, and sleeps when paused.
