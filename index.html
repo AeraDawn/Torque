@@ -45,12 +45,6 @@ footer{position:fixed;bottom:0;left:0;right:0;background:color-mix(in srgb,var(-
 .player-progress{display:grid;grid-template-columns:34px minmax(70px,1fr) 34px;align-items:center;gap:9px;width:100%}
 .player-progress small{text-align:center;color:var(--mute);font-size:.66rem;font-variant-numeric:tabular-nums;line-height:1}
 .player-progress input{width:100%;min-width:0;margin:0;padding:0;cursor:pointer;accent-color:var(--hi);background:transparent;border:0}
-#seek{height:4px;border:0;border-radius:99px;background:linear-gradient(90deg,var(--ink) var(--played),color-mix(in srgb,var(--mute) 35%,transparent) var(--played));appearance:none;-webkit-appearance:none}
-#seek:hover{background:linear-gradient(90deg,var(--hi) var(--played),color-mix(in srgb,var(--mute) 45%,transparent) var(--played))}
-#seek::-webkit-slider-thumb{appearance:none;-webkit-appearance:none;width:10px;height:10px;border-radius:50%;background:var(--ink);opacity:0;transition:opacity .15s}
-#seek:hover::-webkit-slider-thumb,#seek:active::-webkit-slider-thumb{opacity:1}
-#seek::-moz-range-thumb{width:10px;height:10px;border:0;border-radius:50%;background:var(--ink);opacity:0}
-#seek:hover::-moz-range-thumb{opacity:1}
 .player-tools{display:flex;align-items:center;justify-content:flex-end;gap:12px;min-width:0;justify-self:end;width:100%}
 .player-icon-button{position:relative;min-width:30px;width:30px;height:32px;flex:none}
 .player-icon-button:disabled{opacity:.35;cursor:not-allowed}
@@ -241,14 +235,13 @@ main{padding:12px}h2{margin:20px 0 8px}
 .player-center{grid-area:1/2;width:auto}
 .player-transport{gap:6px}.player-transport button,#expand{min-width:40px;width:40px;height:40px}#expand{display:inline-flex}
 .player-progress{position:absolute;top:0;left:0;right:0;display:block;line-height:0}.player-progress small,.player-tools,#playerFav,#playerLib,#playerMore,#shuffle,#prev,#repeat{display:none}
-#player #seek{display:block;height:3px;border-radius:0;pointer-events:none}
+#player:not(.expanded) .seek{height:3px;pointer-events:none}
 #player.expanded .player-track{grid-area:1/1/2/3;max-width:none}
 #player.expanded .player-center{grid-area:2/1/3/3;width:100%}
 #player.expanded .player-transport{justify-content:space-between}
 #player.expanded :is(#playerFav,#playerLib,#playerMore,#shuffle,#prev,#repeat){display:inline-flex}
 #player.expanded .player-progress{position:static;display:grid;line-height:normal}
 #player.expanded .player-progress small{display:block}
-#player.expanded #seek{height:6px;pointer-events:auto}
 #player.expanded .player-tools{display:flex;grid-area:3/1/4/3;justify-content:space-around;max-width:none}
 #player.expanded .player-volume input{display:none}
 }
@@ -523,7 +516,7 @@ html:root[data-l-playerlayout="left"] .player-tools{grid-area:1/3/3/4}
 html:root[data-l-progress="edge"] .player-progress.player-progress{position:absolute;top:-2px;left:0;right:0;max-width:none;display:block;line-height:0}
 html:root[data-l-progress="edge"][data-l-playerpos="top"] .player-progress.player-progress{top:auto;bottom:-2px}
 html:root[data-l-progress="edge"] .player-progress small{display:none}
-html:root[data-l-progress="edge"] #seek{width:100%;border-radius:0;height:4px}
+html:root[data-l-progress="edge"] .seek{height:4px}
 html:root[data-l-progress="edge"][data-l-playerlayout="left"] .player-track{grid-area:1/2/3/3}
 html:root[data-l-player="floating"][data-theme] footer#player{left:calc(var(--side) + 12px);right:calc(var(--right) + 12px);margin-bottom:10px;border-radius:18px;border:1px solid var(--line)}
 html:root[data-l-player="floating"][data-l-playerpos="top"] footer#player{margin:8px 0 0;height:68px}
@@ -732,6 +725,44 @@ html:root[data-theme][data-variant] :is(.artist-intro,.about-card) button.list-l
 .about-links{display:flex;flex-wrap:wrap;gap:8px 18px;margin:18px 0 0}.similar-more{margin:10px 0 0}
 #artistSimilar+#artistAbout{margin-top:8px}
 @media(max-width:700px){.about-card{grid-template-columns:minmax(0,1fr);padding:14px;gap:16px}.about-card>img{max-height:220px}}
+/* Seek bar (2.5.1): the real slider lies invisibly on top, so keys and screen readers still work */
+.seek{--played:0%;--loaded:0%;--at:0%;--bar:4px;--c:var(--hi);position:relative;height:18px;min-width:0;touch-action:none}
+.seek>span{position:absolute;pointer-events:none}
+.seek #seek#seek{position:absolute;inset:0;width:100%;height:100%!important;margin:0;opacity:0;cursor:pointer;-webkit-appearance:none;appearance:none}
+#seek::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:18px}#seek::-moz-range-thumb{width:14px;height:18px;border:0}
+.seek-rail,.seek-loaded,.seek-ghost,.seek-flat{top:50%;height:var(--bar);border-radius:99px;transform:translateY(-50%);transition:height .18s ease}
+.seek .seek-rail{left:var(--played);right:0;background:color-mix(in srgb,var(--mute) 34%,transparent);overflow:hidden}
+.seek .seek-loaded{left:var(--played);width:max(0%,calc(var(--loaded) - var(--played)));background:color-mix(in srgb,var(--mute) 30%,transparent)}
+.seek .seek-ghost{left:0;width:var(--at);background:color-mix(in srgb,var(--ink) 20%,transparent);opacity:0;transition:height .18s ease,opacity .15s}
+.seek .seek-fill{left:0;top:0;bottom:0;width:var(--played);overflow:hidden}
+.seek-flat{position:absolute;left:0;right:0;background:linear-gradient(90deg,var(--c),color-mix(in srgb,var(--c) 55%,var(--ink)) 50%,var(--c)) 0 0/220px 100%;transition:height .18s ease,opacity .35s}
+.seek-wave{position:absolute;inset:0;opacity:0;transform:scaleY(.1);transition:opacity .35s,transform .45s cubic-bezier(.3,1.5,.5,1)}
+.seek-wave i{position:absolute;left:-28px;right:0;top:50%;height:12px;margin-top:-6px;background:var(--c);-webkit-mask:var(--wave) repeat-x 0 50%/28px 12px;mask:var(--wave) repeat-x 0 50%/28px 12px;--wave:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='12'%3E%3Cpath d='M-14 6C-9 .2-5 .2 0 6S9 11.8 14 6 23 .2 28 6 37 11.8 42 6' fill='none' stroke='%23000' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E")}
+.seek .seek-head{left:var(--played);top:50%;width:13px;height:13px;margin:-6.5px;border-radius:50%;background:var(--c);transform:scale(.01);transition:transform .2s cubic-bezier(.3,1.6,.5,1),box-shadow .2s}
+.seek-head::after{content:"";position:absolute;inset:0;border-radius:50%;background:var(--c);opacity:0}
+.seek .seek-tip{left:var(--at);bottom:calc(100% + 5px);padding:4px 9px;border-radius:8px;background:var(--ink);color:var(--bg);font-size:.74rem;font-weight:700;line-height:1.3;font-variant-numeric:tabular-nums;white-space:nowrap;opacity:0;transform:translate(-50%,6px) scale(.9);transition:opacity .14s,transform .18s cubic-bezier(.3,1.5,.5,1);z-index:3}
+html:root[data-l-playerpos="top"] .seek .seek-tip{bottom:auto;top:calc(100% + 5px)}
+@media(hover:hover){.seek.ready:hover{--bar:7px}.seek.ready:hover .seek-head{transform:scale(1)}.seek.ready:hover .seek-ghost{opacity:1}.seek.ready:hover .seek-tip{opacity:1;transform:translate(-50%,0)}}
+.seek.drag{--bar:7px}.seek.drag .seek-head{transform:scale(1.35);box-shadow:0 0 0 7px color-mix(in srgb,var(--c) 26%,transparent)}.seek.drag .seek-tip{opacity:1;transform:translate(-50%,0)}.seek.drag .seek-ghost{opacity:0}
+.seek:has(#seek:focus-visible) .seek-head{transform:scale(1.1);box-shadow:0 0 0 4px color-mix(in srgb,var(--c) 40%,transparent)}
+/* moving while a song plays */
+.seek.playing .seek-flat{animation:seekFlow 2.6s linear infinite}@keyframes seekFlow{to{background-position:220px 0}}
+html:root[data-l-seekstyle="wave"] .seek.playing:not(.drag) .seek-wave{opacity:1;transform:none}html:root[data-l-seekstyle="wave"] .seek.playing:not(.drag) .seek-flat{opacity:0}
+.seek.playing .seek-wave i{animation:seekWave 1.5s linear infinite}@keyframes seekWave{to{transform:translateX(28px)}}
+html:root[data-l-seekstyle="glow"] .seek.playing .seek-head{transform:scale(.72)}html:root[data-l-seekstyle="glow"] .seek.playing .seek-head::after{animation:seekPulse 1.9s ease-out infinite}@keyframes seekPulse{0%{opacity:.55;transform:none}100%{opacity:0;transform:scale(3.1)}}
+@media(hover:hover){html:root[data-l-seekstyle="glow"] .seek.ready:hover .seek-head{transform:scale(1)}}html:root[data-l-seekstyle="glow"] .seek.drag .seek-head{transform:scale(1.35)}
+html:root[data-l-seekstyle="plain"] .seek .seek-flat{animation:none;background:var(--c)}
+/* still loading: light sweeps along the bar */
+.seek.loading .seek-rail::after{content:"";position:absolute;inset:0;width:38%;border-radius:inherit;background:linear-gradient(90deg,transparent,var(--c),transparent);animation:seekLoad 1.15s ease-in-out infinite}@keyframes seekLoad{from{transform:translateX(-110%)}to{transform:translateX(280%)}}
+/* thin bars along an edge have no room for the wave */
+html:root[data-l-progress="edge"] .seek{--bar:4px}html:root[data-l-progress="edge"] .seek #seek#seek{inset:-7px 0;height:18px!important}
+html:root[data-l-progress="edge"] .seek :is(.seek-rail,.seek-loaded,.seek-ghost,.seek-flat){border-radius:0}
+@media(min-width:900px){html:root[data-l-progress="edge"][data-l-seekstyle] .seek.seek.playing .seek-wave{opacity:0}html:root[data-l-progress="edge"][data-l-seekstyle] .seek.seek.playing .seek-flat{opacity:1}}
+@media(max-width:700px){#player:not(.expanded) .seek{--bar:3px}#player:not(.expanded) .seek :is(.seek-rail,.seek-loaded,.seek-flat){border-radius:0}#player:not(.expanded) .seek-head{display:none}
+html:root[data-l-seekstyle] #player:not(.expanded) .seek.seek.playing .seek-wave{opacity:0}html:root[data-l-seekstyle] #player:not(.expanded) .seek.seek.playing .seek-flat{opacity:1}
+#player.expanded .seek{--bar:5px;height:26px}#player.expanded .seek-head{transform:scale(1)}}
+:root[data-motion="off"] .seek *,:root[data-motion="off"] .seek *::after{animation:none!important;transition:none!important}:root[data-motion="off"] .seek.playing .seek-wave.seek-wave{opacity:0!important}:root[data-motion="off"] .seek.playing .seek-flat.seek-flat{opacity:1!important}
+@media(prefers-reduced-motion:reduce){.seek *,.seek *::after{animation:none!important;transition:none!important}.seek.playing .seek-wave.seek-wave{opacity:0!important}.seek.playing .seek-flat.seek-flat{opacity:1!important}}
 #playAlbum[hidden]{display:none}
 .range-tabs{margin:20px 0 0}:root[data-theme] .range-tabs button{flex:1 1 0;max-width:120px;padding-inline:4px}
 .rank{flex:none;min-width:2.5ch;text-align:right;color:var(--mute)}
@@ -783,7 +814,7 @@ html:root[data-theme][data-variant] :is(.artist-intro,.about-card) button.list-l
         <button id="repeat" class="transport-secondary" type="button" aria-label="Repeat off" title="Repeat off" aria-pressed="false"><span id="repeatIcon" class="material-symbols-rounded" aria-hidden="true">repeat</span></button>
         <button id="expand" class="player-icon-button" type="button" aria-label="More player controls" title="More player controls" aria-expanded="false"><span class="material-symbols-rounded" aria-hidden="true">expand_less</span></button>
       </div>
-      <div class="player-progress"><small id="elapsed">0:00</small><input id="seek" type="range" min="0" max="1000" value="0" aria-label="Seek through track" title="Seek" style="--played:0%"><small id="duration">0:00</small></div>
+      <div class="player-progress"><small id="elapsed">0:00</small><div id="seekBar" class="seek"><span class="seek-rail"></span><span class="seek-loaded"></span><span class="seek-ghost"></span><span class="seek-fill"><i class="seek-flat"></i><span class="seek-wave"><i></i></span></span><span class="seek-head"></span><input id="seek" type="range" min="0" max="1000" value="0" aria-label="Seek through track"><span id="seekTip" class="seek-tip" aria-hidden="true"></span></div><small id="duration">0:00</small></div>
     </div>
     <div class="player-tools">
       <button id="queueToggle" class="player-icon-button" type="button" aria-label="Open queue" title="Open queue"><span class="material-symbols-rounded" aria-hidden="true">queue_music</span></button>
@@ -819,7 +850,7 @@ function syncPlayerControls(){
   if(repeat){const mode=prefs.repeatMode||'off';$('#repeatIcon').textContent=mode==='one'?'repeat_one':'repeat';repeat.classList.toggle('active',mode!=='off');repeat.setAttribute('aria-pressed',String(mode!=='off'));repeat.setAttribute('aria-label',mode==='one'?'Repeat track':mode==='all'?'Repeat queue':'Repeat off');repeat.title=repeat.getAttribute('aria-label');}
   if(autoNext){autoNext.classList.toggle('active',!!prefs.autoNext);autoNext.setAttribute('aria-pressed',String(!!prefs.autoNext));autoNext.setAttribute('aria-label',prefs.autoNext?'Autoplay next on':'Autoplay next off');autoNext.title=autoNext.getAttribute('aria-label');}
   if(mute){const muted=audio.muted||userVolume===0;$('#muteIcon').textContent=muted?'volume_off':userVolume<.5?'volume_down':'volume_up';mute.setAttribute('aria-label',muted?'Unmute':'Mute');mute.title=muted?'Unmute':'Mute';}
-  updateNowPanel();queueMarkPlaying();
+  updateNowPanel();queueMarkPlaying();moveSeekBar();
   const hasTrack=!!activeTrack;$('#prev').disabled=$('#playerMore').disabled=!hasTrack;$('#next').disabled=!hasTrack;$('#pp').disabled=!hasTrack;
   const fav=$('#playerFav'),favIcon=$('#playerFavIcon');
   const isFav=!!activeTrack&&db.favs.some(item=>same(item,activeTrack));
@@ -846,7 +877,7 @@ const recordOf=t=>({id:t.catalogTrackId||'',title:t.t,artist:t.a,album:t.album||
 // Whether a video still has to be found: none yet, one that failed, or one chosen before
 // "Prefer explicit versions" was on.
 const needsVideo=t=>!hasVideo(t)||badVideos.has(t.id)||prefs.explicit&&!t.version&&!/^Invidious/.test(t.source||'');
-const APP_VERSION = '2.5.0';
+const APP_VERSION = '2.5.1';
 const STORAGE_KEY='torque';
 const LEGACY_STORAGE_KEY='crate';
 let historyShown=100,historyTab='recent';
@@ -1312,7 +1343,7 @@ function syncFrutigerMotion(){
 const LOOK=[
   ['Colours and type',[['palette','Colour palette','theme:Use theme,spotify:Green on black,apple:Red,ytmusic:Red on black,tidal:Aqua on black,deezer:Purple,amazon:Teal on navy'],['font','Font','system:System,grotesk:Geometric,rounded:Rounded,serif:Serif,mono:Monospace'],['textSize','Text size','normal:Normal,small:Small,large:Large'],['corners','Corners','soft:Soft,square:Square,round:Very round']]],
   ['Menus and pages',[['menu','Menu contents','spotify:Spotify,apple:Apple Music,ytmusic:YouTube Music,tidal:Tidal,deezer:Deezer,amazon:Amazon Music'],['navPos','Desktop menu','side:Sidebar,top:Across the top'],['navLabels','Sidebar names','show:Icons and names,hide:Icons only'],['sideList','Sidebar list','none:None,playlists:Playlists,library:Library with artwork'],['topbar','Top bar','none:None,center:Search in the middle,left:Search on the left,wide:Wide search,end:Arrows and search'],['searchPos','Search box without a top bar','page:On the page,nav:In the menu'],['surface','Page style','flat:One surface,panels:Separate rounded panels'],['nowPanel','Now playing panel','hide:Hide,show:Show on wide screens'],['width','Page width','normal:Normal,narrow:Narrow,full:Full width'],['tabLabels','Phone tab names','hide:Icons only,show:Icons and names']],'nav'],
-  ['Player',[['playerPos','Desktop position','bottom:Bottom,top:Top'],['playerLayout','Desktop arrangement','classic:Controls in the middle,left:Controls on the left'],['progress','Progress bar','under:With the controls,edge:Along the edge'],['player','Desktop style','docked:Docked bar,floating:Floating card'],['playerArt','Artwork','show:Show,hide:Hide'],['playShape','Play button','circle:Circle,square:Rounded square,pill:Pill'],['miniPlayer','Phone mini player','docked:Docked,floating:Floating card'],['nowView','Phone player when opened','sheet:Small panel,full:Full screen']],'player'],
+  ['Player',[['playerPos','Desktop position','bottom:Bottom,top:Top'],['playerLayout','Desktop arrangement','classic:Controls in the middle,left:Controls on the left'],['progress','Progress bar','under:With the controls,edge:Along the edge'],['seekStyle','Seek bar animation','wave:Wave,glow:Glow,plain:None'],['player','Desktop style','docked:Docked bar,floating:Floating card'],['playerArt','Artwork','show:Show,hide:Hide'],['playShape','Play button','circle:Circle,square:Rounded square,pill:Pill'],['miniPlayer','Phone mini player','docked:Docked,floating:Floating card'],['nowView','Phone player when opened','sheet:Small panel,full:Full screen']],'player'],
   ['Home',[['homeTitle','Page title','hide:Hide,show:Show'],['homeChips','Filter buttons','hide:Hide,show:Show'],['homeTop','Top section','none:None,tiles:Shortcut tiles,picks:Quick picks,feature:Large featured albums'],['homeColumns','Sections on desktop','pair:Side by side,stack:One per row'],['recentStyle','Recently played','list:List,cards:Cards'],['recentAlbumsStyle','Recently played albums','list:List,cards:Cards'],['artistsStyle','Top artists','list:List,cards:Cards'],['albumsStyle','Top albums','list:List,cards:Cards'],['homeFavsStyle','Favorites','list:List,cards:Cards'],['homeLibStyle','Library songs','list:List,cards:Cards'],['shelves','Card rows','auto:Scroll on phones,scroll:Always scroll,grid:Always grid']],'home'],
   ['Library',[['libMixed','Library page','split:Separate sections,mixed:Everything together'],['libAlbums','Albums','cards:Cards,list:List'],['libArtists','Artists','cards:Cards,list:List'],['libSongs','Songs','list:List,cards:Cards'],['favsStyle','Favorites','list:List,cards:Cards'],['listsStyle','Playlists','open:Songs shown,cards:Cards,list:List'],['libTabs','Section buttons','tabs:Tabs,chips:Rounded buttons']],'library'],
   ['Pages',[['browseStyle','Albums and artists in search and Explore','cards:Cards,list:List'],['cardSize','Card size','medium:Medium,small:Small,large:Large'],['artistShape','Artist pictures','circle:Circles,square:Squares'],['headerAlign','Album and artist header','left:Side by side,center:Centred'],['albumLayout','Album page','banner:Banner above songs,split:Two columns'],['backdrop','Header backdrop','blur:Blurred artwork,tint:Accent tint,none:None'],['searchTop','Search results','top:Top result first,sections:Sections only'],['rowClick','Playing a song on desktop','double:Double-click,click:Single click'],['rowActions','Song buttons on desktop','all:All buttons,compact:Play and menu'],['trackArt','Artwork in song lists','show:Show,hide:Hide'],['trackNumbers','Album track numbers','show:Show,hide:Hide'],['trackTable','Song columns on desktop','simple:Simple rows,table:Title album time'],['dividers','Row separation','none:None,lines:Lines,zebra:Stripes']],'pages']
@@ -1588,7 +1619,7 @@ let settingsTab='appearance';
 const LOOK_CARDS={
   nav:[['Menu',['menu','navPos','navLabels','sideList']],['Search and top bar',['topbar','searchPos']],['Page',['surface','nowPanel','width']],['On phones',['tabLabels']]],
   pages:[['Cards',['browseStyle','cardSize','artistShape']],['Album and artist pages',['headerAlign','albumLayout','backdrop']],['Song lists',['rowClick','rowActions','trackTable','trackNumbers','trackArt','dividers']],['Search results',['searchTop']]],
-  player:[['On desktop',['playerPos','playerLayout','progress','player']],['Look',['playerArt','playShape']],['On phones',['miniPlayer','nowView']]],
+  player:[['On desktop',['playerPos','playerLayout','progress','player']],['Look',['seekStyle','playerArt','playShape']],['On phones',['miniPlayer','nowView']]],
   home:[['Page',['homeTitle','homeChips','homeTop','homeColumns','shelves']]],
   library:[['Library page',['libMixed','libTabs']],['Cards or lists',['libAlbums','libArtists','libSongs','favsStyle','listsStyle']]]
 };
@@ -1959,7 +1990,7 @@ const views={
     if(me!==seq)return '';
     const records=(data.recordings||[]).slice(0,10),releases=[...(data.albums||[])].sort((a,b)=>String(b.year).localeCompare(String(a.year)));
     delete rowGroups.album;
-    let h=heroHeader('artist',data.art,'Artist',data.title,'<span class="artist-tags" id="artistTags"></span><span id="artistFacts"></span>'+(data.fans?'<span>'+data.fans.toLocaleString()+' fans</span>':'')+(plays('artists',data.title)?'<span>'+esc(playLabel(plays('artists',data.title)))+'</span>':''))+heroActions(records.length,saveButton('artist',data,'Artist'))+'<p id="artistIntro" class="artist-intro"></p>';
+    let h=heroHeader('artist',data.art,'Artist',data.title,'<span class="artist-tags" id="artistTags"></span><span id="artistFacts"></span>'+(data.fans?'<span>'+data.fans.toLocaleString()+' fans on Deezer</span>':'')+(plays('artists',data.title)?'<span>'+esc(playLabel(plays('artists',data.title)))+'</span>':''))+heroActions(records.length,saveButton('artist',data,'Artist'))+'<p id="artistIntro" class="artist-intro"></p>';
     if(records.length)h+=trackSection('Popular',records,'popular');
     const collections=releases.filter(a=>/^compil/.test(a.type)),singles=releases.filter(a=>/^(single|ep)$/.test(a.type)),albums=releases.filter(a=>!collections.includes(a)&&!singles.includes(a));
     if(albums.length)h+='<h2>Albums</h2>'+entityRows(albums,'artistAlbums');
@@ -2454,7 +2485,33 @@ function updateProgress(){
   const d=Number.isFinite(audio.duration)?audio.duration:0,c=audio.currentTime||0;
   $('#elapsed').textContent=time(c);$('#duration').textContent=time(d);
   const seek=$('#seek');if(seek&&!seek.matches(':active')&&!seeking)seek.value=d?Math.round(c/d*1000):0;
-  if(seek)seek.style.setProperty('--played',d?((c/d)*100)+'%':'0%');
+  moveSeekBar();
+}
+// ---- the moving seek bar. It glides between positions, so skipping and changing songs look smooth.
+let seekShown=0,seekLast=0,seekTimer=0,seekFrame=0,seekMoved=false;
+const calm=()=>!prefs.motion||matchMedia('(prefers-reduced-motion: reduce)').matches;
+function moveSeekBar(){
+  clearTimeout(seekTimer);cancelAnimationFrame(seekFrame);
+  const bar=$('#seekBar'),d=Number.isFinite(audio.duration)?audio.duration:0,c=audio.currentTime||0,goal=d?Math.min(1,c/d):0,now=performance.now();
+  const playing=!audio.paused&&!audio.ended&&!!d&&audio.readyState>2,loading=busy&&audio.paused||!audio.paused&&audio.readyState<3;
+  bar.classList.toggle('playing',playing);bar.classList.toggle('loading',loading);bar.classList.toggle('ready',!!d);
+  const gap=goal-seekShown;
+  if(calm()||seeking&&seekMoved||Math.abs(gap)<.0015)seekShown=goal;
+  else seekShown+=gap*(1-Math.exp(-Math.min(64,now-seekLast)/75));
+  seekLast=now;
+  let loaded=0;for(let i=0;i<audio.buffered.length;i++)if(audio.buffered.start(i)<=c+1)loaded=Math.max(loaded,audio.buffered.end(i));
+  bar.style.setProperty('--played',(seekShown*100).toFixed(3)+'%');bar.style.setProperty('--loaded',(d?Math.min(100,loaded/d*100):0).toFixed(1)+'%');
+  if(document.hidden)return;
+  if(seekShown!==goal)seekFrame=requestAnimationFrame(moveSeekBar);
+  else if(playing&&!calm())seekTimer=setTimeout(moveSeekBar,60);
+}
+function showSeekTip(x){
+  const bar=$('#seekBar'),box=bar.getBoundingClientRect(),d=Number.isFinite(audio.duration)?audio.duration:0;if(!box.width||!d)return;
+  // The slider's handle is 14 px wide, which shifts what each point along it stands for.
+  const at=Math.max(0,Math.min(1,(x-box.left-7)/(box.width-14))),tip=$('#seekTip');
+  tip.textContent=time(Math.round(at*1000)/1000*d); // same steps as the slider
+  const half=tip.offsetWidth/2+6,left=box.left+at*box.width,inside=Math.max(half,Math.min(innerWidth-half,left));
+  bar.style.setProperty('--at',(at*100).toFixed(2)+'%');tip.style.marginLeft=(inside-left)+'px';
 }
 async function loadSponsorSegments(t){
   const token=++sponsorFetchToken;
@@ -3137,6 +3194,11 @@ $('#playerLib').onclick=()=>{if(!activeTrack)return;toggle('lib',activeTrack);sy
 document.addEventListener('click',e=>{if(!e.target.closest('#djMenu'))$('#djMenu').open=false;});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')$('#djMenu').open=false;});
 $('#fade').onchange=save;
+$('#seekBar').addEventListener('pointermove',e=>{if(e.buttons)seekMoved=true;showSeekTip(e.clientX)});
+$('#seekBar').addEventListener('pointerdown',e=>{seekMoved=false;showSeekTip(e.clientX);$('#seekBar').classList.add('drag')});
+for(const type of ['pointerup','pointercancel'])window.addEventListener(type,()=>$('#seekBar').classList.remove('drag'));
+for(const type of ['play','playing','pause','waiting','stalled','seeking','seeked','ended','emptied','progress','durationchange'])onAudio(type,moveSeekBar);
+document.addEventListener('visibilitychange',moveSeekBar);
 $('#seek').oninput=e=>{const d=audio.duration||0;if(d){seeking=true;audio.currentTime=(Number(e.target.value)/1000)*d;updateProgress()}};
 $('#seek').onchange=e=>{const d=audio.duration||0;if(d){const target=(Number(e.target.value)/1000)*d;addLog('info','Seek requested.',logTrackDetails({to:Math.round(target)}));audio.currentTime=target}seeking=false;updateProgress()};
 document.addEventListener('click',e=>{if(e.target.closest('#resetPrefs')){prefs=defaultPrefs();skipSponsors=true;if(activeTrack)loadSponsorSegments(activeTrack);applyPrefs();save();syncPlayerControls();go('settings')}});

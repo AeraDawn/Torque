@@ -111,7 +111,7 @@ This file is the persistent project brief for AI assistants and contributors. Re
 ## Current versioning convention
 
 - The version in this document, `package.json`, `server.mjs`, `README.md`, and the UI must agree.
-- Current version: **2.5.0**.
+- Current version: **2.5.1**.
 
 
 ## Piped instance discovery update (v1.1.3)
@@ -516,3 +516,6 @@ This file is the persistent project brief for AI assistants and contributors. Re
 - "Fans also like", songs and albums you might like come from Deezer's related artists, leaving out what the listener already has. All of it loads after the page appears.
 - Every MusicBrainz request goes through `musicBrainzGet()` (one a second).
 - Current version: **2.5.0**.
+
+- Seek bar (2.5.1): drawn by `#seekBar` under an invisible native slider; `moveSeekBar()` is the only thing that positions it. Styles: wave (default), glow, none (`seekStyle`). Everything stops when motion is off. Fan counts always say they are from Deezer.
+- Current version: **2.5.1**.
