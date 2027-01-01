@@ -736,10 +736,7 @@ html:root[data-theme][data-variant] :is(.artist-intro,.about-card) button.list-l
 .seek .seek-ghost{left:0;width:var(--at);background:color-mix(in srgb,var(--ink) 20%,transparent);opacity:0;transition:height .18s ease,opacity .15s}
 .seek .seek-fill{left:0;top:0;bottom:0;width:var(--played);overflow:hidden}
 .seek-flat{position:absolute;left:0;right:0;background:linear-gradient(90deg,var(--c),color-mix(in srgb,var(--c) 55%,var(--ink)) 50%,var(--c)) 0 0/220px 100%;transition:height .18s ease,opacity .35s}
-.seek-wave{position:absolute;inset:0;opacity:0;transform:scaleY(.1);transition:opacity .35s,transform .45s cubic-bezier(.3,1.5,.5,1)}
-.seek-wave i{position:absolute;left:-28px;right:0;top:50%;height:12px;margin-top:-6px;background:var(--c);-webkit-mask:var(--wave) repeat-x 0 50%/28px 12px;mask:var(--wave) repeat-x 0 50%/28px 12px;--wave:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='12'%3E%3Cpath d='M-14 6C-9 .2-5 .2 0 6S9 11.8 14 6 23 .2 28 6 37 11.8 42 6' fill='none' stroke='%23000' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E")}
 .seek .seek-head{left:var(--played);top:50%;width:13px;height:13px;margin:-6.5px;border-radius:50%;background:var(--c);transform:scale(.01);transition:transform .2s cubic-bezier(.3,1.6,.5,1),box-shadow .2s}
-.seek-head::after{content:"";position:absolute;inset:0;border-radius:50%;background:var(--c);opacity:0}
 .seek .seek-tip{left:var(--at);bottom:calc(100% + 5px);padding:4px 9px;border-radius:8px;background:var(--ink);color:var(--bg);font-size:.74rem;font-weight:700;line-height:1.3;font-variant-numeric:tabular-nums;white-space:nowrap;opacity:0;transform:translate(-50%,6px) scale(.9);transition:opacity .14s,transform .18s cubic-bezier(.3,1.5,.5,1);z-index:3}
 html:root[data-l-playerpos="top"] .seek .seek-tip{bottom:auto;top:calc(100% + 5px)}
 @media(hover:hover){.seek.ready:hover{--bar:7px}.seek.ready:hover .seek-head{transform:scale(1)}.seek.ready:hover .seek-ghost{opacity:1}.seek.ready:hover .seek-tip{opacity:1;transform:translate(-50%,0)}}
@@ -747,22 +744,26 @@ html:root[data-l-playerpos="top"] .seek .seek-tip{bottom:auto;top:calc(100% + 5p
 .seek:has(#seek:focus-visible) .seek-head{transform:scale(1.1);box-shadow:0 0 0 4px color-mix(in srgb,var(--c) 40%,transparent)}
 /* moving while a song plays */
 .seek.playing .seek-flat{animation:seekFlow 2.6s linear infinite}@keyframes seekFlow{to{background-position:220px 0}}
-html:root[data-l-seekstyle="wave"] .seek.playing:not(.drag) .seek-wave{opacity:1;transform:none}html:root[data-l-seekstyle="wave"] .seek.playing:not(.drag) .seek-flat{opacity:0}
-.seek.playing .seek-wave i{animation:seekWave 1.5s linear infinite}@keyframes seekWave{to{transform:translateX(28px)}}
-html:root[data-l-seekstyle="glow"] .seek.playing .seek-head{transform:scale(.72)}html:root[data-l-seekstyle="glow"] .seek.playing .seek-head::after{animation:seekPulse 1.9s ease-out infinite}@keyframes seekPulse{0%{opacity:.55;transform:none}100%{opacity:0;transform:scale(3.1)}}
-@media(hover:hover){html:root[data-l-seekstyle="glow"] .seek.ready:hover .seek-head{transform:scale(1)}}html:root[data-l-seekstyle="glow"] .seek.drag .seek-head{transform:scale(1.35)}
-html:root[data-l-seekstyle="plain"] .seek .seek-flat{animation:none;background:var(--c)}
 /* still loading: light sweeps along the bar */
 .seek.loading .seek-rail::after{content:"";position:absolute;inset:0;width:38%;border-radius:inherit;background:linear-gradient(90deg,transparent,var(--c),transparent);animation:seekLoad 1.15s ease-in-out infinite}@keyframes seekLoad{from{transform:translateX(-110%)}to{transform:translateX(280%)}}
-/* thin bars along an edge have no room for the wave */
 html:root[data-l-progress="edge"] .seek{--bar:4px}html:root[data-l-progress="edge"] .seek #seek#seek{inset:-7px 0;height:18px!important}
 html:root[data-l-progress="edge"] .seek :is(.seek-rail,.seek-loaded,.seek-ghost,.seek-flat){border-radius:0}
-@media(min-width:900px){html:root[data-l-progress="edge"][data-l-seekstyle] .seek.seek.playing .seek-wave{opacity:0}html:root[data-l-progress="edge"][data-l-seekstyle] .seek.seek.playing .seek-flat{opacity:1}}
 @media(max-width:700px){#player:not(.expanded) .seek{--bar:3px}#player:not(.expanded) .seek :is(.seek-rail,.seek-loaded,.seek-flat){border-radius:0}#player:not(.expanded) .seek-head{display:none}
-html:root[data-l-seekstyle] #player:not(.expanded) .seek.seek.playing .seek-wave{opacity:0}html:root[data-l-seekstyle] #player:not(.expanded) .seek.seek.playing .seek-flat{opacity:1}
 #player.expanded .seek{--bar:5px;height:26px}#player.expanded .seek-head{transform:scale(1)}}
-:root[data-motion="off"] .seek *,:root[data-motion="off"] .seek *::after{animation:none!important;transition:none!important}:root[data-motion="off"] .seek.playing .seek-wave.seek-wave{opacity:0!important}:root[data-motion="off"] .seek.playing .seek-flat.seek-flat{opacity:1!important}
-@media(prefers-reduced-motion:reduce){.seek *,.seek *::after{animation:none!important;transition:none!important}.seek.playing .seek-wave.seek-wave{opacity:0!important}.seek.playing .seek-flat.seek-flat{opacity:1!important}}
+:root[data-motion="off"] .seek *,:root[data-motion="off"] .seek *::after{animation:none!important;transition:none!important}
+@media(prefers-reduced-motion:reduce){.seek *,.seek *::after{animation:none!important;transition:none!important}}
+/* Seek bar scenes (2.6.0) are drawn on this canvas, which reaches a little past the bar on every side */
+.seek-art{position:absolute;left:-18px;top:-18px;width:calc(100% + 36px);height:calc(100% + 36px);pointer-events:none;display:none}
+.seek.art .seek-art{display:block}.seek.art>:is(.seek-rail,.seek-loaded,.seek-ghost,.seek-fill,.seek-head){display:none}
+.seek.quiet .seek-flat{animation:none;background:var(--c)}
+.seek.art:has(#seek:focus-visible)::after{content:"";position:absolute;inset:-2px -6px;border:2px solid var(--hi);border-radius:10px;pointer-events:none}
+.seek-picker{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px}
+html:root[data-theme][data-variant] .seek-picker button{display:flex;flex-direction:column;align-items:stretch;gap:0;padding:4px 0 11px;min-width:0;min-height:0;border:2px solid var(--line)!important;border-radius:14px!important;background:var(--bg)!important;color:var(--ink)!important;box-shadow:none!important;overflow:hidden;transition:transform .2s cubic-bezier(.3,1.6,.5,1),border-color .2s}
+html:root[data-theme][data-variant] .seek-picker button:hover{border-color:color-mix(in srgb,var(--hi) 55%,var(--line))!important}
+:root:not([data-motion="off"]) .seek-picker button:active{transform:scale(.96)}
+html:root[data-theme][data-variant] .seek-picker button[aria-pressed="true"]{border-color:var(--hi)!important}
+.seek-picker canvas{width:100%;height:54px;display:block}.seek-picker span{font-weight:650;font-size:.86rem;text-align:center;line-height:1.2}
+@media(max-width:700px){.seek-picker{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}}
 #playAlbum[hidden]{display:none}
 .range-tabs{margin:20px 0 0}:root[data-theme] .range-tabs button{flex:1 1 0;max-width:120px;padding-inline:4px}
 .rank{flex:none;min-width:2.5ch;text-align:right;color:var(--mute)}
@@ -814,7 +815,7 @@ html:root[data-l-seekstyle] #player:not(.expanded) .seek.seek.playing .seek-wave
         <button id="repeat" class="transport-secondary" type="button" aria-label="Repeat off" title="Repeat off" aria-pressed="false"><span id="repeatIcon" class="material-symbols-rounded" aria-hidden="true">repeat</span></button>
         <button id="expand" class="player-icon-button" type="button" aria-label="More player controls" title="More player controls" aria-expanded="false"><span class="material-symbols-rounded" aria-hidden="true">expand_less</span></button>
       </div>
-      <div class="player-progress"><small id="elapsed">0:00</small><div id="seekBar" class="seek"><span class="seek-rail"></span><span class="seek-loaded"></span><span class="seek-ghost"></span><span class="seek-fill"><i class="seek-flat"></i><span class="seek-wave"><i></i></span></span><span class="seek-head"></span><input id="seek" type="range" min="0" max="1000" value="0" aria-label="Seek through track"><span id="seekTip" class="seek-tip" aria-hidden="true"></span></div><small id="duration">0:00</small></div>
+      <div class="player-progress"><small id="elapsed">0:00</small><div id="seekBar" class="seek"><canvas id="seekArt" class="seek-art" aria-hidden="true"></canvas><span class="seek-rail"></span><span class="seek-loaded"></span><span class="seek-ghost"></span><span class="seek-fill"><i class="seek-flat"></i></span><span class="seek-head"></span><input id="seek" type="range" min="0" max="1000" value="0" aria-label="Seek through track"><span id="seekTip" class="seek-tip" aria-hidden="true"></span></div><small id="duration">0:00</small></div>
     </div>
     <div class="player-tools">
       <button id="queueToggle" class="player-icon-button" type="button" aria-label="Open queue" title="Open queue"><span class="material-symbols-rounded" aria-hidden="true">queue_music</span></button>
@@ -877,7 +878,7 @@ const recordOf=t=>({id:t.catalogTrackId||'',title:t.t,artist:t.a,album:t.album||
 // Whether a video still has to be found: none yet, one that failed, or one chosen before
 // "Prefer explicit versions" was on.
 const needsVideo=t=>!hasVideo(t)||badVideos.has(t.id)||prefs.explicit&&!t.version&&!/^Invidious/.test(t.source||'');
-const APP_VERSION = '2.5.1';
+const APP_VERSION = '2.6.0';
 const STORAGE_KEY='torque';
 const LEGACY_STORAGE_KEY='crate';
 let historyShown=100,historyTab='recent';
@@ -1313,7 +1314,7 @@ function historyRows(entries){
     return `<div class="row history-row"><img src="${esc(track.art)}" alt="" loading="lazy"><div class="grow"><div>${esc(track.t)}</div><small>${esc(track.a)}${track.ms?' · '+time(track.ms/1000):''} · ${playLabel(plays('tracks',track.a,track.t))}</small><small class="history-played">${esc(formatHistoryTime(track.playedAt))}</small></div><div class="row-actions"><button data-do="play" data-i="${i}" aria-label="Play ${esc(track.t)}" title="Play"><span class="material-symbols-rounded" aria-hidden="true">play_arrow</span></button><button data-do="enqueue" data-i="${i}" aria-label="Add to queue" title="Add to queue"><span class="material-symbols-rounded" aria-hidden="true">playlist_add</span></button><button data-do="more" data-i="${i}" aria-label="More actions" title="More actions"><span class="material-symbols-rounded" aria-hidden="true">more_horiz</span></button></div></div>`;
   }).join('')||'<p class="muted">Your listening history will appear here after tracks start playing.</p>';
 }
-const defaultPrefs=()=>({theme:'classic',variant:'dark',accent:'violet',density:'comfortable',motion:true,autoNext:true,repeatMode:'off',shuffle:false,showDuration:true,confirmClear:true,resultLimit:30,homeRecent:true,homeRecentAlbums:true,homeArtists:true,homeAlbums:true,homeFavs:true,homeLib:true,topRange:'all',explicit:false,parts:null,own:{},active:'spotify',custom:null,sideClosed:false,panelClosed:false});
+const defaultPrefs=()=>({theme:'classic',variant:'dark',accent:'violet',density:'comfortable',motion:true,seekStyle:'wave',autoNext:true,repeatMode:'off',shuffle:false,showDuration:true,confirmClear:true,resultLimit:30,homeRecent:true,homeRecentAlbums:true,homeArtists:true,homeAlbums:true,homeFavs:true,homeLib:true,topRange:'all',explicit:false,parts:null,own:{},active:'spotify',custom:null,sideClosed:false,panelClosed:false});
 let prefs=defaultPrefs();
 const systemThemeQuery=window.matchMedia('(prefers-color-scheme: light)');
 const reducedMotionQuery=window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -1343,7 +1344,7 @@ function syncFrutigerMotion(){
 const LOOK=[
   ['Colours and type',[['palette','Colour palette','theme:Use theme,spotify:Green on black,apple:Red,ytmusic:Red on black,tidal:Aqua on black,deezer:Purple,amazon:Teal on navy'],['font','Font','system:System,grotesk:Geometric,rounded:Rounded,serif:Serif,mono:Monospace'],['textSize','Text size','normal:Normal,small:Small,large:Large'],['corners','Corners','soft:Soft,square:Square,round:Very round']]],
   ['Menus and pages',[['menu','Menu contents','spotify:Spotify,apple:Apple Music,ytmusic:YouTube Music,tidal:Tidal,deezer:Deezer,amazon:Amazon Music'],['navPos','Desktop menu','side:Sidebar,top:Across the top'],['navLabels','Sidebar names','show:Icons and names,hide:Icons only'],['sideList','Sidebar list','none:None,playlists:Playlists,library:Library with artwork'],['topbar','Top bar','none:None,center:Search in the middle,left:Search on the left,wide:Wide search,end:Arrows and search'],['searchPos','Search box without a top bar','page:On the page,nav:In the menu'],['surface','Page style','flat:One surface,panels:Separate rounded panels'],['nowPanel','Now playing panel','hide:Hide,show:Show on wide screens'],['width','Page width','normal:Normal,narrow:Narrow,full:Full width'],['tabLabels','Phone tab names','hide:Icons only,show:Icons and names']],'nav'],
-  ['Player',[['playerPos','Desktop position','bottom:Bottom,top:Top'],['playerLayout','Desktop arrangement','classic:Controls in the middle,left:Controls on the left'],['progress','Progress bar','under:With the controls,edge:Along the edge'],['seekStyle','Seek bar animation','wave:Wave,glow:Glow,plain:None'],['player','Desktop style','docked:Docked bar,floating:Floating card'],['playerArt','Artwork','show:Show,hide:Hide'],['playShape','Play button','circle:Circle,square:Rounded square,pill:Pill'],['miniPlayer','Phone mini player','docked:Docked,floating:Floating card'],['nowView','Phone player when opened','sheet:Small panel,full:Full screen']],'player'],
+  ['Player',[['playerPos','Desktop position','bottom:Bottom,top:Top'],['playerLayout','Desktop arrangement','classic:Controls in the middle,left:Controls on the left'],['progress','Progress bar','under:With the controls,edge:Along the edge'],['player','Desktop style','docked:Docked bar,floating:Floating card'],['playerArt','Artwork','show:Show,hide:Hide'],['playShape','Play button','circle:Circle,square:Rounded square,pill:Pill'],['miniPlayer','Phone mini player','docked:Docked,floating:Floating card'],['nowView','Phone player when opened','sheet:Small panel,full:Full screen']],'player'],
   ['Home',[['homeTitle','Page title','hide:Hide,show:Show'],['homeChips','Filter buttons','hide:Hide,show:Show'],['homeTop','Top section','none:None,tiles:Shortcut tiles,picks:Quick picks,feature:Large featured albums'],['homeColumns','Sections on desktop','pair:Side by side,stack:One per row'],['recentStyle','Recently played','list:List,cards:Cards'],['recentAlbumsStyle','Recently played albums','list:List,cards:Cards'],['artistsStyle','Top artists','list:List,cards:Cards'],['albumsStyle','Top albums','list:List,cards:Cards'],['homeFavsStyle','Favorites','list:List,cards:Cards'],['homeLibStyle','Library songs','list:List,cards:Cards'],['shelves','Card rows','auto:Scroll on phones,scroll:Always scroll,grid:Always grid']],'home'],
   ['Library',[['libMixed','Library page','split:Separate sections,mixed:Everything together'],['libAlbums','Albums','cards:Cards,list:List'],['libArtists','Artists','cards:Cards,list:List'],['libSongs','Songs','list:List,cards:Cards'],['favsStyle','Favorites','list:List,cards:Cards'],['listsStyle','Playlists','open:Songs shown,cards:Cards,list:List'],['libTabs','Section buttons','tabs:Tabs,chips:Rounded buttons']],'library'],
   ['Pages',[['browseStyle','Albums and artists in search and Explore','cards:Cards,list:List'],['cardSize','Card size','medium:Medium,small:Small,large:Large'],['artistShape','Artist pictures','circle:Circles,square:Squares'],['headerAlign','Album and artist header','left:Side by side,center:Centred'],['albumLayout','Album page','banner:Banner above songs,split:Two columns'],['backdrop','Header backdrop','blur:Blurred artwork,tint:Accent tint,none:None'],['searchTop','Search results','top:Top result first,sections:Sections only'],['rowClick','Playing a song on desktop','double:Double-click,click:Single click'],['rowActions','Song buttons on desktop','all:All buttons,compact:Play and menu'],['trackArt','Artwork in song lists','show:Show,hide:Hide'],['trackNumbers','Album track numbers','show:Show,hide:Hide'],['trackTable','Song columns on desktop','simple:Simple rows,table:Title album time'],['dividers','Row separation','none:None,lines:Lines,zebra:Stripes']],'pages']
@@ -1393,6 +1394,8 @@ function upgradeLook(){
     if(!byPreset)for(const [key,value] of Object.entries(old))if(key in LOOK_DEFAULTS&&value!==fromPresets()[key])prefs.own[key]=value;
     delete prefs.look;delete prefs.preset;prefs.active='';
   }
+  // In 2.5.1 the seek bar was part of the layout; now it stays the same with every preset.
+  for(const own of [prefs.custom?.own,prefs.own])if(own?.seekStyle){prefs.seekStyle=own.seekStyle;delete own.seekStyle}
   // The Torque preset was removed in 2.3; Spotify is the default.
   if(prefs.own.menu==='torque')delete prefs.own.menu;
   for(const [part] of PARTS)if(!PRESETS[prefs.parts[part]]){prefs.parts[part]='spotify';prefs.active=''}
@@ -1619,7 +1622,7 @@ let settingsTab='appearance';
 const LOOK_CARDS={
   nav:[['Menu',['menu','navPos','navLabels','sideList']],['Search and top bar',['topbar','searchPos']],['Page',['surface','nowPanel','width']],['On phones',['tabLabels']]],
   pages:[['Cards',['browseStyle','cardSize','artistShape']],['Album and artist pages',['headerAlign','albumLayout','backdrop']],['Song lists',['rowClick','rowActions','trackTable','trackNumbers','trackArt','dividers']],['Search results',['searchTop']]],
-  player:[['On desktop',['playerPos','playerLayout','progress','player']],['Look',['seekStyle','playerArt','playShape']],['On phones',['miniPlayer','nowView']]],
+  player:[['On desktop',['playerPos','playerLayout','progress','player']],['Look',['playerArt','playShape']],['On phones',['miniPlayer','nowView']]],
   home:[['Page',['homeTitle','homeChips','homeTop','homeColumns','shelves']]],
   library:[['Library page',['libMixed','libTabs']],['Cards or lists',['libAlbums','libArtists','libSongs','favsStyle','listsStyle']]]
 };
@@ -1653,7 +1656,7 @@ function showSettingsTab(tab){
   settingsTab=tab;$('#settingsFind').value='';findSetting('');
   document.querySelectorAll('.settings-menu [data-tab]').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.tab===tab)));
   document.querySelector('.settings-menu [aria-selected="true"]')?.scrollIntoView({block:'nearest',inline:'nearest'});
-  setPageY(0);
+  setPageY(0);runGallery();
 }
 // Typing searches every section at once; clearing the box returns to the open section.
 function findSetting(text){
@@ -1689,7 +1692,7 @@ document.addEventListener('click',async e=>{
   if(e.target.closest('#accentReset')){prefs.accentColor='';applyLook();save()}
 });
 function applyPrefs(){
-  applyLook();
+  applyLook();setTimeout(()=>{seekInkAt=0;moveSeekBar();runGallery()});
   const legacyTheme=prefs.theme;
   if(legacyTheme==='dark'||legacyTheme==='light'||legacyTheme==='system'){
     if(legacyTheme==='light')prefs.variant='light';
@@ -2097,7 +2100,7 @@ const views={
       layout:presetCard()+partCard('nav')+partCards('nav')+partCard('pages')+partCards('pages'),
       home:partCard('home')+homeSectionsCard()+partCards('home'),
       library:partCard('library')+partCards('library'),
-      player:partCard('player')+partCards('player'),
+      player:setCard('Seek bar','<p class="setting-note">Pick how the seek bar moves. It stays the same with every preset.</p>'+seekGallery(),true)+partCard('player')+partCards('player'),
       playback:setCard('Queue',`<label class="setting"><span class="setting-copy"><strong>Automatically play next</strong><small>Continue through the queue.</small></span><input id="prefAutoNext" type="checkbox"></label><label class="setting"><span class="setting-copy"><strong>Repeat mode</strong><small>Off, repeat the queue, or repeat the current track.</small></span><select id="prefRepeatMode"><option value="off">Off</option><option value="all">Repeat queue</option><option value="one">Repeat track</option></select></label><label class="setting"><span class="setting-copy"><strong>Shuffle queue</strong><small>Choose a random next track.</small></span><input id="prefShuffle" type="checkbox"></label>`)+setCard('Songs',`<label class="setting"><span class="setting-copy"><strong>Prefer explicit versions</strong><small>Search for the explicit version of every song. Clean versions only play when nothing else is found.</small></span><input type="checkbox" data-home="explicit"${prefs.explicit?' checked':''}></label><label class="setting"><span class="setting-copy"><strong>Skip creator sponsorships</strong><small>Community-submitted sponsor segments; not YouTube-served ads.</small></span><input id="settingsSponsors" type="checkbox" ${skipSponsors?'checked':''}></label><label class="setting"><span class="setting-copy"><strong>Show track durations</strong><small>Show duration in result and library rows.</small></span><input id="prefDuration" type="checkbox"></label>`)+setCard('Search',`<label class="setting"><span class="setting-copy"><strong>Visible results</strong><small>Maximum results shown in each section.</small></span><select id="prefLimit"><option value="10">10</option><option value="20">20</option><option value="30">30</option></select></label>`),
       data:setCard('Backup',`<div class="setting"><span class="setting-copy"><strong>Backup</strong><small>Move your library, playlists and settings to another address or device.</small></span><span><button type="button" id="exportData">Export</button> <button type="button" id="importData">Import</button><input type="file" id="importFile" accept=".json,application/json" hidden></span></div>`)+setCard('Listening history',`<div class="setting"><span class="setting-copy"><strong>Last.fm history</strong><small>Add plays from a CSV or JSON export, such as one from <a href="https://lastfmstats.com" target="_blank" rel="noopener">lastfmstats.com</a>.</small></span><span><button type="button" id="importHistory">Import file</button><input type="file" id="historyFile" accept=".csv,.json,.txt,text/csv,application/json" hidden></span></div>`)+setCard('Reset',`<label class="setting"><span class="setting-copy"><strong>Confirm before clearing</strong><small>Ask before clearing your local library.</small></span><input id="prefConfirm" type="checkbox"></label><div class="setting"><span class="setting-copy"><strong>Clear data</strong><small>Erase everything Torque has saved in this browser.</small></span><button type="button" id="clearData2">Clear data</button></div><div class="setting"><span class="setting-copy"><strong>Reset settings</strong><small>Put every setting back. Your music stays.</small></span><button type="button" id="resetPrefs">Reset</button></div>`)+setCard('Where it is kept','<p class="setting-note">Your library, favorites, playlists, listening history and settings stay in this browser. No account is needed, but clearing the browser’s data removes them, so export a backup now and then.</p>'),
       about:setCard('Torque',`<div class="setting"><span class="setting-copy"><strong>Version</strong><small>The version running in this tab.</small></span><strong>v${APP_VERSION}</strong></div><div class="setting"><span class="setting-copy"><strong>Logs</strong><small>What the app has been doing, for finding problems.</small></span><button type="button" data-v="logs">Open logs</button></div>`)+`<section class="settings-section" id="licenses"><h2>Licenses</h2><p class="setting-note">Third-party software, fonts, metadata and media used by Torque.</p><div class="setting"><span class="setting-copy"><strong>Deezer</strong><small>Album, artist and track information and artwork.</small></span><a href="https://developers.deezer.com/termsofuse" target="_blank" rel="noopener">Terms</a></div><div class="setting"><span class="setting-copy"><strong>Wikipedia</strong><small>Artist descriptions, CC BY-SA 4.0.</small></span><a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">License</a></div><div class="setting"><span class="setting-copy"><strong>MusicBrainz</strong><small>Original album release years, artist facts and genres.</small></span><a href="https://musicbrainz.org/doc/About/Data_License" target="_blank" rel="noopener">License</a></div><div class="setting"><span class="setting-copy"><strong>Frutiger Aero animated water</strong><small>“Water Surface 1 — Free Footage” by VFX FOOTAGE · Creative Commons Attribution 3.0 Unported (CC BY 3.0).</small></span><a href="https://commons.wikimedia.org/wiki/File:Water_Surface_1_--FREE_FOOTAGE--.webm" target="_blank" rel="noopener">Source &amp; license</a></div><div class="setting"><span class="setting-copy"><strong>Bricolage Grotesque</strong><small>Google Fonts · SIL Open Font License 1.1.</small></span><a href="https://fonts.google.com/specimen/Bricolage+Grotesque" target="_blank" rel="noopener">Font details</a></div><div class="setting"><span class="setting-copy"><strong>Material Symbols Rounded</strong><small>Google Fonts · Apache License 2.0.</small></span><a href="https://fonts.google.com/icons" target="_blank" rel="noopener">Icon library</a></div><p class="setting-note">The water clip is fetched directly from Wikimedia Commons only while Frutiger Aero motion is enabled. External services and public instances retain their own terms and policies.</p></section>`
@@ -2128,7 +2131,7 @@ async function go(v='home',x){
   if(v==='queue'&&view!=='queue')beforeQueue=$('#main').dataset.view?{y:pageY()}:null;
   view=v;arg=x;$('#main').dataset.view=v;markMenu();markQueue();if((v==='home'||v==='search')&&!(document.activeElement===$('#topQ')&&x))$('#topQ').value=x||'';
   const me=++seq;$('#main').innerHTML='<div class="loading-view" role="status" aria-live="polite" aria-label="Loading Torque"><div class="loading-mark" aria-hidden="true"></div><div class="loading-label">Loading…</div><div class="loading-bars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div></div>';try{shown=[];afterRender=null;if(v==='home'&&x)$('#main').innerHTML='<form id="searchForm" role="search">'+searchBox(x)+'</form><p class="muted" role="status">Searching…</p>';const h=await views[v]();if(me===seq){$('#main').innerHTML=h;if(v==='settings'){const values={prefTheme:prefs.theme,prefVariant:prefs.variant,prefAccent:prefs.accent,prefDensity:prefs.density,prefMotion:prefs.motion,prefAutoNext:prefs.autoNext,prefRepeatMode:prefs.repeatMode,prefShuffle:prefs.shuffle,prefDuration:prefs.showDuration,prefLimit:String(prefs.resultLimit),prefConfirm:prefs.confirmClear};for(const [id,value] of Object.entries(values)){const el=$('#'+id);if(el){if(el.type==='checkbox')el.checked=!!value;else el.value=String(value)}}}
-  renderSideList();markMenu();addShelfArrows();dressPage();
+  renderSideList();markMenu();addShelfArrows();dressPage();runGallery();
   const after=afterRender;afterRender=null;
   if(after)await after();}}catch(e){
   if(me===seq){
@@ -2487,23 +2490,272 @@ function updateProgress(){
   const seek=$('#seek');if(seek&&!seek.matches(':active')&&!seeking)seek.value=d?Math.round(c/d*1000):0;
   moveSeekBar();
 }
+// ---- seek bar scenes. Each one draws the whole bar on a canvas: g.x is the playhead, g.w the width,
+// g.mid the line's height, g.t a clock that slows to a stop on pause, g.life 0 (paused) to 1 (playing),
+// g.energy how wildly the listener is scrubbing, g.hot 0-1 while hovered. Scenes keep no state of their own.
+const SEEK_STYLES=[['wave','Wave'],['silk','Silk'],['string','Guitar string'],['bars','Dancing bars'],['heart','Heartbeat'],['helix','DNA'],['electric','Lightning'],['glow','Pulse'],['comet','Comet'],['liquid','Liquid'],['day','Day to night'],['vine','Growing vine'],['snake','Hungry snake'],['train','Little train'],['boat','Paper boat'],['cat','Tightrope cat'],['domino','Dominoes'],['surprise','Surprise me'],['plain','Simple']];
+const TAU=Math.PI*2;
+const ease=(a,b,v)=>{v=Math.max(0,Math.min(1,(v-a)/(b-a||1)));return v*v*(3-2*v)};
+const chance=n=>{const v=Math.sin(n*127.1+11.7)*43758.5453;return v-Math.floor(v)};
+// Full height along the played part, settling to nothing at both ends so it runs into the plain line.
+const settle=(g,p,length=58)=>{const l=Math.min(length,g.x*.7);return ease(0,Math.min(30,g.x*.3),p)*(1-ease(g.x-l,g.x+Math.min(8,g.x*.1),p))};
+function ripples(g,p){let y=0;for(const j of g.jolts){const far=Math.abs(p-j.x),front=j.age*230;y+=j.power*4.5*(1-j.age/1.1)*Math.exp(-(((far-front)/15)**2))*Math.sin(far*.34-j.age*22)}return y}
+function trace(g,f,from,to,style,width){
+  if(to<=from)return;const c=g.c;c.beginPath();c.moveTo(from,f(from));for(let p=from+2;p<to;p+=2)c.lineTo(p,f(p));c.lineTo(to,f(to));
+  c.strokeStyle=style;c.lineWidth=width;c.stroke();
+}
+// One unbroken line for the whole song: accent colour behind the playhead, blending into grey after it.
+function flow(g,f,width=g.bar,hue='hi'){
+  const c=g.c,end=g.w-width/2,start=width/2,paint=c.createLinearGradient(0,0,g.w,0),at=v=>Math.max(0,Math.min(1,v/g.w));
+  paint.addColorStop(at(g.x-7),g.col(hue));paint.addColorStop(at(g.x+7),g.col('mute',.38));
+  if(g.x>=g.w-7)trace(g,f,start,end,g.col(hue),width);else if(g.x<=1)trace(g,f,start,end,g.col('mute',.38),width);else trace(g,f,start,end,paint,width);
+  rest(g,f,width);
+}
+function rest(g,f,width){
+  if(g.loaded>g.x+12)trace(g,f,g.x+10,Math.min(g.w-width/2,g.loaded),g.col('mute',.25),width);
+  if(g.hot>.02&&g.at>g.x+4)trace(g,f,g.x+4,Math.min(g.w-width/2,g.at),g.col('ink',.3*g.hot),width);
+}
+const dot=(g,x,y,r,style)=>{if(r<=0)return;g.c.beginPath();g.c.arc(x,y,r,0,TAU);g.c.fillStyle=style;g.c.fill()};
+function halo(g,x,y,r,hue,alpha){const s=g.c.createRadialGradient(x,y,0,x,y,r);s.addColorStop(0,g.col(hue,alpha));s.addColorStop(1,g.col(hue,0));dot(g,x,y,r,s)}
+function knob(g,y=g.mid){if(g.hot<.02)return;if(g.drag)dot(g,g.x,y,13,g.col('hi',.25));dot(g,g.x,y,6.5*g.hot+(g.drag?1.5:0),g.col('hi'))}
+const box=(c,x,y,w,h,r)=>{c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath()};
+const SCENES={
+  plain(g){flow(g,()=>g.mid);knob(g)},
+  wave(g){
+    const a=5.2*g.life*(1+g.energy*.8),f=p=>g.mid+a*settle(g,p)*Math.sin(p*.22-g.t*4.2)+ripples(g,p);
+    flow(g,f);knob(g,f(g.x));
+  },
+  silk(g){
+    const c=g.c,line=p=>g.mid+ripples(g,p);flow(g,line,g.bar*.7);
+    [['hi',.5,.055,1.5,0],['pop',.42,.071,-1.1,2],['ink',.22,.046,.8,4],['hi',.4,.09,2.1,1]].forEach(([hue,alpha,k,v,o])=>{
+      const a=10*g.life*(1+g.energy*.4),mid=p=>line(p)+a*settle(g,p,90)*Math.sin(p*k-g.t*v+o)*.75,half=p=>.5+a*.42*settle(g,p,90)*Math.abs(Math.sin(p*k*.63-g.t*v*.7+o*2));
+      c.beginPath();c.moveTo(0,mid(0));for(let p=0;p<=g.x;p+=3)c.lineTo(p,mid(p)-half(p));for(let p=g.x;p>=0;p-=3)c.lineTo(p,mid(p)+half(p));c.closePath();c.fillStyle=g.col(hue,alpha);c.fill();
+    });knob(g,line(g.x));
+  },
+  string(g){
+    const beat=g.t/1.7,n=Math.floor(beat),age=beat-n,size=(11*Math.exp(-age*2.1)*Math.min(1,age*14))*g.life+g.energy*7,turns=Math.max(1,Math.round(g.x/(34+chance(n)*46)));
+    const shape=k=>p=>g.mid+(p<g.x?size*k*Math.sin(Math.PI*turns*p/g.x):0)+ripples(g,p);
+    for(const [k,alpha] of [[-1,.28],[-.7,.2],[-.35,.16],[.35,.16],[.7,.2],[1,.28]])trace(g,shape(k),2,g.x,g.col('hi',alpha),1.6);
+    flow(g,shape(Math.cos(g.t*23)),2.6);
+    dot(g,2.5,g.mid,2.5,g.col('hi'));dot(g,g.x,g.mid,3.4+3*g.hot,g.col('hi'));
+  },
+  bars(g){
+    const step=6,c=g.c;c.lineWidth=3;
+    for(let p=3,i=0;p<g.w-1;p+=step,i++){
+      const on=p<=g.x,tall=on?settle(g,p,70)*g.life*(3+16*Math.abs(Math.sin(g.t*3.3+i*1.7)*Math.sin(g.t*1.7+i*.61)))*(1+g.energy*.3):0,jump=Math.abs(ripples(g,p))*1.6,h=Math.min(22,tall+jump);
+      c.beginPath();c.moveTo(p,g.mid-h/2);c.lineTo(p,g.mid+h/2+.01);
+      c.strokeStyle=on?g.col('hi',.62+.38*Math.min(1,h/9+.3)):p<g.at&&g.hot>.1?g.col('ink',.5):g.col('mute',p<g.loaded?.6:.38);c.stroke();
+    }knob(g);
+  },
+  heart(g){
+    const gap=92,bump=(u,at,size,wide)=>size*Math.exp(-(((u-at)/wide)**2)),f=p=>{
+      const u=(((p-g.t*58)%gap)+gap)%gap;
+      return g.mid+settle(g,p,34)*g.life*(bump(u,56,2.4,5)+bump(u,38,4,2.2)+bump(u,33,-12,2.3)+bump(u,28,5,2)+bump(u,16,-2.6,4))*-1*-1+ripples(g,p)};
+    flow(g,f,2.6);
+    const c=g.c,beat=Math.exp(-((g.t*58/gap+.5)%1)*5)*g.life,s=(5.6+2.2*beat+2*g.hot)/8;halo(g,g.x,g.mid,16,'hi',.16+.4*beat);
+    c.save();c.translate(g.x,g.mid+.5);c.scale(s,s);c.beginPath();c.moveTo(0,7);c.bezierCurveTo(-12,-1,-7,-9,0,-3.5);c.bezierCurveTo(7,-9,12,-1,0,7);c.fillStyle=g.col('hi');c.fill();c.restore();
+  },
+  helix(g){
+    const c=g.c,turn=p=>p*.16-g.t*2.1,size=p=>settle(g,p)*(3+5.2*g.life)*(1+g.energy*.3),y=(p,o)=>g.mid+size(p)*Math.sin(turn(p)+o)+ripples(g,p);
+    trace(g,p=>g.mid+ripples(g,p),Math.max(2,g.x-4),g.w-2,g.col('mute',.38),g.bar*.8);rest(g,p=>g.mid+ripples(g,p),g.bar*.8);
+    for(let p=10;p<g.x-8;p+=7){const a=y(p,0),b=y(p,Math.PI);c.beginPath();c.moveTo(p,a);c.lineTo(p,b);c.lineWidth=1.3;c.strokeStyle=g.col('ink',.18+.22*Math.abs(Math.cos(turn(p))));c.stroke()}
+    for(const back of [true,false])for(const [o,hue] of [[0,'hi'],[Math.PI,'pop']])for(let p=2;p<g.x;p+=3){
+      const deep=Math.cos(turn(p)+o),flat=1-Math.min(1,size(p)/2);if((deep<0)!==back)continue;
+      c.beginPath();c.moveTo(p,y(p,o));c.lineTo(Math.min(g.x,p+3.4),y(Math.min(g.x,p+3.4),o));c.lineWidth=2.5+.8*deep*(1-flat);c.strokeStyle=g.col(flat>.5?'hi':hue,.72+.28*deep);c.stroke();
+    }knob(g,g.mid+ripples(g,g.x));
+  },
+  electric(g){
+    const noise=(p,o)=>{const a=p/8,i=Math.floor(a),s=g.t*6+o*7,k=Math.floor(s),m=s-k,v=(x,y)=>chance(x*3.1+y*17.3+o*91)-.5,at=x=>v(x,k)*(1-m)+v(x,k+1)*m;return at(i)+(at(i+1)-at(i))*(a-i)};
+    const arc=(o,size)=>p=>g.mid+settle(g,p,40)*size*g.life*(1+g.energy)*noise(p,o)+ripples(g,p);
+    trace(g,arc(1,24),2,g.x,g.col('hi',.1),10);trace(g,arc(1,24),2,g.x,g.col('hi',.2),5.5);trace(g,arc(2,34),2,g.x,g.col('hi',.6),1.2);trace(g,arc(3,32),2,g.x,g.col('pop',.65),1.2);flow(g,arc(1,24),2.2);
+    halo(g,g.x,g.mid,13+3*g.life*Math.abs(noise(40,5)),'hi',.55);dot(g,g.x,g.mid,3.2+3*g.hot,g.col('ink'));
+    for(let i=0;i<4;i++){const a=noise(i*30,6)*5+i*1.6,r=(5+7*Math.abs(noise(i*20,8)))*g.life;g.c.beginPath();g.c.moveTo(g.x,g.mid);g.c.lineTo(g.x+Math.cos(a)*r*.5+noise(i*9,4)*4,g.mid+Math.sin(a)*r*.5);g.c.lineTo(g.x+Math.cos(a)*r,g.mid+Math.sin(a)*r);g.c.lineWidth=1;g.c.strokeStyle=g.col('hi',.8);g.c.stroke()}
+  },
+  glow(g){
+    const f=p=>g.mid+ripples(g,p);flow(g,f);
+    for(let i=0;i<3;i++){const a=(g.t*.45+i/3)%1,p=a*g.x;trace(g,f,Math.max(2,p-26),Math.min(g.x,p+2),(()=>{const s=g.c.createLinearGradient(p-26,0,p+2,0);s.addColorStop(0,g.col('ink',0));s.addColorStop(1,g.col('ink',.75*g.life));return s})(),g.bar)}
+    for(let i=0;i<2;i++){const a=(g.t*.55+i/2)%1;g.c.beginPath();g.c.arc(g.x,g.mid,5+a*13,0,TAU);g.c.lineWidth=1.6;g.c.strokeStyle=g.col('hi',(1-a)*.7*g.life);g.c.stroke()}
+    halo(g,g.x,f(g.x),14,'hi',.5);dot(g,g.x,f(g.x),5+2*g.hot,g.col('hi'));
+  },
+  comet(g){
+    const c=g.c,mid=g.mid;
+    for(let i=0;i<g.w/11;i++){const p=chance(i)*g.w;if(p<g.x+10)continue;dot(g,p,mid+(chance(i+.5)-.5)*22,.5+chance(i+.2)*.9,g.col('ink',.25+.5*Math.abs(Math.sin(g.t*1.4+i*2.3))))}
+    trace(g,()=>mid,Math.min(g.w-1,g.x+8),g.w-1,g.col('mute',.3),1.6);rest(g,()=>mid,1.6);
+    const tail=c.createLinearGradient(0,0,g.x,0);tail.addColorStop(0,g.col('hi',.3));tail.addColorStop(.6,g.col('hi',.65));tail.addColorStop(1,g.col('hi'));
+    c.beginPath();c.moveTo(0,mid-.8);c.lineTo(g.x*.55,mid-1);c.quadraticCurveTo(g.x*.9,mid-1.6,g.x,mid-4.2);c.lineTo(g.x,mid+4.2);c.quadraticCurveTo(g.x*.9,mid+1.6,g.x*.55,mid+1);c.lineTo(0,mid+.8);c.closePath();c.fillStyle=tail;c.fill();
+    for(let i=0;i<34;i++){const age=(g.t*(.45+chance(i)*.5)+chance(i+.7))%1,p=g.x-age*Math.min(g.x,125)*(.5+chance(i+.3)*.6);dot(g,p,mid+(chance(i+.1+Math.floor(g.t*.5+chance(i)))-.5)*(5+22*age),(1-age)*1.9,g.col(i%3?'hi':'pop',(1-age)*g.life))}
+    halo(g,g.x,mid,16+g.energy*3,'hi',.6);dot(g,g.x,mid,4.8+2*g.hot,g.col('hi'));dot(g,g.x+1,mid-.5,2.6,'rgba(255,255,255,.92)');
+  },
+  liquid(g){
+    const c=g.c,h=13,top=g.mid-h/2,low=g.mid+h/2,lean=g.energy*5,f=p=>{const end=ease(g.x-9-lean,g.x+2,p);return (top+3+(1.1*Math.sin(p*.09-g.t*2.6)+.8*Math.sin(p*.17+g.t*1.9))*(.15+g.life*.85+g.energy)+ripples(g,p)*.6)*(1-end)+low*end};
+    box(c,0,top,g.w,h,h/2);c.fillStyle=g.col('mute',.2);c.fill();c.save();c.clip();
+    if(g.hot>.02&&g.at>g.x){c.fillStyle=g.col('ink',.12*g.hot);c.fillRect(0,top,g.at,h)}
+    c.beginPath();c.moveTo(0,low);for(let p=0;p<=g.x+2;p+=2)c.lineTo(p,f(p));c.lineTo(g.x+2,low);c.closePath();
+    const deep=c.createLinearGradient(0,top,0,low);deep.addColorStop(0,g.col('hi'));deep.addColorStop(1,g.col('hi',.62));c.fillStyle=deep;c.fill();c.clip();
+    for(let i=0;i<g.x/13;i++){const age=(g.t*(.25+chance(i)*.3)+chance(i+.4))%1;dot(g,chance(i+.9)*g.x+Math.sin(g.t*2+i)*1.5,low-age*h,.8+chance(i+.2)*1.3,'rgba(255,255,255,'+(.5*(1-age*.6)).toFixed(2)+')')}
+    c.restore();box(c,.5,top+.5,g.w-1,h-1,h/2);c.lineWidth=1;c.strokeStyle=g.col('ink',.25);c.stroke();
+    trace(g,()=>top+2.6,7,g.w-8,'rgba(255,255,255,.28)',1.4);
+  },
+  day(g){
+    const c=g.c,h=14,top=g.mid-h/2,sky=c.createLinearGradient(0,0,g.w,0),done=g.x/g.w;
+    [[0,'#5b4a8a'],[.1,'#f08a7c'],[.2,'#ffd08a'],[.34,'#79c8f2'],[.55,'#4fa8ea'],[.7,'#ffb765'],[.78,'#e8697a'],[.87,'#3c3474'],[1,'#151a42']].forEach(([a,v])=>sky.addColorStop(a,v));
+    c.save();box(c,0,top,g.w,h,h/2);c.clip();c.fillStyle=sky;c.fillRect(0,top,g.w,h);
+    for(let i=0;i<g.w*.05;i++){const p=g.w*(.84+.16*chance(i));dot(g,p,top+chance(i+.5)*h*.75,.4+chance(i+.2)*.6,'rgba(255,255,255,'+(.35+.6*Math.abs(Math.sin(g.t*1.3+i))).toFixed(2)+')')}
+    for(let i=0;i<4;i++){const p=g.w*(.24+((i/4+g.t*.006+chance(i)*.1)%1)*.42),y=top+3.5+chance(i+.3)*4;for(const [dx,r] of [[-4,2],[0,3],[4,2.2]])dot(g,p+dx,y-(r>2.5?1:0),r,'rgba(255,255,255,.75)')}
+    c.beginPath();c.moveTo(0,top+h);for(let p=0;p<=g.w+4;p+=4)c.lineTo(p,top+h-2.6-1.8*Math.sin(p*.045)-1.1*Math.sin(p*.11+1));c.lineTo(g.w,top+h);c.closePath();c.fillStyle='rgba(20,40,40,.55)';c.fill();
+    c.fillStyle=g.col('bg',.66);c.fillRect(g.x,top,g.w,h);if(g.hot>.02&&g.at>g.x){c.fillStyle='rgba(255,255,255,'+(.2*g.hot).toFixed(2)+')';c.fillRect(g.x,top,g.at-g.x,h)}c.restore();
+    const r=6.5+1.5*g.hot,x=Math.max(4,Math.min(g.w-4,g.x));
+    if(done<.8){const warm=ease(.2,.35,done)*(1-ease(.6,.78,done)),s=c.createRadialGradient(x,g.mid,0,x,g.mid,17);s.addColorStop(0,'rgba(255,214,100,.65)');s.addColorStop(1,'rgba(255,190,80,0)');dot(g,x,g.mid,17,s);
+      for(let i=0;i<8;i++){const a=i*TAU/8+g.t*.5,l=r+3.6+Math.sin(g.t*3+i*2)*.9*g.life;c.beginPath();c.moveTo(x+Math.cos(a)*(r+1.6),g.mid+Math.sin(a)*(r+1.6));c.lineTo(x+Math.cos(a)*l,g.mid+Math.sin(a)*l);c.lineWidth=1.6;c.strokeStyle='#ffcf5c';c.stroke()}dot(g,x,g.mid,r,warm>.5?'#ffe07a':'#ffb64f')}
+    else{const s=c.createRadialGradient(x,g.mid,0,x,g.mid,15);s.addColorStop(0,'rgba(220,228,255,.5)');s.addColorStop(1,'rgba(220,228,255,0)');dot(g,x,g.mid,15,s);dot(g,x,g.mid,r,'#eef1ff');dot(g,x-2,g.mid-1.5,1.4,'#c5cbe8');dot(g,x+2,g.mid+1.8,1.9,'#c5cbe8');dot(g,x+1.5,g.mid-3,.9,'#c5cbe8')}
+  },
+  vine(g){
+    const c=g.c,f=p=>g.mid+2.3*Math.sin(p*.055)*(1-ease(g.x-30,g.x+10,p))+.7*settle(g,p)*Math.sin(p*.1-g.t*1.6)*g.life+ripples(g,p);
+    flow(g,f,2.6);
+    for(let p=9,i=0;p<g.x-4;p+=11,i++){
+      const grown=ease(0,46,g.x-p),up=i%2?1:-1,sway=Math.sin(g.t*1.7+i*1.3)*.18*g.life+g.energy*.3*Math.sin(g.t*9+i);
+      c.save();c.translate(p,f(p));c.rotate(up*(.95+.2*chance(i))+sway);c.scale(grown,grown);
+      if(i%5===3){const open=ease(40,95,g.x-p);c.beginPath();c.moveTo(0,0);c.lineTo(7,0);c.lineWidth=1.3;c.strokeStyle=g.col('hi');c.stroke();for(let k=0;k<5;k++){const a=k*TAU/5+sway*2;dot(g,8+Math.cos(a)*2.5*open,Math.sin(a)*2.5*open,1+1.1*open,g.col('pop'))}dot(g,8,0,1.3*open,g.col('ink'))}
+      else{const l=8.5+3*chance(i+.4);c.beginPath();c.moveTo(0,0);c.quadraticCurveTo(l*.4,-4.6,l,0);c.quadraticCurveTo(l*.4,3.6,0,0);c.fillStyle=g.col('hi',.7+.3*chance(i+.8));c.fill();c.beginPath();c.moveTo(1,0);c.lineTo(l*.75,0);c.lineWidth=.7;c.strokeStyle=g.col('bg',.45);c.stroke()}
+      c.restore();
+    }
+    const y=f(g.x),r=4.4+.5*Math.sin(g.t*2)*g.life+1.5*g.hot;for(let k=0;k<6;k++){const a=k*TAU/6+g.t*.35;dot(g,g.x+Math.cos(a)*r,y+Math.sin(a)*r,2.9+.5*g.hot,g.col('pop'))}dot(g,g.x,y,2.9,g.col('ink'));
+  },
+  snake(g){
+    const c=g.c,a=4.3*(.35+.65*g.life)*(1+g.energy*.6),f=p=>g.mid+a*ease(0,40,p)*(1-ease(g.x-22,g.x-3,p))*Math.sin(p*.13-g.t*5);
+    for(let p=Math.ceil((g.x+9)/14)*14;p<g.w-2;p+=14){const near=p<g.at&&g.hot>.1;dot(g,p,g.mid+ripples(g,p),p%70===0?3.2:near?2.4:1.8,p%70===0?g.col('pop'):g.col(near?'ink':'mute',p<g.loaded?.85:.5))}
+    const start=2,thick=p=>(1.2+5*ease(0,Math.min(70,g.x*.8),p))+2.6*g.life*Math.exp(-(((p-(g.x-((g.t*46)%170)))/7)**2));
+    if(g.x>6){c.beginPath();c.moveTo(start,f(start));for(let p=start;p<=g.x;p+=2)c.lineTo(p,f(p)-thick(p)/2);for(let p=g.x;p>=start;p-=2)c.lineTo(p,f(p)+thick(p)/2);c.closePath();c.fillStyle=g.col('hi');c.fill();
+      for(let p=14;p<g.x-12;p+=9){c.beginPath();c.moveTo(p-1.5,f(p)-thick(p)*.34);c.lineTo(p+1.5,f(p)+thick(p)*.34);c.lineWidth=1.7;c.strokeStyle=g.col('bg',.32);c.stroke()}}
+    const x=g.x,y=g.mid,flick=Math.max(0,Math.sin(g.t*3.2)-.55)*2.2,wide=1+.15*g.hot;
+    if(flick>0){c.beginPath();c.moveTo(x+6,y);c.lineTo(x+6+4*flick,y);c.lineTo(x+8+4*flick,y-1.6);c.moveTo(x+6+4*flick,y);c.lineTo(x+8+4*flick,y+1.6);c.lineWidth=1.1;c.strokeStyle='#ff5b6e';c.stroke()}
+    c.beginPath();c.ellipse(x+1,y,7*wide,5*wide,0,0,TAU);c.fillStyle=g.col('hi');c.fill();
+    for(const s of [-1,1]){dot(g,x+2.5,y+s*2.9,1.9,'#fff');dot(g,x+3.1,y+s*2.9,1,'#14141c')}
+  },
+  train(g){
+    const c=g.c,ground=g.mid+7,x=Math.min(g.w-1,g.x+4),shake=i=>Math.sin(g.t*11+i*2)*.35*g.life;
+    for(let p=3;p<g.w;p+=7){c.beginPath();c.moveTo(p,ground);c.lineTo(p,ground+2.6);c.lineWidth=2;c.strokeStyle=p<g.x?g.col('hi',.6):g.col('mute',.4);c.stroke()}
+    flow(g,()=>ground,1.8);
+    c.beginPath();c.moveTo(g.w-4,ground);c.lineTo(g.w-4,ground-14);c.lineWidth=1.3;c.strokeStyle=g.col('mute',.9);c.stroke();c.beginPath();c.moveTo(g.w-4.5,ground-14);c.lineTo(g.w-13-Math.sin(g.t*3)*g.life,ground-11.2);c.lineTo(g.w-4.5,ground-8.4);c.fillStyle=g.col('pop');c.fill();
+    c.save();c.beginPath();c.rect(0,g.mid-30,g.w+20,60);c.clip();
+    for(let i=0;i<7;i++){const age=(g.t*.75+i/7)%1;dot(g,x-7-age*(18+22*g.life),ground-15-age*6,1.3+age*2.9,g.col('ink',.42*(1-age)*g.life))}
+    const wheel=(px,r)=>{dot(g,px,ground-r,r,g.col('ink'));const a=g.t*7;c.beginPath();c.moveTo(px-Math.cos(a)*r,ground-r-Math.sin(a)*r);c.lineTo(px+Math.cos(a)*r,ground-r+Math.sin(a)*r);c.lineWidth=.9;c.strokeStyle=g.col('bg');c.stroke()};
+    const cars=Math.min(6,1+Math.floor(g.x/48));
+    for(let i=1;i<=cars;i++){const left=x-20-i*17+2,y=ground-10.5+shake(i);c.beginPath();c.moveTo(left+14,ground-4);c.lineTo(left+18,ground-4);c.lineWidth=1.3;c.strokeStyle=g.col('ink',.8);c.stroke();box(c,left,y,14,8,1.6);c.fillStyle=i%2?g.col('pop'):g.col('hi',.8);c.fill();c.fillStyle=g.col('bg',.65);for(const d of [2.2,8])c.fillRect(left+d,y+1.8,3.6,2.8);wheel(left+3.4,1.9);wheel(left+10.6,1.9)}
+    const y=shake(0);c.fillStyle=g.col('hi');box(c,x-20,ground-15+y,8.5,13,1.4);c.fill();box(c,x-13,ground-10+y,12,8,2.4);c.fill();c.fillRect(x-7.4,ground-14+y,3,5);c.fillRect(x-8.3,ground-15+y,4.8,1.8);c.fillStyle=g.col('bg',.7);c.fillRect(x-18,ground-13+y,4.4,4);
+    c.beginPath();c.moveTo(x-1.5,ground-4);c.lineTo(x+2.4,ground-.6);c.lineTo(x-1.5,ground-.6);c.fillStyle=g.col('hi');c.fill();dot(g,x-1.4,ground-7.4+y,1.3,'#fff3b0');wheel(x-16,2.8);wheel(x-9.2,2.1);wheel(x-4.3,2.1);c.restore();
+  },
+  boat(g){
+    const c=g.c,life=.3+.7*g.life,f=p=>g.mid+4+life*(1+g.energy*.8)*(1-.55*ease(g.x,g.x+50,p))*(1.9*Math.sin(p*.1-g.t*2.3)+1.1*Math.sin(p*.047+g.t*1.5))*ease(0,16,p)*(1-ease(g.w-30,g.w,p))+ripples(g,p);
+    c.beginPath();c.moveTo(0,g.mid+11);for(let p=0;p<=g.x;p+=3)c.lineTo(p,f(p));c.lineTo(g.x,f(g.x));c.lineTo(g.x,g.mid+11);c.closePath();const sea=c.createLinearGradient(0,g.mid,0,g.mid+12);sea.addColorStop(0,g.col('hi',.55));sea.addColorStop(1,g.col('hi',0));c.fillStyle=sea;c.fill();
+    const turn=g.t/5,leap=(turn%1)*3.2,where=20+chance(Math.floor(turn))*Math.max(0,g.x-90);
+    if(leap<1&&g.life>.4&&g.x>110){const px=where+leap*26,y=g.mid+4-Math.sin(leap*Math.PI)*15,a=Math.atan2(-Math.cos(leap*Math.PI)*15*Math.PI,26);c.save();c.translate(px,y);c.rotate(a);c.beginPath();c.ellipse(0,0,4.6,2.1,0,0,TAU);c.fillStyle=g.col('pop');c.fill();c.beginPath();c.moveTo(-3.6,0);c.lineTo(-7.4,-2.5);c.lineTo(-7.4,2.5);c.fill();dot(g,2.4,-.5,.7,g.col('bg'));c.restore()}
+    flow(g,f,2.6);
+    const tilt=Math.atan2(f(g.x+6)-f(g.x-6),12)+g.energy*.25*Math.sin(g.t*9),s=1+.15*g.hot;c.save();c.translate(g.x,f(g.x)+1);c.rotate(tilt);c.scale(s,s);
+    c.beginPath();c.moveTo(-5.5,-5);c.lineTo(0,-15);c.lineTo(5.5,-5);c.closePath();c.fillStyle=g.col('ink',.82);c.fill();c.beginPath();c.moveTo(0,-15);c.lineTo(5.5,-5);c.lineTo(0,-5);c.fillStyle=g.col('mute');c.fill();
+    c.beginPath();c.moveTo(-12,-6.5);c.lineTo(0,-4.2);c.lineTo(12,-6.5);c.lineTo(6.5,1.6);c.lineTo(-6.5,1.6);c.closePath();c.fillStyle=g.col('ink');c.fill();c.restore();
+  },
+  cat(g){
+    const c=g.c,sag=Math.min(4.5,Math.min(g.x,g.w-g.x)*.09),step=g.t*7,f=p=>g.mid+6+sag*(p<g.x?p/Math.max(1,g.x):(g.w-p)/Math.max(1,g.w-g.x))-sag*.5+ripples(g,p)*.7+.5*Math.sin(p*.05+g.t*3)*g.life;
+    flow(g,f,2.2);dot(g,2.5,f(2.5),2.5,g.col('hi'));dot(g,g.w-2.5,f(g.w-2.5),2.5,g.col('mute'));
+    const awake=g.life>.5||g.drag,wobble=Math.sin(g.t*2.1)*.05*g.life+g.energy*.3*Math.sin(g.t*12),x=Math.max(13,Math.min(g.w-13,g.x)),s=.95+.12*g.hot,fur=g.col('ink');
+    c.save();c.translate(x,f(x)-1);c.rotate(wobble);c.scale(s,s);c.strokeStyle=c.fillStyle=fur;
+    if(awake){
+      c.lineWidth=2.1;for(const [px,o] of [[-5.5,0],[-3.4,Math.PI],[3.4,1.6],[5.4,4.7]]){const a=Math.sin(step+o)*2.4;c.beginPath();c.moveTo(px,-5);c.lineTo(px+a,-Math.max(0,Math.cos(step+o))*1.4);c.stroke()}
+      c.beginPath();c.ellipse(0,-7.4+Math.sin(step*2)*.25,8,3.7,0,0,TAU);c.fill();
+      const w=Math.sin(g.t*2.6)*3;c.lineWidth=2;c.beginPath();c.moveTo(-7,-8.5);c.bezierCurveTo(-12,-9,-10-w*.4,-15,-13-w,-17);c.stroke();
+      c.beginPath();c.arc(8.6,-11.4,4.2,0,TAU);c.fill();c.beginPath();c.moveTo(5,-13);c.lineTo(5.6,-18.2);c.lineTo(8.6,-15);c.moveTo(8.9,-15);c.lineTo(11.8,-18);c.lineTo(12.4,-12.6);c.fill();
+      const blink=(g.t%3.7)<.14?.25:1;for(const px of [8,11]){c.beginPath();c.ellipse(px,-11.8,.9,1.1*blink,0,0,TAU);c.fillStyle=g.col('hi');c.fill()}dot(g,12.4,-10.2,.7,g.col('pop'));
+    }else{
+      c.beginPath();c.ellipse(-1,-4.6,8.6,4.9,0,0,TAU);c.fill();c.beginPath();c.arc(6.4,-4.4,4.1,0,TAU);c.fill();c.beginPath();c.moveTo(3,-6.4);c.lineTo(3.4,-11);c.lineTo(6.2,-8);c.moveTo(6.8,-8);c.lineTo(9.6,-10.8);c.lineTo(10.2,-5.6);c.fill();
+      c.lineWidth=.9;c.strokeStyle=g.col('bg');for(const px of [5.6,8.7]){c.beginPath();c.arc(px,-4.9,1.1,.2,Math.PI-.2);c.stroke()}
+      c.fillStyle=g.col('mute');c.font='700 7px system-ui,sans-serif';c.fillText('z',11,-10);c.font='700 5.5px system-ui,sans-serif';c.fillText('z',15.5,-14);
+    }c.restore();
+  },
+  domino(g){
+    const c=g.c,step=8,ground=g.mid+7.5;trace(g,()=>ground+1.4,1,g.w-1,g.col('mute',.3),1.2);
+    for(let p=5,i=0;p<g.w-3;p+=step,i++){
+      const on=p<g.x,down=ease(0,20,g.x-p)*1.06,hop=on?0:Math.abs(ripples(g,p))*.8,lit=.62+.38*Math.max(0,Math.sin(p*.05-g.t*2.6))*g.life,near=!on&&p<g.at&&g.hot>.1;
+      const shake=!on?Math.sin(g.t*26+i)*.06*g.life*Math.exp(-(p-g.x)/16):0;
+      c.save();c.translate(p+1.4,ground-hop);c.rotate(down+shake);box(c,-2.8,-14,3,14,.9);c.fillStyle=on?g.col('hi',lit):near?g.col('ink',.6):g.col('mute',p<g.loaded?.72:.5);c.fill();c.restore();
+    }
+  }
+};
+let seekInk={},seekInkAt=0;
+// Theme colours as numbers, so scenes can fade them. Read again now and then in case the theme changed.
+function seekColours(now){
+  if(now-seekInkAt<700&&seekInk.hi)return;seekInkAt=now;
+  const probe=seekColours.probe||=Object.assign(document.createElement('canvas'),{width:1,height:1}).getContext('2d',{willReadFrequently:true}),style=getComputedStyle($('#player'));
+  for(const key of ['hi','pop','ink','mute','bg']){probe.clearRect(0,0,1,1);probe.fillStyle='#888';probe.fillStyle=style.getPropertyValue('--'+key).trim();probe.fillRect(0,0,1,1);seekInk[key]=[...probe.getImageData(0,0,1,1).data].slice(0,3).join()}
+}
+const seekCol=(key,alpha=1)=>'rgba('+seekInk[key]+','+Math.max(0,Math.min(1,alpha)).toFixed(3)+')';
+const SEEK_ROOM=18; // how far the drawing may reach above, below and beside the bar
+function paintSeek(canvas,style,w,h,scale,state){
+  const dpr=Math.min(2,devicePixelRatio||1),W=Math.round((w+SEEK_ROOM*2)*dpr),H=Math.round((h+SEEK_ROOM*2)*dpr),c=canvas.getContext('2d');
+  if(canvas.width!==W||canvas.height!==H){canvas.width=W;canvas.height=H}
+  c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,W,H); // wipe from the true corner, or old frames stay behind
+  const k=dpr*scale;c.setTransform(k,0,0,k,SEEK_ROOM*dpr,SEEK_ROOM*dpr);c.lineCap=c.lineJoin='round';
+  const g={c,w:w/scale,mid:h/2/scale,bar:3.6,col:seekCol,jolts:[],energy:0,hot:0,drag:false,...state,x:state.x/scale,at:(state.at||0)/scale,loaded:(state.loaded||0)/scale};
+  c.save();(SCENES[style]||SCENES.wave)(g);c.restore();
+  if(state.loading){const p=(performance.now()/1150%1)*1.4*g.w-.2*g.w,s=c.createLinearGradient(p-50,0,p+50,0);s.addColorStop(0,seekCol('ink',0));s.addColorStop(.5,seekCol('ink',.8));s.addColorStop(1,seekCol('ink',0));c.beginPath();c.moveTo(2,g.mid);c.lineTo(g.w-2,g.mid);c.lineWidth=g.bar;c.strokeStyle=s;c.stroke()}
+}
+const FUN=SEEK_STYLES.map(([key])=>key).filter(key=>!['plain','surprise'].includes(key));
+// "Surprise me" gives every song its own scene, the same one each time that song plays.
+function seekScene(){
+  if(prefs.seekStyle!=='surprise')return SCENES[prefs.seekStyle]?prefs.seekStyle:'wave';
+  let sum=7;for(const ch of String(activeTrack?.title||'')+(activeTrack?.artist||''))sum=(sum*31+ch.charCodeAt(0))>>>0;return FUN[sum%FUN.length];
+}
+// The gallery in Settings. Only the previews on screen are drawn, and nothing runs once it is gone.
+let galleryFrame=0;
+const seekGallery=()=>'<div class="seek-picker" role="group" aria-label="Seek bar animation">'+SEEK_STYLES.map(([key,label])=>'<button type="button" data-seek-style="'+key+'" aria-pressed="'+(prefs.seekStyle===key)+'"><canvas aria-hidden="true"></canvas><span>'+label+'</span></button>').join('')+'</div>';
+function runGallery(now=performance.now()){
+  cancelAnimationFrame(galleryFrame);const tiles=[...document.querySelectorAll('[data-seek-style]')];if(!tiles.length||document.hidden)return;
+  galleryFrame=calm()?0:requestAnimationFrame(runGallery);
+  if(!calm()&&now-(runGallery.last||0)<30)return;runGallery.last=now;seekColours(now);
+  const t=calm()?2:now/1000;
+  tiles.forEach((tile,i)=>{
+    const canvas=tile.firstElementChild,r=tile.getBoundingClientRect();if(!r.width||r.bottom<0||r.top>innerHeight)return;
+    const key=tile.dataset.seekStyle,w=r.width-36,done=.6+.16*Math.sin(t*.35+i);
+    paintSeek(canvas,key==='surprise'?FUN[Math.floor(t/1.8)%FUN.length]:key,w,18,1,{x:w*done,t:t+i*3,life:calm()?0:1});
+  });
+}
+document.addEventListener('click',e=>{
+  const tile=e.target.closest('[data-seek-style]');if(!tile)return;
+  prefs.seekStyle=tile.dataset.seekStyle;save();document.querySelectorAll('[data-seek-style]').forEach(b=>b.setAttribute('aria-pressed',String(b===tile)));
+  jolt($('#seekBar').clientWidth*seekShown,1.4);moveSeekBar();
+});
 // ---- the moving seek bar. It glides between positions, so skipping and changing songs look smooth.
-let seekShown=0,seekLast=0,seekTimer=0,seekFrame=0,seekMoved=false;
+let seekShown=0,seekLast=0,seekTimer=0,seekFrame=0,seekMoved=false,seekClock=0,seekLife=0,seekEnergy=0,seekHot=0,seekAt=0,seekOver=false,seekJolts=[],seekSize=[0,18];
 const calm=()=>!prefs.motion||matchMedia('(prefers-reduced-motion: reduce)').matches;
+function jolt(x,power){if(calm())return;seekJolts=[...seekJolts.slice(-4),{x,power,age:0}]}
 function moveSeekBar(){
   clearTimeout(seekTimer);cancelAnimationFrame(seekFrame);
-  const bar=$('#seekBar'),d=Number.isFinite(audio.duration)?audio.duration:0,c=audio.currentTime||0,goal=d?Math.min(1,c/d):0,now=performance.now();
-  const playing=!audio.paused&&!audio.ended&&!!d&&audio.readyState>2,loading=busy&&audio.paused||!audio.paused&&audio.readyState<3;
-  bar.classList.toggle('playing',playing);bar.classList.toggle('loading',loading);bar.classList.toggle('ready',!!d);
+  const bar=$('#seekBar'),d=Number.isFinite(audio.duration)?audio.duration:0,c=audio.currentTime||0,goal=d?Math.min(1,c/d):0,now=performance.now(),step=Math.min(64,now-seekLast)/1000;
+  const playing=!audio.paused&&!audio.ended&&!!d&&audio.readyState>2,loading=busy&&audio.paused||!audio.paused&&audio.readyState<3,still=calm(),drag=bar.classList.contains('drag');
+  // The collapsed phone player only has room for a thin line.
+  const art=matchMedia('(min-width:701px)').matches||$('#player').classList.contains('expanded');
+  bar.classList.toggle('playing',playing);bar.classList.toggle('loading',loading);bar.classList.toggle('ready',!!d);bar.classList.toggle('art',art);bar.classList.toggle('quiet',prefs.seekStyle==='plain');
   const gap=goal-seekShown;
-  if(calm()||seeking&&seekMoved||Math.abs(gap)<.0015)seekShown=goal;
-  else seekShown+=gap*(1-Math.exp(-Math.min(64,now-seekLast)/75));
+  if(still||seeking&&seekMoved||Math.abs(gap)<.0015)seekShown=goal;
+  else seekShown+=gap*(1-Math.exp(-step/.075));
   seekLast=now;
   let loaded=0;for(let i=0;i<audio.buffered.length;i++)if(audio.buffered.start(i)<=c+1)loaded=Math.max(loaded,audio.buffered.end(i));
-  bar.style.setProperty('--played',(seekShown*100).toFixed(3)+'%');bar.style.setProperty('--loaded',(d?Math.min(100,loaded/d*100):0).toFixed(1)+'%');
+  loaded=d?Math.min(1,loaded/d):0;
+  const played=(seekShown*100).toFixed(art?1:3)+'%';
+  if(bar.style.getPropertyValue('--played')!==played)bar.style.setProperty('--played',played);
+  const ahead=(loaded*100).toFixed(1)+'%';if(bar.style.getPropertyValue('--loaded')!==ahead)bar.style.setProperty('--loaded',ahead);
   if(document.hidden)return;
-  if(seekShown!==goal)seekFrame=requestAnimationFrame(moveSeekBar);
-  else if(playing&&!calm())seekTimer=setTimeout(moveSeekBar,60);
+  const toward=(from,to,speed)=>still||Math.abs(to-from)<.006?to:from+(to-from)*(1-Math.exp(-step/speed));
+  seekLife=still?0:toward(seekLife,playing?1:0,.2);seekHot=toward(seekHot,d&&(seekOver||drag)?1:0,.07);seekEnergy=still?0:toward(seekEnergy,0,.35);
+  seekClock+=step*Math.max(seekLife,seekEnergy)*Math.min(2,audio.playbackRate||1);
+  seekJolts=still?[]:seekJolts.map(j=>({...j,age:j.age+step})).filter(j=>j.age<1.1);
+  if(art&&seekSize[0]){
+    seekColours(now);
+    paintSeek($('#seekArt'),seekScene(),seekSize[0],seekSize[1],$('#player').classList.contains('expanded')?1.25:1,{x:seekShown*seekSize[0],at:seekAt*seekSize[0],loaded:loaded*seekSize[0],t:seekClock,life:seekLife,energy:seekEnergy,hot:seekHot,drag,jolts:seekJolts,loading:loading&&!still});
+  }
+  const busyBar=!still&&(playing||loading||seekLife>0||seekEnergy>0||seekJolts.length||seekHot>0&&seekHot<1);
+  if(seekShown!==goal||art&&busyBar)seekFrame=requestAnimationFrame(moveSeekBar);
+  else if(playing&&!still)seekTimer=setTimeout(moveSeekBar,60);
 }
 function showSeekTip(x){
   const bar=$('#seekBar'),box=bar.getBoundingClientRect(),d=Number.isFinite(audio.duration)?audio.duration:0;if(!box.width||!d)return;
@@ -2511,7 +2763,7 @@ function showSeekTip(x){
   const at=Math.max(0,Math.min(1,(x-box.left-7)/(box.width-14))),tip=$('#seekTip');
   tip.textContent=time(Math.round(at*1000)/1000*d); // same steps as the slider
   const half=tip.offsetWidth/2+6,left=box.left+at*box.width,inside=Math.max(half,Math.min(innerWidth-half,left));
-  bar.style.setProperty('--at',(at*100).toFixed(2)+'%');tip.style.marginLeft=(inside-left)+'px';
+  seekAt=at;bar.style.setProperty('--at',(at*100).toFixed(2)+'%');tip.style.marginLeft=(inside-left)+'px';
 }
 async function loadSponsorSegments(t){
   const token=++sponsorFetchToken;
@@ -3194,11 +3446,18 @@ $('#playerLib').onclick=()=>{if(!activeTrack)return;toggle('lib',activeTrack);sy
 document.addEventListener('click',e=>{if(!e.target.closest('#djMenu'))$('#djMenu').open=false;});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')$('#djMenu').open=false;});
 $('#fade').onchange=save;
-$('#seekBar').addEventListener('pointermove',e=>{if(e.buttons)seekMoved=true;showSeekTip(e.clientX)});
-$('#seekBar').addEventListener('pointerdown',e=>{seekMoved=false;showSeekTip(e.clientX);$('#seekBar').classList.add('drag')});
-for(const type of ['pointerup','pointercancel'])window.addEventListener(type,()=>$('#seekBar').classList.remove('drag'));
+// Running the pointer along the bar strums it; dragging whips it up.
+$('#seekBar').addEventListener('pointermove',e=>{
+  const fast=Math.abs(e.movementX||0);if(e.buttons)seekMoved=true;showSeekTip(e.clientX);
+  if(!calm()){if(e.buttons)seekEnergy=Math.min(1,seekEnergy+fast/90);else if(fast>2&&!(seekJolts.at(-1)?.age<.09))jolt(seekAt*seekSize[0],Math.min(.7,fast/22))}
+  seekOver=e.pointerType==='mouse';moveSeekBar();
+});
+$('#seekBar').addEventListener('pointerleave',()=>{seekOver=false;moveSeekBar()});
+new ResizeObserver(([entry])=>{seekSize=[entry.contentRect.width,entry.contentRect.height];moveSeekBar()}).observe($('#seekBar'));
+$('#seekBar').addEventListener('pointerdown',e=>{seekMoved=false;showSeekTip(e.clientX);$('#seekBar').classList.add('drag');jolt(seekAt*seekSize[0],1.5);moveSeekBar()});
+for(const type of ['pointerup','pointercancel'])window.addEventListener(type,()=>{if($('#seekBar').classList.contains('drag')){$('#seekBar').classList.remove('drag');moveSeekBar()}});
 for(const type of ['play','playing','pause','waiting','stalled','seeking','seeked','ended','emptied','progress','durationchange'])onAudio(type,moveSeekBar);
-document.addEventListener('visibilitychange',moveSeekBar);
+document.addEventListener('visibilitychange',()=>{moveSeekBar();runGallery()});
 $('#seek').oninput=e=>{const d=audio.duration||0;if(d){seeking=true;audio.currentTime=(Number(e.target.value)/1000)*d;updateProgress()}};
 $('#seek').onchange=e=>{const d=audio.duration||0;if(d){const target=(Number(e.target.value)/1000)*d;addLog('info','Seek requested.',logTrackDetails({to:Math.round(target)}));audio.currentTime=target}seeking=false;updateProgress()};
 document.addEventListener('click',e=>{if(e.target.closest('#resetPrefs')){prefs=defaultPrefs();skipSponsors=true;if(activeTrack)loadSponsorSegments(activeTrack);applyPrefs();save();syncPlayerControls();go('settings')}});
