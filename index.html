@@ -775,27 +775,29 @@ html:root[data-l-tracktable="table"] :is(.tracklist .row,#main>.row):has(.c-albu
 @media(max-width:700px){#main .row .by{display:flex;flex-wrap:wrap;align-items:center;column-gap:4px;min-width:0}#main .row .by>.song-link{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#main .row .by>.s-meta{flex:none;max-width:60%;white-space:nowrap}
 html:root[data-l-tracktable] #main .row .by>.s-album.s-album{order:3;flex:0 0 100%;display:block!important;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#main .row .by>.s-album i{display:none}#main .row .by>.song-link{max-width:calc(100% - 92px)}}
 .next-song{cursor:pointer}.next-song strong:focus-visible{outline:2px solid var(--hi)}
-/* Lyrics on album pages */
-html:root[data-theme][data-variant] #main .albumlist .row .row-actions button[data-do="lyrics"][data-do]{display:inline-flex!important}
-#main .albumlist .row-actions [data-do="more"]{order:2}
-html:root[data-theme][data-variant] #main .albumlist .row .row-actions button[data-do="lyrics"][aria-expanded="true"]{color:var(--hi)!important}
-.lyrics{margin:2px 0 14px;border-radius:16px;overflow:hidden;background:linear-gradient(160deg,color-mix(in srgb,var(--hi) 17%,var(--surface)),color-mix(in srgb,var(--hi) 5%,var(--surface)));border:1px solid color-mix(in srgb,var(--hi) 26%,transparent)}
-.lyric-lines{position:relative;max-height:min(42vh,340px);overflow-y:auto;overscroll-behavior:contain;padding:22px 26px;scrollbar-width:thin;scrollbar-color:color-mix(in srgb,var(--ink) 30%,transparent) transparent}
-.lyric-lines:focus-visible{outline:2px solid var(--hi);outline-offset:-3px;border-radius:16px}
+/* Lyrics on the full-window player (2.7.1) */
+.lyrics{display:flex;flex-direction:column;height:100%;min-height:0}
+.lyric-lines{position:relative;flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:26px 12px 26px 4px;scrollbar-width:thin;scrollbar-color:color-mix(in srgb,var(--ink) 30%,transparent) transparent}
+.lyric-lines:focus-visible{outline:2px solid var(--hi);outline-offset:-3px;border-radius:12px}
 .lyric-lines p{margin:0;padding:3px 0;font-size:1.02rem;line-height:1.5;overflow-wrap:anywhere}
-.lyric-lines.synced p{padding:6px 0;font-size:1.32rem;font-weight:700;line-height:1.3;color:color-mix(in srgb,var(--ink) 58%,transparent);transform-origin:0 50%;transition:color .35s,transform .45s cubic-bezier(.3,1.4,.5,1)}
-.lyric-lines.live{-webkit-mask:linear-gradient(transparent,#000 46px calc(100% - 46px),transparent);mask:linear-gradient(transparent,#000 46px calc(100% - 46px),transparent);padding-block:46px 120px}
+.lyric-lines.synced p{padding:9px 0;font-size:clamp(1.4rem,2.1vw,2rem);font-weight:700;line-height:1.3;color:color-mix(in srgb,var(--ink) 58%,transparent);transform-origin:0 50%;transition:color .35s,transform .45s cubic-bezier(.3,1.4,.5,1)}
+.lyric-lines.live{-webkit-mask:linear-gradient(transparent,#000 46px calc(100% - 46px),transparent);mask:linear-gradient(transparent,#000 46px calc(100% - 46px),transparent);padding-block:46px 45vh}
 .lyric-lines.live p{cursor:pointer;transform:scale(.94)}.lyric-lines.live p.past{color:color-mix(in srgb,var(--ink) 50%,transparent)}
 .lyric-lines.live p[aria-current]{color:var(--ink);transform:none}.lyric-lines.live p.gap[aria-current]{color:var(--hi);animation:lyricGap 1.2s ease-in-out infinite alternate}@keyframes lyricGap{to{opacity:.45}}
 @media(hover:hover){.lyric-lines.live p:hover{color:var(--ink)}}
-.lyric-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:42px;padding:4px 14px 6px 26px;color:var(--mute);font-size:.78rem}.lyric-foot a{color:inherit}
+.lyric-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:42px;padding:6px 4px 0;color:var(--mute);font-size:.78rem}.lyric-foot a{color:inherit}
 .lyric-shift{display:inline-flex;align-items:center;gap:2px}.lyric-shift b{min-width:54px;text-align:center;font-weight:650;font-variant-numeric:tabular-nums}
 html:root[data-theme][data-variant] .lyric-shift button{display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;min-height:0;padding:0;border:0!important;border-radius:50%;background:transparent!important;box-shadow:none!important;color:var(--ink)}.lyric-shift .material-symbols-rounded{font-size:19px}
 html:root[data-theme][data-variant] .lyric-shift button:hover{background:color-mix(in srgb,var(--ink) 12%,transparent)!important}
-.lyric-none{margin:0;padding:20px 26px;color:var(--mute)}
-.lyric-wait{display:flex;align-items:center;gap:6px;padding:22px 26px;color:var(--mute)}.lyric-wait span{margin-left:6px}.lyric-wait i{width:8px;height:8px;border-radius:50%;background:var(--hi);animation:lyricWait .9s ease-in-out infinite alternate}.lyric-wait i:nth-child(2){animation-delay:.2s}.lyric-wait i:nth-child(3){animation-delay:.4s}@keyframes lyricWait{from{transform:translateY(3px);opacity:.35}to{transform:translateY(-3px)}}
+.lyric-none{margin:0;padding:28px 4px;font-size:1.05rem;color:var(--mute)}
+.lyric-wait{display:flex;align-items:center;gap:6px;padding:28px 4px;color:var(--mute)}.lyric-wait span{margin-left:6px}.lyric-wait i{width:8px;height:8px;border-radius:50%;background:var(--hi);animation:lyricWait .9s ease-in-out infinite alternate}.lyric-wait i:nth-child(2){animation-delay:.2s}.lyric-wait i:nth-child(3){animation-delay:.4s}@keyframes lyricWait{from{transform:translateY(3px);opacity:.35}to{transform:translateY(-3px)}}
 @media(prefers-reduced-motion:reduce){.lyrics *{animation:none!important;transition:none!important}}
-@media(max-width:700px){.lyric-lines{padding-inline:18px}.lyric-lines.synced p{font-size:1.2rem}.lyric-foot{padding-left:18px}}
+html:root[data-nowpage] .panel-next.has-lyrics{display:flex;flex-direction:column;overflow:hidden}.now-lyrics{flex:1;min-height:0}
+html:root[data-nowpage] .now-tabs{margin:0 56px 8px 0}html:root[data-nowpage] .panel-next .s-album{display:none}html:root[data-nowpage] .panel-next>.side-entry:first-of-type{margin-top:4px}
+#phoneLyrics,#player #lyricsToggle{display:none}
+@media(max-width:700px){html:root[data-l-nowview="full"] #player.expanded #lyricsToggle{display:inline-flex}html:root[data-theme][data-variant] #player #lyricsToggle[aria-pressed="true"]{color:var(--hi)!important}
+html:root[data-l-nowview="full"] #player.expanded.show-lyrics .player-art{display:none}html:root[data-l-nowview="full"] #player.expanded.show-lyrics #phoneLyrics{display:block;flex:0 0 100%;height:50vh;min-width:0;text-align:left}
+.lyric-lines.live{padding-bottom:26vh}.lyric-lines.synced p{font-size:1.45rem}}
 #playAlbum[hidden]{display:none}
 .range-tabs{margin:20px 0 0}:root[data-theme] .range-tabs button{flex:1 1 0;max-width:120px;padding-inline:4px}
 .rank{flex:none;min-width:2.5ch;text-align:right;color:var(--mute)}
@@ -834,7 +836,7 @@ html:root[data-theme][data-variant] .lyric-shift button:hover{background:color-m
   <footer id="player"><audio id="audioPlayer" preload="metadata"></audio>
   <div class="player-shell">
     <div class="player-track">
-      <img id="playerArt" class="player-art" alt="">
+      <img id="playerArt" class="player-art" alt=""><div id="phoneLyrics"></div>
       <div class="player-info"><strong id="now">Pick a track to start</strong><button id="artist" class="player-artist-link" type="button" data-do="playerartist" disabled>Choose something to play</button></div>
       <button id="playerFav" class="player-icon-button track-favorite" type="button" aria-label="Add to favorites" title="Add to favorites" aria-pressed="false"><span id="playerFavIcon" class="material-symbols-rounded" aria-hidden="true">favorite_border</span></button><button id="playerLib" class="player-icon-button track-library" type="button" aria-label="Add to library" title="Add to library" aria-pressed="false"><span id="playerLibIcon" class="material-symbols-rounded" aria-hidden="true">library_add</span></button><button id="playerMore" class="player-icon-button" type="button" aria-label="Song menu" title="Song menu" aria-haspopup="menu" disabled><span class="material-symbols-rounded" aria-hidden="true">more_horiz</span></button>
     </div>
@@ -850,6 +852,7 @@ html:root[data-theme][data-variant] .lyric-shift button:hover{background:color-m
       <div class="player-progress"><small id="elapsed">0:00</small><div id="seekBar" class="seek"><canvas id="seekArt" class="seek-art" aria-hidden="true"></canvas><span class="seek-rail"></span><span class="seek-loaded"></span><span class="seek-ghost"></span><span class="seek-fill"><i class="seek-flat"></i></span><span class="seek-head"></span><input id="seek" type="range" min="0" max="1000" value="0" aria-label="Seek through track"><span id="seekTip" class="seek-tip" aria-hidden="true"></span></div><small id="duration">0:00</small></div>
     </div>
     <div class="player-tools">
+      <button id="lyricsToggle" class="player-icon-button" type="button" aria-label="Lyrics" title="Lyrics" aria-pressed="false"><span class="material-symbols-rounded" aria-hidden="true">lyrics</span></button>
       <button id="queueToggle" class="player-icon-button" type="button" aria-label="Open queue" title="Open queue"><span class="material-symbols-rounded" aria-hidden="true">queue_music</span></button>
       <div class="player-volume"><button id="mute" class="player-icon-button" type="button" aria-label="Mute" title="Mute"><span id="muteIcon" class="material-symbols-rounded" aria-hidden="true">volume_up</span></button><input id="volume" type="range" min="0" max="1" step="0.01" value="1" aria-label="Volume" title="Volume"></div>
       <label class="player-speed" title="Playback speed"><select id="speed" aria-label="Playback speed"><option value="0.75">0.75×</option><option value="1" selected>1×</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option><option value="1.75">1.75×</option><option value="2">2×</option></select></label>
@@ -910,7 +913,7 @@ const recordOf=t=>({id:t.catalogTrackId||'',title:t.t,artist:t.a,album:t.album||
 // Whether a video still has to be found: none yet, one that failed, or one chosen before
 // "Prefer explicit versions" was on.
 const needsVideo=t=>!hasVideo(t)||badVideos.has(t.id)||prefs.explicit&&!t.version&&!/^Invidious/.test(t.source||'');
-const APP_VERSION = '2.7.0';
+const APP_VERSION = '2.7.1';
 const STORAGE_KEY='torque';
 const LEGACY_STORAGE_KEY='crate';
 let historyShown=100,historyTab='recent';
@@ -1370,7 +1373,7 @@ function historyRows(entries){
     return `<div class="row history-row"><img src="${esc(track.art)}" alt="" loading="lazy"><div class="grow"><div>${esc(track.t)}</div><small class="by">${songBy(track,'data-i="'+i+'"')}<span class="s-meta">${track.ms?' · '+time(track.ms/1000):''} · ${playLabel(plays('tracks',track.a,track.t))}</span></small><small class="history-played">${esc(formatHistoryTime(track.playedAt))}</small></div><div class="row-actions"><button data-do="play" data-i="${i}" aria-label="Play ${esc(track.t)}" title="Play"><span class="material-symbols-rounded" aria-hidden="true">play_arrow</span></button><button data-do="enqueue" data-i="${i}" aria-label="Add to queue" title="Add to queue"><span class="material-symbols-rounded" aria-hidden="true">playlist_add</span></button><button data-do="more" data-i="${i}" aria-label="More actions" title="More actions"><span class="material-symbols-rounded" aria-hidden="true">more_horiz</span></button></div></div>`;
   }).join('')||'<p class="muted">Your listening history will appear here after tracks start playing.</p>';
 }
-const defaultPrefs=()=>({theme:'classic',variant:'dark',accent:'violet',density:'comfortable',motion:true,seekStyle:'wave',lyrics:true,autoNext:true,repeatMode:'off',shuffle:false,showDuration:true,confirmClear:true,resultLimit:30,homeRecent:true,homeRecentAlbums:true,homeArtists:true,homeAlbums:true,homeFavs:true,homeLib:true,topRange:'all',explicit:false,parts:null,own:{},active:'spotify',custom:null,sideClosed:false,panelClosed:false});
+const defaultPrefs=()=>({theme:'classic',variant:'dark',accent:'violet',density:'comfortable',motion:true,seekStyle:'wave',lyrics:true,phoneLyrics:false,autoNext:true,repeatMode:'off',shuffle:false,showDuration:true,confirmClear:true,resultLimit:30,homeRecent:true,homeRecentAlbums:true,homeArtists:true,homeAlbums:true,homeFavs:true,homeLib:true,topRange:'all',explicit:false,parts:null,own:{},active:'spotify',custom:null,sideClosed:false,panelClosed:false});
 let prefs=defaultPrefs();
 const systemThemeQuery=window.matchMedia('(prefers-color-scheme: light)');
 const reducedMotionQuery=window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -1529,9 +1532,10 @@ function updateNowPanel(){
   if(look().nowPanel!=='show'&&!document.documentElement.hasAttribute('data-nowpage'))return;
   const next=queue.slice(qi+1,qi+31),key=[activeTrack?.t,activeTrack?.a,activeTrack?.art,...next.map(t=>t.t+t.a)].join('|');
   if(key===panelKey&&$('#nowPanel').innerHTML)return;panelKey=key;
-  const t=activeTrack;
-  $('#nowPanel').innerHTML='<button type="button" class="top-icon panel-close" data-do="closepanel" aria-label="Close" title="Close"><span class="material-symbols-rounded" aria-hidden="true">close</span></button><div class="panel-now">'+(t?'<p class="panel-head">'+(t.album?songLink('songalbum','data-n="'+qi+'"',t.album):'Now playing')+'</p>'+(t.art?'<img class="panel-art" src="'+esc(t.art)+'" alt="">':'<span class="panel-art entity-placeholder material-symbols-rounded" aria-hidden="true">music_note</span>')+'<strong class="panel-title">'+esc(t.t)+'</strong><button type="button" class="panel-artist" data-do="playerartist">'+esc(t.a)+'</button>':'<p class="panel-head">Now playing</p><p class="muted">Play something and it shows up here.</p>')+'</div><div class="panel-next">'+
-    (next.length?'<p class="panel-head">Next in queue</p>'+next.map((track,i)=>'<div class="side-entry next-song" data-do="playnext" data-n="'+(qi+1+i)+'">'+(track.art?'<img src="'+esc(track.art)+'" alt="" loading="lazy">':'<span class="side-art material-symbols-rounded" aria-hidden="true">music_note</span>')+'<span class="side-text"><strong role="button" tabindex="0">'+esc(track.t)+'</strong><small>'+songBy(track,'data-n="'+(qi+1+i)+'"')+'</small></span></div>').join('')+'<button type="button" class="panel-artist" data-v="queue">Open queue</button>':'')+'</div>';
+  const t=activeTrack,page=document.documentElement.hasAttribute('data-nowpage'),lyrics=page&&!!t&&prefs.lyrics;
+  $('#nowPanel').innerHTML='<button type="button" class="top-icon panel-close" data-do="closepanel" aria-label="Close" title="Close"><span class="material-symbols-rounded" aria-hidden="true">close</span></button><div class="panel-now">'+(t?'<p class="panel-head">'+(t.album?songLink('songalbum','data-n="'+qi+'"',t.album):'Now playing')+'</p>'+(t.art?'<img class="panel-art" src="'+esc(t.art)+'" alt="">':'<span class="panel-art entity-placeholder material-symbols-rounded" aria-hidden="true">music_note</span>')+'<strong class="panel-title">'+esc(t.t)+'</strong><button type="button" class="panel-artist" data-do="playerartist">'+esc(t.a)+'</button>':'<p class="panel-head">Now playing</p><p class="muted">Play something and it shows up here.</p>')+'</div><div class="panel-next'+(lyrics?' has-lyrics':'')+'">'+(page&&t?'<div class="lib-tabs now-tabs" role="tablist" aria-label="Beside the artwork">'+[['lyrics','Lyrics'],['queue','Next in queue']].map(([key,label])=>'<button type="button" role="tab" data-do="nowtab" data-tab="'+key+'" aria-selected="'+((key==='lyrics')===lyrics)+'">'+label+'</button>').join('')+'</div>':'')+(lyrics?'<div class="now-lyrics"></div>':'')+
+    (lyrics?'':next.length?(page?'':'<p class="panel-head">Next in queue</p>')+next.map((track,i)=>'<div class="side-entry next-song" data-do="playnext" data-n="'+(qi+1+i)+'">'+(track.art?'<img src="'+esc(track.art)+'" alt="" loading="lazy">':'<span class="side-art material-symbols-rounded" aria-hidden="true">music_note</span>')+'<span class="side-text"><strong role="button" tabindex="0">'+esc(track.t)+'</strong><small>'+songBy(track,'data-n="'+(qi+1+i)+'"')+'</small></span></div>').join('')+'<button type="button" class="panel-artist" data-v="queue">Open queue</button>':page&&t?'<p class="muted">Nothing is queued after this song.</p>':'')+'</div>';
+  updateLyrics();
 }
 // The page itself scrolls, except in the panel layout, where the middle panel does.
 const pageScroller=()=>{const m=$('#main');return getComputedStyle(m).overflowY==='auto'?m:document.scrollingElement||document.documentElement};
@@ -1915,8 +1919,7 @@ const rowGroups={};
 const songLink=(act,ref,text)=>'<a class="song-link" role="link" tabindex="0" data-do="'+act+'" '+ref+'>'+esc(text)+'</a>';
 const albumLink=(t,ref)=>t.album?'<span class="s-album"><i> · </i>'+songLink('songalbum',ref,t.album)+'</span>':'';
 const songBy=(t,ref,album=true)=>songLink('songartist',ref,t.a)+(album?albumLink(t,ref):'');
-function rows(list,extra='',queueGroup='',offset=0){
-  const inAlbum=extra===LYRICS_BUTTON; // every song there is from the same album
+function rows(list,extra='',queueGroup='',offset=0,inAlbum=false){
   const tracks=(list||[]).filter(t=>t&&t.t);
   if(queueGroup)rowGroups[queueGroup]=tracks;
   return tracks.map((t,localIndex)=>{
@@ -1976,11 +1979,10 @@ function updateFeed(){
 }
 ['playing','pause','waiting','ended','timeupdate','durationchange','emptied'].forEach(type=>onAudio(type,updateFeed));
 // Match catalog records two at a time, adding rows to #songs as they arrive.
-// ---- lyrics on album pages, from LRCLIB (open, no key). They open under a song and follow along
-// when LRCLIB has times for the lines. Kept in memory only.
-const LYRICS_BUTTON='<button type="button" data-do="lyrics" data-i="#" aria-label="Lyrics" title="Lyrics" aria-expanded="false"><span class="material-symbols-rounded" aria-hidden="true">lyrics</span></button>';
+// ---- lyrics of the song playing, from LRCLIB (open, no key). They show on the full-window player and
+// follow along when LRCLIB has times for the lines. Kept in memory only.
 const lyricKey=t=>statKey(t.a,t.t),lyricCache=new Map();
-let lyricsPick='',lyricsSong='',lyricsNow=null,lyricTimer=0,lyricHold=0;
+let lyricsNow=null,lyricTimer=0,lyricHold=0;
 async function lrclib(path){
   for(let tries=0;;tries++){
     const response=await fetch('https://lrclib.net/api/'+path,{signal:AbortSignal.timeout(20000)});
@@ -2038,21 +2040,21 @@ function shiftLyrics(by){
   lyricHold=0;showShift();followLyrics();
 }
 function showShift(){const box=document.querySelector('.lyrics .lyric-shift b'),v=lyricShift(lyricsNow.key);if(box)box.textContent=v?(v>0?'+':'−')+Math.abs(v)+' s':'In time'}
-const albumRows=()=>[...document.querySelectorAll('#songs.albumlist>.row')].map(row=>({row,t:shown[row.querySelector('[data-do="play"]')?.dataset.i]})).filter(x=>x.t);
-// Opens lyrics under the song the listener picked, or else under the one playing.
+// Where the lyrics go: beside the artwork on desktop, in its place on a phone's full-screen player.
+const phoneLyrics=()=>innerWidth<=700&&look().nowView==='full'&&$('#player').classList.contains('expanded');
+function lyricHost(){
+  const phone=phoneLyrics()&&prefs.phoneLyrics;$('#player').classList.toggle('show-lyrics',phone);$('#lyricsToggle').setAttribute('aria-pressed',String(phone));
+  return phone?$('#phoneLyrics'):document.querySelector('#nowPanel .now-lyrics');
+}
 function updateLyrics(){
-  const song=activeTrack?lyricKey(activeTrack):'';if(song!==lyricsSong){if(lyricsSong)lyricsPick='';lyricsSong=song}
-  const list=document.querySelector('#songs.albumlist');if(!list){lyricsNow=null;return}
-  const all=albumRows(),target=(lyricsPick&&all.find(x=>lyricKey(x.t)===lyricsPick))||(lyricsPick!=='none'&&prefs.lyrics&&all.find(x=>isActive(x.t)))||null,open=list.querySelector('.lyrics');
-  for(const x of all){const b=x.row.querySelector('[data-do="lyrics"]'),v=String(x.row===target?.row);if(b&&b.getAttribute('aria-expanded')!==v)b.setAttribute('aria-expanded',v)}
-  if(!target){open?.remove();lyricsNow=null;return}
-  if(open&&open.previousElementSibling===target.row){followLyrics();return}
-  open?.remove();
-  const me=lyricsNow={key:lyricKey(target.t),track:target.t,lines:[],line:-1},panel=document.createElement('section');
-  panel.className='lyrics';panel.setAttribute('aria-label','Lyrics for '+target.t.t);
-  panel.innerHTML='<div class="lyric-wait" role="status"><i></i><i></i><i></i><span>Looking for lyrics…</span></div>';target.row.after(panel);
+  const host=lyricHost(),t=activeTrack;
+  if(!host||!t){lyricsNow=null;$('#phoneLyrics').replaceChildren();return}
+  const key=lyricKey(t);if(lyricsNow?.key===key&&host.contains(lyricsNow.panel)){followLyrics();return}
+  const panel=document.createElement('section'),me=lyricsNow={key,track:t,panel,lines:[],line:-2};
+  panel.className='lyrics';panel.setAttribute('aria-label','Lyrics for '+t.t);
+  panel.innerHTML='<div class="lyric-wait" role="status"><i></i><i></i><i></i><span>Looking for lyrics…</span></div>';host.replaceChildren(panel);
   const say=(text,more='')=>{panel.innerHTML='<p class="lyric-none">'+text+more+'</p>'};
-  songLyrics(target.t).then(found=>{
+  songLyrics(t).then(found=>{
     if(me!==lyricsNow||!panel.isConnected)return;
     if(!found)return say('No lyrics were found for this song.');
     if(found.instrumental)return say('This song is an instrumental.');
@@ -2062,26 +2064,23 @@ function updateLyrics(){
     const box=panel.firstElementChild;for(const type of ['wheel','touchmove','pointerdown','keydown'])box.addEventListener(type,()=>{lyricHold=Date.now()+4000},{passive:true});
     lyricHold=0;if(me.synced)showShift();followLyrics();
   }).catch(error=>{
-    addLog('warn','Lyrics could not be loaded.',{track:target.t.t,error:error?.message});
+    addLog('warn','Lyrics could not be loaded.',{track:t.t,error:error?.message});
     if(me===lyricsNow&&panel.isConnected)say('LRCLIB could not be reached. ','<button type="button" class="list-link" data-do="lyricretry">Try again</button>');
   });
 }
-function toggleLyrics(row){
-  const t=shown[row?.querySelector('[data-do="play"]')?.dataset.i];if(!t)return;
-  const open=row.nextElementSibling?.classList.contains('lyrics');
-  // For the song that is playing, opening and closing is remembered for the next songs too.
-  if(isActive(t)){prefs.lyrics=!open;save()}
-  lyricsPick=open?'none':lyricKey(t);updateLyrics();
+// Open the full player with the lyrics showing.
+function openLyrics(){
+  if(innerWidth<=700){prefs.phoneLyrics=true;save();setExpanded(true)}else{prefs.lyrics=true;save();panelKey='';if(innerWidth>=900)setNowPage(true);updateNowPanel()}
 }
 function followLyrics(){
   clearTimeout(lyricTimer);
-  const now=lyricsNow,box=document.querySelector('.lyrics .synced');if(!now?.synced||!box)return;
+  const now=lyricsNow,box=now?.panel.querySelector('.synced');if(!now?.synced||!box)return;
   const on=isActive(now.track)&&!!audio.getAttribute('src'),at=audio.currentTime-lyricShift(now.key)+.12;box.classList.toggle('live',on);
   let n=-1;if(on)while(n+1<now.lines.length&&now.lines[n+1].at<=at)n++;
   if(n!==now.line){
-    now.line=n;[...box.children].forEach((p,i)=>{p.classList.toggle('past',i<n);if(i===n)p.setAttribute('aria-current','true');else p.removeAttribute('aria-current')});
+    const first=now.line===-2;now.line=n;[...box.children].forEach((p,i)=>{p.classList.toggle('past',i<n);if(i===n)p.setAttribute('aria-current','true');else p.removeAttribute('aria-current')});
     const line=box.children[Math.max(0,n)];
-    if(on&&line&&Date.now()>lyricHold)box.scrollTo({top:line.offsetTop-box.clientHeight*.38+line.offsetHeight/2,behavior:calm()?'auto':'smooth'});
+    if(on&&line&&Date.now()>lyricHold)box.scrollTo({top:line.offsetTop-box.clientHeight*.4+line.offsetHeight/2,behavior:first||calm()?'auto':'smooth'});
   }
   const next=now.lines[n+1];if(on&&next&&!audio.paused)lyricTimer=setTimeout(followLyrics,Math.max(30,Math.min(1000,(next.at-at)*1000/(audio.playbackRate||1))));
 }
@@ -2102,7 +2101,7 @@ function heroActions(hasTracks,save){
 }
 const albumSide=h=>look().albumLayout==='split'&&innerWidth>=900?'<div class="album-side">'+h+'</div>':h;
 function trackSection(heading,records,style){
-  return (heading?'<h2>'+heading+'</h2>':'')+'<div id="songs" class="tracklist '+style+'">'+rows(records.map(trackOf),style==='albumlist'?LYRICS_BUTTON:'','album')+'</div>';
+  return (heading?'<h2>'+heading+'</h2>':'')+'<div id="songs" class="tracklist '+style+'">'+rows(records.map(trackOf),'','album',0,style==='albumlist')+'</div>';
 }
 const views={
   history:async()=>{
@@ -2271,7 +2270,7 @@ const views={
       home:partCard('home')+homeSectionsCard()+partCards('home'),
       library:partCard('library')+partCards('library'),
       player:setCard('Seek bar','<p class="setting-note">Pick how the seek bar moves. It stays the same with every preset.</p>'+seekGallery(),true)+partCard('player')+partCards('player'),
-      playback:setCard('Queue',`<label class="setting"><span class="setting-copy"><strong>Automatically play next</strong><small>Continue through the queue.</small></span><input id="prefAutoNext" type="checkbox"></label><label class="setting"><span class="setting-copy"><strong>Repeat mode</strong><small>Off, repeat the queue, or repeat the current track.</small></span><select id="prefRepeatMode"><option value="off">Off</option><option value="all">Repeat queue</option><option value="one">Repeat track</option></select></label><label class="setting"><span class="setting-copy"><strong>Shuffle queue</strong><small>Choose a random next track.</small></span><input id="prefShuffle" type="checkbox"></label>`)+setCard('Songs',`<label class="setting"><span class="setting-copy"><strong>Prefer explicit versions</strong><small>Search for the explicit version of every song. Clean versions only play when nothing else is found.</small></span><input type="checkbox" data-home="explicit"${prefs.explicit?' checked':''}></label><label class="setting"><span class="setting-copy"><strong>Show lyrics on album pages</strong><small>Opens the lyrics under the song that is playing.</small></span><input type="checkbox" data-home="lyrics"${prefs.lyrics?' checked':''}></label><label class="setting"><span class="setting-copy"><strong>Skip creator sponsorships</strong><small>Community-submitted sponsor segments; not YouTube-served ads.</small></span><input id="settingsSponsors" type="checkbox" ${skipSponsors?'checked':''}></label><label class="setting"><span class="setting-copy"><strong>Show track durations</strong><small>Show duration in result and library rows.</small></span><input id="prefDuration" type="checkbox"></label>`)+setCard('Search',`<label class="setting"><span class="setting-copy"><strong>Visible results</strong><small>Maximum results shown in each section.</small></span><select id="prefLimit"><option value="10">10</option><option value="20">20</option><option value="30">30</option></select></label>`),
+      playback:setCard('Queue',`<label class="setting"><span class="setting-copy"><strong>Automatically play next</strong><small>Continue through the queue.</small></span><input id="prefAutoNext" type="checkbox"></label><label class="setting"><span class="setting-copy"><strong>Repeat mode</strong><small>Off, repeat the queue, or repeat the current track.</small></span><select id="prefRepeatMode"><option value="off">Off</option><option value="all">Repeat queue</option><option value="one">Repeat track</option></select></label><label class="setting"><span class="setting-copy"><strong>Shuffle queue</strong><small>Choose a random next track.</small></span><input id="prefShuffle" type="checkbox"></label>`)+setCard('Songs',`<label class="setting"><span class="setting-copy"><strong>Prefer explicit versions</strong><small>Search for the explicit version of every song. Clean versions only play when nothing else is found.</small></span><input type="checkbox" data-home="explicit"${prefs.explicit?' checked':''}></label><label class="setting"><span class="setting-copy"><strong>Skip creator sponsorships</strong><small>Community-submitted sponsor segments; not YouTube-served ads.</small></span><input id="settingsSponsors" type="checkbox" ${skipSponsors?'checked':''}></label><label class="setting"><span class="setting-copy"><strong>Show track durations</strong><small>Show duration in result and library rows.</small></span><input id="prefDuration" type="checkbox"></label>`)+setCard('Search',`<label class="setting"><span class="setting-copy"><strong>Visible results</strong><small>Maximum results shown in each section.</small></span><select id="prefLimit"><option value="10">10</option><option value="20">20</option><option value="30">30</option></select></label>`),
       data:setCard('Backup',`<div class="setting"><span class="setting-copy"><strong>Backup</strong><small>Move your library, playlists and settings to another address or device.</small></span><span><button type="button" id="exportData">Export</button> <button type="button" id="importData">Import</button><input type="file" id="importFile" accept=".json,application/json" hidden></span></div>`)+setCard('Listening history',`<div class="setting"><span class="setting-copy"><strong>Last.fm history</strong><small>Add plays from a CSV or JSON export, such as one from <a href="https://lastfmstats.com" target="_blank" rel="noopener">lastfmstats.com</a>.</small></span><span><button type="button" id="importHistory">Import file</button><input type="file" id="historyFile" accept=".csv,.json,.txt,text/csv,application/json" hidden></span></div>`)+setCard('Reset',`<label class="setting"><span class="setting-copy"><strong>Confirm before clearing</strong><small>Ask before clearing your local library.</small></span><input id="prefConfirm" type="checkbox"></label><div class="setting"><span class="setting-copy"><strong>Clear data</strong><small>Erase everything Torque has saved in this browser.</small></span><button type="button" id="clearData2">Clear data</button></div><div class="setting"><span class="setting-copy"><strong>Reset settings</strong><small>Put every setting back. Your music stays.</small></span><button type="button" id="resetPrefs">Reset</button></div>`)+setCard('Where it is kept','<p class="setting-note">Your library, favorites, playlists, listening history and settings stay in this browser. No account is needed, but clearing the browser’s data removes them, so export a backup now and then.</p>'),
       about:setCard('Torque',`<div class="setting"><span class="setting-copy"><strong>Version</strong><small>The version running in this tab.</small></span><strong>v${APP_VERSION}</strong></div><div class="setting"><span class="setting-copy"><strong>Logs</strong><small>What the app has been doing, for finding problems.</small></span><button type="button" data-v="logs">Open logs</button></div>`)+`<section class="settings-section" id="licenses"><h2>Licenses</h2><p class="setting-note">Third-party software, fonts, metadata and media used by Torque.</p><div class="setting"><span class="setting-copy"><strong>Deezer</strong><small>Album, artist and track information and artwork.</small></span><a href="https://developers.deezer.com/termsofuse" target="_blank" rel="noopener">Terms</a></div><div class="setting"><span class="setting-copy"><strong>LRCLIB</strong><small>Song lyrics, added by its community.</small></span><a href="https://lrclib.net/" target="_blank" rel="noopener">Website</a></div><div class="setting"><span class="setting-copy"><strong>Wikipedia</strong><small>Artist descriptions, CC BY-SA 4.0.</small></span><a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">License</a></div><div class="setting"><span class="setting-copy"><strong>MusicBrainz</strong><small>Original album release years, artist facts and genres.</small></span><a href="https://musicbrainz.org/doc/About/Data_License" target="_blank" rel="noopener">License</a></div><div class="setting"><span class="setting-copy"><strong>Frutiger Aero animated water</strong><small>“Water Surface 1 — Free Footage” by VFX FOOTAGE · Creative Commons Attribution 3.0 Unported (CC BY 3.0).</small></span><a href="https://commons.wikimedia.org/wiki/File:Water_Surface_1_--FREE_FOOTAGE--.webm" target="_blank" rel="noopener">Source &amp; license</a></div><div class="setting"><span class="setting-copy"><strong>Bricolage Grotesque</strong><small>Google Fonts · SIL Open Font License 1.1.</small></span><a href="https://fonts.google.com/specimen/Bricolage+Grotesque" target="_blank" rel="noopener">Font details</a></div><div class="setting"><span class="setting-copy"><strong>Material Symbols Rounded</strong><small>Google Fonts · Apache License 2.0.</small></span><a href="https://fonts.google.com/icons" target="_blank" rel="noopener">Icon library</a></div><p class="setting-note">The water clip is fetched directly from Wikimedia Commons only while Frutiger Aero motion is enabled. External services and public instances retain their own terms and policies.</p></section>`
     };
@@ -3399,7 +3398,7 @@ const sheetItem=(act,icon,label,extra='')=>'<button type="button" data-sheet="'+
 function more(t,drop,at){
   sheetDrop=drop;sheetTrack=t;
   const sheet=$('#sheet');
-  sheet.innerHTML='<div class="sheet-head">'+(t.art?'<img src="'+esc(t.art)+'" alt="">':'')+'<div><strong>'+esc(t.t)+'</strong><small>'+esc(t.a)+'</small></div></div>'+sheetItem('next','playlist_play','Play next')+sheetItem('end','playlist_add','Add to queue')+sheetItem('list','queue_music','Add to playlist')+sheetItem('fav','favorite',db.favs.some(x=>same(x,t))?'Remove from favorites':'Add to favorites')+sheetItem('lib','library_add',db.lib.some(x=>same(x,t))?'Remove from library':'Save to library')+(drop?sheetItem('drop','remove_circle','Remove from this playlist'):'')+sheetItem('mix','auto_awesome','Go to artist mix')+sheetItem('album','album','Go to album')+sheetItem('artist','person','Go to artist')+sheetItem('lyrics','lyrics','Lyrics')+sheetItem('version','swap_horiz','Choose another version')+sheetItem('close','close','Close');
+  sheet.innerHTML='<div class="sheet-head">'+(t.art?'<img src="'+esc(t.art)+'" alt="">':'')+'<div><strong>'+esc(t.t)+'</strong><small>'+esc(t.a)+'</small></div></div>'+sheetItem('next','playlist_play','Play next')+sheetItem('end','playlist_add','Add to queue')+sheetItem('list','queue_music','Add to playlist')+sheetItem('fav','favorite',db.favs.some(x=>same(x,t))?'Remove from favorites':'Add to favorites')+sheetItem('lib','library_add',db.lib.some(x=>same(x,t))?'Remove from library':'Save to library')+(drop?sheetItem('drop','remove_circle','Remove from this playlist'):'')+sheetItem('mix','auto_awesome','Go to artist mix')+sheetItem('album','album','Go to album')+sheetItem('artist','person','Go to artist')+(isActive(t)&&(innerWidth>=900||innerWidth<=700&&look().nowView==='full')?sheetItem('lyrics','lyrics','Lyrics'):'')+sheetItem('version','swap_horiz','Choose another version')+sheetItem('close','close','Close');
   sheet.showModal?.();placeSheet(at);
 }
 let sheetAt=null;
@@ -3460,10 +3459,12 @@ function dressPage(){
 // ---- full-window now playing page (desktop)
 function setNowPage(open){
   const root=document.documentElement;if(root.hasAttribute('data-nowpage')===open)return;
-  root.toggleAttribute('data-nowpage',open);panelKey='';updateNowPanel();markQueue();
+  root.toggleAttribute('data-nowpage',open);panelKey='';if(!open)$('#nowPanel').replaceChildren();updateNowPanel();updateLyrics();markQueue();
 }
 function togglePanel(){prefs.panelClosed=!prefs.panelClosed;applyLook();save()}
-$('#playerArt').addEventListener('click',()=>{if(innerWidth>=900&&activeTrack)setNowPage(!document.documentElement.hasAttribute('data-nowpage'))});
+const togglePhoneLyrics=()=>{prefs.phoneLyrics=!prefs.phoneLyrics;save();updateLyrics()};
+$('#lyricsToggle').onclick=togglePhoneLyrics;window.addEventListener('resize',updateLyrics);
+$('#playerArt').addEventListener('click',()=>{if(phoneLyrics()&&activeTrack)togglePhoneLyrics();if(innerWidth>=900&&activeTrack)setNowPage(!document.documentElement.hasAttribute('data-nowpage'))});
 $('#sheet').onclick=async e=>{
   const button=e.target.closest('[data-sheet]'),act=button?.dataset.sheet,picked=button?.dataset.n,t=sheetTrack;
   if(!act&&e.target!==$('#sheet'))return;
@@ -3474,7 +3475,7 @@ $('#sheet').onclick=async e=>{
   if(act==='album')return goToAlbum(t);
   if(act==='version')return chooseVersion(t);
   if(act==='artist')return goToArtist(t);
-  if(act==='lyrics'){lyricsPick=lyricKey(t);await goToAlbum(t);updateLyrics();document.querySelector('#songs .lyrics')?.scrollIntoView({block:'center'});return}
+  if(act==='lyrics')return openLyrics();
   const addTo=name=>{if(!Object.hasOwn(db.lists,name))db.lists[name]=[];if(!db.lists[name].some(x=>same(x,t)))db.lists[name].push({...t});notify('Added to “'+name+'”.')};
   if(act==='list'){
     // Second page of the menu: choose which playlist.
@@ -3492,7 +3493,7 @@ $('#sheet').onclick=async e=>{
 };
 function setExpanded(open){
   $('#player').classList.toggle('expanded',open);document.documentElement.toggleAttribute('data-expanded',open);
-  $('#expand').setAttribute('aria-expanded',String(open));$('#expand .material-symbols-rounded').textContent=open?'expand_more':'expand_less';
+  $('#expand').setAttribute('aria-expanded',String(open));$('#expand .material-symbols-rounded').textContent=open?'expand_more':'expand_less';updateLyrics();
 }
 $('#expand').onclick=()=>setExpanded(!$('#player').classList.contains('expanded'));
 // Tapping the song in the mini player opens the full-screen player.
@@ -3579,10 +3580,10 @@ document.onclick=async e=>{
   }
   if(a==='openartist')return go('artist',el.dataset.id);
   if(a==='songartist'||a==='songalbum'){const song=el.dataset.n?(+el.dataset.n===qi&&activeTrack)||queue[+el.dataset.n]:t;return song&&(a==='songalbum'?goToAlbum(song):goToArtist(song))}
-  if(a==='lyrics')return toggleLyrics(el.closest('.row'));
+  if(a==='nowtab'){prefs.lyrics=el.dataset.tab==='lyrics';save();panelKey='';updateNowPanel();document.querySelector('.now-tabs [aria-selected="true"]')?.focus({preventScroll:true});return}
   if(a==='lyricline'){if(lyricsNow?.synced&&isActive(lyricsNow.track)&&audio.duration){lyricHold=0;audio.currentTime=Math.max(0,lyricsNow.lines[+el.dataset.line].at+lyricShift(lyricsNow.key));updateProgress();followLyrics()}return}
   if(a==='lyricshift')return shiftLyrics(+el.dataset.by);
-  if(a==='lyricretry'){lyricCache.delete(lyricsNow?.key);document.querySelector('.lyrics')?.remove();return updateLyrics()}
+  if(a==='lyricretry'){lyricCache.delete(lyricsNow?.key);lyricsNow=null;return updateLyrics()}
   if(a==='shuffleplay'){const list=rowGroups.album||[];if(!list.length)return;prefs.shuffle=true;play(list,Math.floor(Math.random()*list.length));save();syncPlayerControls();return}
   if(a==='playalbum'){return play(rowGroups.album||[],0)}
   if(a==='histtab'){historyTab=el.dataset.tab;historyShown=100;return go('history')}
