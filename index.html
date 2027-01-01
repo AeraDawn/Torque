@@ -717,6 +717,21 @@ html:root[data-theme][data-variant] .tracklist.tracklist .row.playing{background
 @media(min-width:900px) and (hover:hover){html:root[data-l-rowactions="compact"][data-l-tracknumbers="show"] .tracklist .row:is(:hover,:focus-within) .eq{visibility:hidden}}
 .versions{display:grid;gap:2px;max-height:min(52vh,440px);overflow-y:auto;margin:12px -8px 0}.versions .side-text :is(strong,small){white-space:normal}
 :is(.versions)::-webkit-scrollbar{width:10px}.versions::-webkit-scrollbar-thumb{border:2px solid transparent;border-radius:99px;background:var(--bar) content-box}
+/* Artist details (2.5.0) */
+.artist-tags{display:flex;flex-wrap:wrap;gap:6px;flex-basis:100%}.artist-tags:empty{display:none}#artistFacts:empty,.artist-intro:empty{display:none}
+html:root[data-theme][data-variant] .artist-tags.artist-tags button.tag{min-height:28px;padding:0 12px;border:0!important;border-radius:999px;background:color-mix(in srgb,var(--ink) 14%,transparent)!important;box-shadow:none!important;color:var(--ink);font-size:.8rem;font-weight:600;text-transform:capitalize;text-shadow:none}
+html:root[data-theme][data-variant] .artist-tags.artist-tags button.tag:hover{background:color-mix(in srgb,var(--hi) 34%,transparent)!important}
+.artist-intro{margin-top:0;color:var(--mute);line-height:1.5}.artist-intro>span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;max-width:90ch}
+html:root[data-theme][data-variant] :is(.artist-intro,.about-card) button.list-link.list-link{font-weight:700;font-size:.9rem;text-align:left}
+.about-card{display:grid;grid-template-columns:minmax(200px,300px) minmax(0,1fr);gap:28px;padding:20px;border-radius:16px;background:color-mix(in srgb,var(--ink) 6%,transparent)}
+.about-card>img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:12px}.about-card>div:only-child{grid-column:1/-1}
+.about-text{position:relative;max-height:13.5em;overflow:hidden;line-height:1.6;max-width:85ch}.about-text:not(.open):has(+.about-more:not([hidden])){-webkit-mask-image:linear-gradient(#000 70%,transparent);mask-image:linear-gradient(#000 70%,transparent)}.about-text.open{max-height:none}
+.about-card a{color:inherit;text-underline-offset:3px}.about-links a{font-weight:600}.about-text p{margin:0 0 .8em}
+.about-credit{margin:8px 0 0;color:var(--mute);font-size:.78rem}
+.about-facts{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:12px 20px;margin:18px 0 0}.about-facts dt{color:var(--mute);font-size:.8rem}.about-facts dd{margin:2px 0 0;font-weight:600}.about-facts dd small{font-weight:400;color:var(--mute)}
+.about-links{display:flex;flex-wrap:wrap;gap:8px 18px;margin:18px 0 0}.similar-more{margin:10px 0 0}
+#artistSimilar+#artistAbout{margin-top:8px}
+@media(max-width:700px){.about-card{grid-template-columns:minmax(0,1fr);padding:14px;gap:16px}.about-card>img{max-height:220px}}
 #playAlbum[hidden]{display:none}
 .range-tabs{margin:20px 0 0}:root[data-theme] .range-tabs button{flex:1 1 0;max-width:120px;padding-inline:4px}
 .rank{flex:none;min-width:2.5ch;text-align:right;color:var(--mute)}
@@ -831,7 +846,7 @@ const recordOf=t=>({id:t.catalogTrackId||'',title:t.t,artist:t.a,album:t.album||
 // Whether a video still has to be found: none yet, one that failed, or one chosen before
 // "Prefer explicit versions" was on.
 const needsVideo=t=>!hasVideo(t)||badVideos.has(t.id)||prefs.explicit&&!t.version&&!/^Invidious/.test(t.source||'');
-const APP_VERSION = '2.4.0';
+const APP_VERSION = '2.5.0';
 const STORAGE_KEY='torque';
 const LEGACY_STORAGE_KEY='crate';
 let historyShown=100,historyTab='recent';
@@ -1004,17 +1019,18 @@ async function catalogMatch(kind,title,artist){
 const YEARS_KEY='torque-years';
 let years=(()=>{try{return JSON.parse(localStorage.getItem(YEARS_KEY))||{}}catch{return {}}})(),yearTurn=Promise.resolve();
 const yearsMissing=new Set(),yearKey=a=>statKey(a.artist,plainTitle(a.title),/^(single|ep)$/.test(a.type)?a.type:'album');
-function musicBrainz(query){
+function musicBrainzGet(path){
   const run=async()=>{
     for(let tries=0;;tries++){
-      const started=Date.now(),response=await fetch('https://musicbrainz.org/ws/2/release-group?fmt=json&limit=100&query='+encodeURIComponent(query),{signal:AbortSignal.timeout(9000)}).finally(()=>new Promise(resolve=>setTimeout(resolve,Math.max(0,yearPause-(Date.now()-started)))));
-      if(response.ok)return (await response.json())['release-groups']||[];
+      const started=Date.now(),response=await fetch('https://musicbrainz.org/ws/2/'+path+(path.includes('?')?'&':'?')+'fmt=json',{signal:AbortSignal.timeout(9000)}).finally(()=>new Promise(resolve=>setTimeout(resolve,Math.max(0,yearPause-(Date.now()-started)))));
+      if(response.ok)return response.json();
       if(response.status!==503||tries>1)throw Error('MusicBrainz HTTP '+response.status);
       await new Promise(resolve=>setTimeout(resolve,2000*(tries+1)));
     }
   };
   return yearTurn=yearTurn.then(run,run);
 }
+const musicBrainz=async query=>(await musicBrainzGet('release-group?limit=100&query='+encodeURIComponent(query)))['release-groups']||[];
 let yearPause=1100;
 function firstYear(album,groups){
   const kind=yearKey(album).split('|').at(-1),title=plainTitle(album.title);
@@ -1041,6 +1057,123 @@ async function originalYears(albums){
     try{localStorage.setItem(YEARS_KEY,JSON.stringify(years))}catch{}
   }
   albums.forEach(applyYear);return albums;
+}
+// ---- about an artist: facts and genres from MusicBrainz, the description from Wikipedia
+const ARTISTS_KEY='torque-artists',ARTIST_DAYS=30;
+const quotedTerm=text=>'"'+String(text).replace(/["\\]/g,' ').trim()+'"';
+// Many artists share a name, so the right one is whoever made these albums.
+async function artistIdentity(name,albums){
+  const titles=[...new Set(albums.map(a=>plainTitle(a.title)).filter(Boolean))].slice(0,12),votes=new Map();
+  if(titles.length){
+    const wanted=new Set(titles),groups=await musicBrainz('artist:'+quotedTerm(name)+' AND releasegroup:('+titles.map(quotedTerm).join(' OR ')+')');
+    for(const g of groups)if(wanted.has(plainTitle(g.title)))for(const c of g['artist-credit']||[])if(c.artist?.id&&nameFits(c.name||c.artist.name,name)){
+      const exact=normalizeMatchText(c.name||c.artist.name)===normalizeMatchText(name);
+      const vote=votes.get(c.artist.id)||{titles:new Set(),exact};vote.titles.add(plainTitle(g.title));votes.set(c.artist.id,vote);
+    }
+  }
+  const best=[...votes].sort((a,b)=>b[1].exact-a[1].exact||b[1].titles.size-a[1].titles.size)[0];
+  if(best)return best[0];
+  // No album in common: only accept the name if nobody else has it.
+  const found=((await musicBrainzGet('artist?limit=10&query='+encodeURIComponent('artist:'+quotedTerm(name)))).artists||[]).filter(a=>normalizeMatchText(a.name)===normalizeMatchText(name));
+  return found.length===1?found[0].id:'';
+}
+const wikiGet=async(host,params)=>{const response=await fetch('https://'+host+'/w/api.php?'+new URLSearchParams({...params,format:'json',formatversion:'2',origin:'*'}),{signal:AbortSignal.timeout(9000)});if(!response.ok)throw Error(host+' HTTP '+response.status);return response.json()};
+async function wikipediaIntro(wikidataId){
+  const entity=(await wikiGet('www.wikidata.org',{action:'wbgetentities',ids:wikidataId,props:'sitelinks',sitefilter:'enwiki'})).entities?.[wikidataId];
+  const title=entity?.sitelinks?.enwiki?.title;if(!title)return null;
+  const page=(await wikiGet('en.wikipedia.org',{action:'query',prop:'extracts',exintro:'1',explaintext:'1',redirects:'1',titles:title})).query?.pages?.[0];
+  const text=String(page?.extract||'').replace(/\n{2,}/g,'\n').trim();
+  return text?{text:text.slice(0,4000),title:page.title,url:'https://en.wikipedia.org/wiki/'+encodeURIComponent(page.title.replace(/ /g,'_'))}:null;
+}
+const LINK_NAMES={'official homepage':'Website','bandcamp':'Bandcamp','youtube':'YouTube','soundcloud':'SoundCloud','discogs':'Discogs','setlistfm':'Setlists','songkick':'Concerts'};
+const safeLink=url=>/^https?:\/\//i.test(url||'')?url:'';
+function readArtist(a){
+  const year=date=>String(date||'').slice(0,4),rels=(a.relations||[]).filter(r=>!r.ended||r.type==='member of band'),members=new Map();
+  for(const r of rels)if(r.type==='member of band'&&r.direction==='backward'&&r.artist?.name){
+    const was=members.get(r.artist.name),spans=[...(was?.spans||[]),[year(r.begin),r.ended?year(r.end):''].filter(Boolean).join('–')+(r.begin&&!r.ended?'–':'')].filter(Boolean);
+    members.set(r.artist.name,{name:r.artist.name,now:!r.ended||!!was?.now,spans});
+  }
+  const links=[];
+  for(const r of rels){
+    const url=safeLink(r.url?.resource),host=url?new URL(url).hostname.replace(/^www\./,''):'';
+    const name=LINK_NAMES[r.type]||r.type==='social network'&&/(instagram|facebook|twitter|x|tiktok|bsky)\./.test(host)&&{instagram:'Instagram',facebook:'Facebook',twitter:'X',x:'X',tiktok:'TikTok',bsky:'Bluesky'}[host.split('.').at(-2)];
+    if(name&&!links.some(l=>l.name===name))links.push({name,url});
+  }
+  const genres=[...(a.genres||[])].sort((x,y)=>y.count-x.count).slice(0,7).map(g=>g.name);
+  return {type:a.type||'',from:[a['begin-area']?.name,a.area?.name].filter((x,i,all)=>x&&all.indexOf(x)===i).join(', '),begin:year(a['life-span']?.begin),end:year(a['life-span']?.end),ended:!!a['life-span']?.ended,genres,members:[...members.values()].sort((x,y)=>y.now-x.now).slice(0,14),links:links.slice(0,8),wikidata:/Q\d+$/.exec(rels.find(r=>r.type==='wikidata')?.url?.resource||'')?.[0]||''};
+}
+const artistInfoWork=new Map();
+function artistInfo(key,name,albums){
+  let kept={};try{kept=JSON.parse(localStorage.getItem(ARTISTS_KEY))||{}}catch{}
+  if(kept[key]&&Date.now()-kept[key].at<ARTIST_DAYS*86400000)return Promise.resolve(kept[key]);
+  if(!artistInfoWork.has(key)){
+    const work=(async()=>{
+      const id=await artistIdentity(name,albums);if(!id)return null;
+      const info=readArtist(await musicBrainzGet('artist/'+id+'?inc=url-rels+artist-rels+genres'));let whole=true;
+      if(info.wikidata)info.bio=await wikipediaIntro(info.wikidata).catch(error=>{whole=false;addLog('info','Artist description could not be loaded.',{artist:name,error:error?.message});return null});
+      info.at=Date.now();
+      if(whole)try{
+        const all={...JSON.parse(localStorage.getItem(ARTISTS_KEY)||'{}'),[key]:info},names=Object.keys(all).sort((x,y)=>all[y].at-all[x].at).slice(0,80);
+        localStorage.setItem(ARTISTS_KEY,JSON.stringify(Object.fromEntries(names.map(n=>[n,all[n]]))));
+      }catch{}
+      return info;
+    })();
+    artistInfoWork.set(key,work);work.catch(()=>{}).finally(()=>artistInfoWork.delete(key));
+  }
+  return artistInfoWork.get(key);
+}
+function aboutCard(data,info){
+  const facts=[];const fact=(name,value)=>{if(value)facts.push('<div><dt>'+name+'</dt><dd>'+value+'</dd></div>')};
+  const person=info?.type==='Person',span=info?.begin?info.begin+(info.ended?'–'+(info.end||'?'):person?'':'–now'):'';
+  fact(person?'Born in':'From',esc(info?.from||''));
+  fact(person?(info?.ended?'Lived':'Born'):'Active',esc(span));
+  const people=list=>list.map(m=>esc(m.name)+(m.now&&!info.ended||!m.spans.length?'':' <small>('+esc(m.spans.join(', '))+')</small>')).join(', ');
+  // A band that has ended has no current or past members, just members.
+  if(info?.ended)fact('Members',people(info.members));
+  else{fact('Members',people((info?.members||[]).filter(m=>m.now)));fact('Past members',people((info?.members||[]).filter(m=>!m.now)))}
+  fact('Releases on Deezer',data.albums?.length?String(data.albums.length):'');
+  fact('Fans on Deezer',data.fans?data.fans.toLocaleString():'');
+  fact('Your plays',plays('artists',data.title)?plays('artists',data.title).toLocaleString():'');
+  const links=[...(info?.bio?[{name:'Wikipedia',url:info.bio.url}]:[]),...(info?.links||[])];
+  if(!facts.length&&!info?.bio)return '';
+  return '<h2>About</h2><div class="about-card">'+(data.art?'<img src="'+esc(data.art)+'" alt="" loading="lazy">':'')+'<div>'+
+    (info?.bio?'<div class="about-text" id="aboutText">'+info.bio.text.split('\n').map(p=>'<p>'+esc(p)+'</p>').join('')+'</div><button type="button" class="list-link about-more" data-do="aboutmore" hidden>Read more</button><p class="about-credit">Text from <a href="'+esc(info.bio.url)+'" target="_blank" rel="noopener">“'+esc(info.bio.title)+'” on Wikipedia</a>, <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>.</p>':'')+
+    (facts.length?'<dl class="about-facts">'+facts.join('')+'</dl>':'')+
+    (links.length?'<p class="about-links">'+links.map(l=>'<a href="'+esc(l.url)+'" target="_blank" rel="noopener noreferrer">'+esc(l.name)+'</a>').join('')+'</p>':'')+'</div></div>';
+}
+function showAbout(data,info){
+  const box=$('#artistAbout');if(!box)return;
+  box.innerHTML=aboutCard(data,info);
+  const text=$('#aboutText');if(text&&text.scrollHeight>text.clientHeight+6)box.querySelector('.about-more').hidden=false;
+  if(!info)return;
+  $('#artistTags').innerHTML=info.genres.map(g=>'<button type="button" class="tag" data-do="genretag" data-q="'+esc(g)+'">'+esc(g)+'</button>').join('');
+  const facts=[info.from.split(', ').at(-1),info.begin&&(info.type==='Person'?'born '+info.begin:info.begin+(info.ended?'–'+(info.end||'?'):'–now'))].filter(Boolean).join(' · ');
+  if(facts)$('#artistFacts').textContent=facts;
+  if(info.bio)$('#artistIntro').innerHTML='<span>'+esc(info.bio.text.split('\n')[0])+'</span> <button type="button" class="list-link" data-do="toabout">More about '+esc(data.title)+'</button>';
+}
+// Similar artists, and music by them the listener has not played.
+async function showSimilar(data,me){
+  const key=String(data.id).slice(2),related=(await deezer('artist/'+key+'/related?limit=20')).data||[];
+  if(me!==seq||!related.length)return;
+  const box=$('#artistSimilar'),known=new Set(savedSongs().map(trackKey)),name=esc(data.title);
+  box.innerHTML='<h2>Fans also like</h2>'+entityRows(related.map(dzArtist),'relatedArtists');dressPage();addShelfArrows();
+  const tops=await settledList(related.slice(0,8).map(a=>deezer('artist/'+a.id+'/top?limit=10')));
+  if(me!==seq)return;
+  const own=statKey(data.title),others=deezerTracks(tops).filter(t=>statKey(t.a)!==own),fresh=others.filter(t=>!known.has(trackKey(t)));
+  const songs=arrange(fresh.length>=8?fresh:others,12,2),saved=new Set(db.albums.map(a=>statKey(a.artist,a.title))),albums=new Map();
+  for(const t of shuffled(tops))if(t.album?.id&&t.artist?.name&&statKey(t.artist.name)!==own&&!saved.has(statKey(t.artist.name,t.album.title))&&!albums.has(t.album.id)&&[...albums.values()].filter(a=>a.artist===t.artist.name).length<2)albums.set(t.album.id,dzAlbum(t.album,t.artist.name));
+  let h='';
+  if(songs.length)h+='<h2>Songs you might like</h2><div class="picks">'+rows(songs,'','recSongs')+'</div><p class="similar-more"><button type="button" data-v="mix" data-x="'+esc('artist:'+data.title)+'"><span class="material-symbols-rounded" aria-hidden="true">auto_awesome</span> Play a '+name+' mix</button></p>';
+  if(albums.size)h+='<h2>Albums you might like</h2>'+entityRows([...albums.values()].slice(0,14),'recommendedAlbums');
+  box.insertAdjacentHTML('beforeend',h);dressPage();addShelfArrows();
+}
+async function openGenre(tag){
+  const key=normalizeMatchText(tag),genres=((await deezer('genre').catch(()=>({}))).data||[]).filter(g=>Number(g.id)>0);
+  const hit=genres.find(g=>normalizeMatchText(g.name)===key)||genres.find(g=>normalizeMatchText(g.name).split(' ').includes(key));
+  if(hit)return go('mix','genre:'+hit.id+':'+hit.name);
+  // Finer genres ("grunge") are stations rather than genres on Deezer.
+  const stations=(await deezer('search/radio?limit=10&q='+encodeURIComponent(tag)).catch(()=>({}))).data||[],station=stations.find(r=>nameFits(r.title,tag));
+  return station?go('mix','station:'+station.id+':'+station.title):go('home',tag);
 }
 // Waits briefly so the right year is there from the start; slower answers redraw the page.
 async function withOriginalYears(albums,me,ms=2500){
@@ -1400,7 +1533,7 @@ function addShelfArrows(){
   if(innerWidth<=700)return;
   document.querySelectorAll('#main .entity-grid,#main .picks').forEach(shelf=>{
     const heading=shelf.previousElementSibling;
-    if(heading?.tagName!=='H2'||shelf.scrollWidth<=shelf.clientWidth+8)return;
+    if(heading?.tagName!=='H2'||heading.querySelector('.shelf-nav')||shelf.scrollWidth<=shelf.clientWidth+8)return;
     const box=document.createElement('span');box.className='shelf-nav';
     for(const [dir,icon,label] of [[-1,'chevron_left','Scroll left'],[1,'chevron_right','Scroll right']]){
       const b=document.createElement('button');b.type='button';b.setAttribute('aria-label',label);
@@ -1826,13 +1959,20 @@ const views={
     if(me!==seq)return '';
     const records=(data.recordings||[]).slice(0,10),releases=[...(data.albums||[])].sort((a,b)=>String(b.year).localeCompare(String(a.year)));
     delete rowGroups.album;
-    let h=heroHeader('artist',data.art,'Artist',data.title,esc(playLabel(plays('artists',data.title))))+heroActions(records.length,saveButton('artist',data,'Artist'));
+    let h=heroHeader('artist',data.art,'Artist',data.title,'<span class="artist-tags" id="artistTags"></span><span id="artistFacts"></span>'+(data.fans?'<span>'+data.fans.toLocaleString()+' fans</span>':'')+(plays('artists',data.title)?'<span>'+esc(playLabel(plays('artists',data.title)))+'</span>':''))+heroActions(records.length,saveButton('artist',data,'Artist'))+'<p id="artistIntro" class="artist-intro"></p>';
     if(records.length)h+=trackSection('Popular',records,'popular');
     const collections=releases.filter(a=>/^compil/.test(a.type)),singles=releases.filter(a=>/^(single|ep)$/.test(a.type)),albums=releases.filter(a=>!collections.includes(a)&&!singles.includes(a));
     if(albums.length)h+='<h2>Albums</h2>'+entityRows(albums,'artistAlbums');
     if(singles.length)h+='<h2>Singles &amp; EPs</h2>'+entityRows(singles,'artistSinglesAlbums');
     if(collections.length)h+='<h2>Compilations</h2>'+entityRows(collections,'artistCompilationAlbums');
     if(!releases.length&&!records.length)h+='<p class="muted">Deezer has this artist, but no albums or tracks were returned.</p>';
+    h+='<div id="artistSimilar"></div><section id="artistAbout"></section>';
+    afterRender=()=>{
+      // None of this holds the page up; each part appears when it arrives.
+      showAbout(data,null);
+      artistInfo(String(data.id),data.title,releases).then(info=>{if(me===seq&&info)showAbout(data,info)}).catch(error=>addLog('info','Artist details could not be loaded.',{artist:data.title,error:error?.message}));
+      showSimilar(data,me).catch(error=>addLog('info','Similar artists could not be loaded.',{artist:data.title,error:error?.message}));
+    };
     return h;
   },
   album:async()=>{
@@ -1929,7 +2069,7 @@ const views={
       player:partCard('player')+partCards('player'),
       playback:setCard('Queue',`<label class="setting"><span class="setting-copy"><strong>Automatically play next</strong><small>Continue through the queue.</small></span><input id="prefAutoNext" type="checkbox"></label><label class="setting"><span class="setting-copy"><strong>Repeat mode</strong><small>Off, repeat the queue, or repeat the current track.</small></span><select id="prefRepeatMode"><option value="off">Off</option><option value="all">Repeat queue</option><option value="one">Repeat track</option></select></label><label class="setting"><span class="setting-copy"><strong>Shuffle queue</strong><small>Choose a random next track.</small></span><input id="prefShuffle" type="checkbox"></label>`)+setCard('Songs',`<label class="setting"><span class="setting-copy"><strong>Prefer explicit versions</strong><small>Search for the explicit version of every song. Clean versions only play when nothing else is found.</small></span><input type="checkbox" data-home="explicit"${prefs.explicit?' checked':''}></label><label class="setting"><span class="setting-copy"><strong>Skip creator sponsorships</strong><small>Community-submitted sponsor segments; not YouTube-served ads.</small></span><input id="settingsSponsors" type="checkbox" ${skipSponsors?'checked':''}></label><label class="setting"><span class="setting-copy"><strong>Show track durations</strong><small>Show duration in result and library rows.</small></span><input id="prefDuration" type="checkbox"></label>`)+setCard('Search',`<label class="setting"><span class="setting-copy"><strong>Visible results</strong><small>Maximum results shown in each section.</small></span><select id="prefLimit"><option value="10">10</option><option value="20">20</option><option value="30">30</option></select></label>`),
       data:setCard('Backup',`<div class="setting"><span class="setting-copy"><strong>Backup</strong><small>Move your library, playlists and settings to another address or device.</small></span><span><button type="button" id="exportData">Export</button> <button type="button" id="importData">Import</button><input type="file" id="importFile" accept=".json,application/json" hidden></span></div>`)+setCard('Listening history',`<div class="setting"><span class="setting-copy"><strong>Last.fm history</strong><small>Add plays from a CSV or JSON export, such as one from <a href="https://lastfmstats.com" target="_blank" rel="noopener">lastfmstats.com</a>.</small></span><span><button type="button" id="importHistory">Import file</button><input type="file" id="historyFile" accept=".csv,.json,.txt,text/csv,application/json" hidden></span></div>`)+setCard('Reset',`<label class="setting"><span class="setting-copy"><strong>Confirm before clearing</strong><small>Ask before clearing your local library.</small></span><input id="prefConfirm" type="checkbox"></label><div class="setting"><span class="setting-copy"><strong>Clear data</strong><small>Erase everything Torque has saved in this browser.</small></span><button type="button" id="clearData2">Clear data</button></div><div class="setting"><span class="setting-copy"><strong>Reset settings</strong><small>Put every setting back. Your music stays.</small></span><button type="button" id="resetPrefs">Reset</button></div>`)+setCard('Where it is kept','<p class="setting-note">Your library, favorites, playlists, listening history and settings stay in this browser. No account is needed, but clearing the browser’s data removes them, so export a backup now and then.</p>'),
-      about:setCard('Torque',`<div class="setting"><span class="setting-copy"><strong>Version</strong><small>The version running in this tab.</small></span><strong>v${APP_VERSION}</strong></div><div class="setting"><span class="setting-copy"><strong>Logs</strong><small>What the app has been doing, for finding problems.</small></span><button type="button" data-v="logs">Open logs</button></div>`)+`<section class="settings-section" id="licenses"><h2>Licenses</h2><p class="setting-note">Third-party software, fonts, metadata and media used by Torque.</p><div class="setting"><span class="setting-copy"><strong>Deezer</strong><small>Album, artist and track information and artwork.</small></span><a href="https://developers.deezer.com/termsofuse" target="_blank" rel="noopener">Terms</a></div><div class="setting"><span class="setting-copy"><strong>MusicBrainz</strong><small>Original album release years.</small></span><a href="https://musicbrainz.org/doc/About/Data_License" target="_blank" rel="noopener">License</a></div><div class="setting"><span class="setting-copy"><strong>Frutiger Aero animated water</strong><small>“Water Surface 1 — Free Footage” by VFX FOOTAGE · Creative Commons Attribution 3.0 Unported (CC BY 3.0).</small></span><a href="https://commons.wikimedia.org/wiki/File:Water_Surface_1_--FREE_FOOTAGE--.webm" target="_blank" rel="noopener">Source &amp; license</a></div><div class="setting"><span class="setting-copy"><strong>Bricolage Grotesque</strong><small>Google Fonts · SIL Open Font License 1.1.</small></span><a href="https://fonts.google.com/specimen/Bricolage+Grotesque" target="_blank" rel="noopener">Font details</a></div><div class="setting"><span class="setting-copy"><strong>Material Symbols Rounded</strong><small>Google Fonts · Apache License 2.0.</small></span><a href="https://fonts.google.com/icons" target="_blank" rel="noopener">Icon library</a></div><p class="setting-note">The water clip is fetched directly from Wikimedia Commons only while Frutiger Aero motion is enabled. External services and public instances retain their own terms and policies.</p></section>`
+      about:setCard('Torque',`<div class="setting"><span class="setting-copy"><strong>Version</strong><small>The version running in this tab.</small></span><strong>v${APP_VERSION}</strong></div><div class="setting"><span class="setting-copy"><strong>Logs</strong><small>What the app has been doing, for finding problems.</small></span><button type="button" data-v="logs">Open logs</button></div>`)+`<section class="settings-section" id="licenses"><h2>Licenses</h2><p class="setting-note">Third-party software, fonts, metadata and media used by Torque.</p><div class="setting"><span class="setting-copy"><strong>Deezer</strong><small>Album, artist and track information and artwork.</small></span><a href="https://developers.deezer.com/termsofuse" target="_blank" rel="noopener">Terms</a></div><div class="setting"><span class="setting-copy"><strong>Wikipedia</strong><small>Artist descriptions, CC BY-SA 4.0.</small></span><a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">License</a></div><div class="setting"><span class="setting-copy"><strong>MusicBrainz</strong><small>Original album release years, artist facts and genres.</small></span><a href="https://musicbrainz.org/doc/About/Data_License" target="_blank" rel="noopener">License</a></div><div class="setting"><span class="setting-copy"><strong>Frutiger Aero animated water</strong><small>“Water Surface 1 — Free Footage” by VFX FOOTAGE · Creative Commons Attribution 3.0 Unported (CC BY 3.0).</small></span><a href="https://commons.wikimedia.org/wiki/File:Water_Surface_1_--FREE_FOOTAGE--.webm" target="_blank" rel="noopener">Source &amp; license</a></div><div class="setting"><span class="setting-copy"><strong>Bricolage Grotesque</strong><small>Google Fonts · SIL Open Font License 1.1.</small></span><a href="https://fonts.google.com/specimen/Bricolage+Grotesque" target="_blank" rel="noopener">Font details</a></div><div class="setting"><span class="setting-copy"><strong>Material Symbols Rounded</strong><small>Google Fonts · Apache License 2.0.</small></span><a href="https://fonts.google.com/icons" target="_blank" rel="noopener">Icon library</a></div><p class="setting-note">The water clip is fetched directly from Wikimedia Commons only while Frutiger Aero motion is enabled. External services and public instances retain their own terms and policies.</p></section>`
     };
     return '<div class="settings"><header class="settings-head"><h1>Settings</h1><input id="settingsFind" type="search" autocomplete="off" aria-label="Find a setting" placeholder="Find a setting"></header><div class="settings-body"><div class="settings-menu" role="tablist" aria-label="Settings sections">'+SETTINGS_PAGES.map(([key,icon,label])=>'<button type="button" role="tab" data-do="settab" data-tab="'+key+'" aria-selected="'+(key===settingsTab)+'"><span class="material-symbols-rounded" aria-hidden="true">'+icon+'</span>'+label+'</button>').join('')+'</div><div class="settings-pages">'+
       SETTINGS_PAGES.map(([key,,label])=>'<div class="set-page" role="tabpanel" data-page="'+key+'"'+(key===settingsTab?'':' hidden')+'><h2 class="set-title">'+label+'</h2><div class="set-cards">'+pages[key]+'</div></div>').join('')+'<p id="settingsNone" class="muted" hidden>No setting matches that.</p></div></div></div>';
@@ -2051,7 +2191,7 @@ async function allReleases(id){
 async function catalogArtist(id){
   const key=await catalogId('artist',id);
   const [artist,top,albums]=await Promise.all([deezer('artist/'+key),deezer('artist/'+key+'/top?limit=12'),allReleases(key)]);
-  return {...dzArtist(artist),recordings:preferVersions((top.data||[]).map(t=>dzTrack(t))),albums:preferVersions(albums.map(a=>dzAlbum(a,artist.name)))};
+  return {...dzArtist(artist),fans:Number(artist.nb_fan)||0,recordings:preferVersions((top.data||[]).map(t=>dzTrack(t))),albums:preferVersions(albums.map(a=>dzAlbum(a,artist.name)))};
 }
 // ---- Last.fm history import, from an exported CSV or JSON file.
 function parseCsv(text){
@@ -2879,6 +3019,9 @@ document.onclick=async e=>{
   if(a==='playcard')return playCard(el.closest('.entity-card-wrap,.mini-wrap').querySelector('.entity-card,.mini-row'));
   if(a==='closepanel'){if(document.documentElement.hasAttribute('data-nowpage'))setNowPage(false);else togglePanel();return}
   if(a==='settab')return showSettingsTab(el.dataset.tab);
+  if(a==='genretag')return openGenre(el.dataset.q);
+  if(a==='toabout'){$('#artistAbout').scrollIntoView({behavior:prefs.motion?'smooth':'auto'});return}
+  if(a==='aboutmore'){const open=$('#aboutText').classList.toggle('open');el.textContent=open?'Show less':'Read more';return}
   if(a==='homechip'){homeFilter=el.dataset.tab;return go('home')}
   if(v){
     // The library heading folds the library sidebar away; elsewhere it opens the library page.
@@ -2950,7 +3093,7 @@ document.onkeydown=e=>{
   if(e.key.toLowerCase()==='n'){step(1);return}
   if(e.key.toLowerCase()==='p'){step(-1);return}
 };
-$('#clearData').onclick=async()=>{if(prefs.confirmClear&&!await ask({title:'Clear all data?',text:'Your library, favorites, playlists, history and settings in this browser are erased. This cannot be undone.',ok:'Clear everything',danger:true}))return;addLog('info','Playback stopped: local data cleared.',logTrackDetails({currentTime:Math.round(audio.currentTime||0)}));localStorage.removeItem(STORAGE_KEY);localStorage.removeItem(LEGACY_STORAGE_KEY);feedSong=null;historyReady.then(()=>{counts=emptyCounts();earlyPlays=[];historyTx('readwrite',store=>store.clear(),'matches').catch(()=>{});if(historyLive)Promise.all([historyReplace(),countsReplace()]).catch(historyFailed);save()});db=blank();queue=[];qi=-1;dj=false;prefs=defaultPrefs();skipSponsors=true;sponsorFetchToken++;sponsorSegments=[];playToken++;busy=false;legacyMigrationPending=false;legacyBackupRaw=null;endFade();setVolume(1);audio.muted=false;audio.defaultPlaybackRate=audio.playbackRate=1;$('#volume').value='1';$('#speed').value='1';$('#fade').value='8';applyPrefs();audio.pause();audio.removeAttribute('src');audio.load();activeTrack=null;playbackProvider='Unknown';setDjLabel();$('#now').textContent='Pick a track to start';$('#artist').textContent='Choose something to play';$('#artist').disabled=true;$('#playerArt').removeAttribute('src');setPlayerIcon('#pp','play_arrow','Play');save();syncPlayerControls();go('home')};
+$('#clearData').onclick=async()=>{if(prefs.confirmClear&&!await ask({title:'Clear all data?',text:'Your library, favorites, playlists, history and settings in this browser are erased. This cannot be undone.',ok:'Clear everything',danger:true}))return;addLog('info','Playback stopped: local data cleared.',logTrackDetails({currentTime:Math.round(audio.currentTime||0)}));localStorage.removeItem(STORAGE_KEY);localStorage.removeItem(LEGACY_STORAGE_KEY);feedSong=null;historyReady.then(()=>{counts=emptyCounts();earlyPlays=[];historyTx('readwrite',store=>store.clear(),'matches').catch(()=>{});try{localStorage.removeItem(ARTISTS_KEY);localStorage.removeItem(YEARS_KEY)}catch{}if(historyLive)Promise.all([historyReplace(),countsReplace()]).catch(historyFailed);save()});db=blank();queue=[];qi=-1;dj=false;prefs=defaultPrefs();skipSponsors=true;sponsorFetchToken++;sponsorSegments=[];playToken++;busy=false;legacyMigrationPending=false;legacyBackupRaw=null;endFade();setVolume(1);audio.muted=false;audio.defaultPlaybackRate=audio.playbackRate=1;$('#volume').value='1';$('#speed').value='1';$('#fade').value='8';applyPrefs();audio.pause();audio.removeAttribute('src');audio.load();activeTrack=null;playbackProvider='Unknown';setDjLabel();$('#now').textContent='Pick a track to start';$('#artist').textContent='Choose something to play';$('#artist').disabled=true;$('#playerArt').removeAttribute('src');setPlayerIcon('#pp','play_arrow','Play');save();syncPlayerControls();go('home')};
 $('#next').onclick=()=>step(1);
 $('#prev').onclick=()=>{if(!activeTrack)return;if(audio.currentTime>5){audio.currentTime=0;updateProgress();return}step(-1)};
 $('#volume').oninput=e=>{setVolume(Number(e.target.value)||0);audio.muted=false;syncPlayerControls()};
